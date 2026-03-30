@@ -1,0 +1,111 @@
+version: "3.9"
+
+# ────────────────────────────────────────────────────────────────────────────
+# Sheba Ledger — Full Stack (Identity Server + Core Server)
+# ────────────────────────────────────────────────────────────────────────────
+# Usage:
+#   docker-compose up -d
+#   Identity Server: http://localhost:9000  (OAuth 2.1 / token issuer)
+#   Core Server:     http://localhost:8080/api/swagger-ui.html
+#
+# Default superuser: username=superuser  password=vsla_slm
+# ────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── PostgreSQL ─────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:18.0-alpine
+    container_name: sheba-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sheba
+      POSTGRES_PASSWORD: sheba_pass
+      POSTGRES_MULTIPLE_DATABASES: "sheba_auth,sheba_core"
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sheba"]
+      interval: 10s
+      retries: 5
+
+  # ── Redis ──────────────────────────────────────────────────────────────
+  redis:
+    image: redis:8.6-alpine
+    container_name: sheba-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+
+  # ── Identity Server (port 9000) ────────────────────────────────────────
+  identity-server:
+    build:
+      context: ../sheba-ledger-identity-server
+      dockerfile: Dockerfile
+    container_name: sheba-identity-server
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: sheba_auth
+      DB_USER: sheba
+      DB_PASS: sheba_pass
+      REDIS_HOST: redis
+      SUPERUSER_USERNAME: superuser
+      SUPERUSER_PASSWORD: vsla_slm
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/actuator/health"]
+      interval: 15s
+      retries: 10
+      start_period: 30s
+
+  # ── Core Server (port 8080) ────────────────────────────────────────────
+  core-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sheba-core-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: sheba_core
+      DB_USER: sheba
+      DB_PASS: sheba_pass
+      REDIS_HOST: redis
+      IDENTITY_SERVER_URL: http://identity-server:9000
+      OAUTH_CLIENT_ID: sheba-core-server
+      OAUTH_CLIENT_SECRET: core-server-secret
+      BACKUP_LOCAL_PATH: /var/backups/sheba-ledger
+      REPORT_TEMP_DIR: /tmp/sheba-reports
+      AT_API_KEY: sandbox
+      AT_USERNAME: sandbox
+    volumes:
+      - backup_data:/var/backups/sheba-ledger
+    depends_on:
+      identity-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pg_data:
+  backup_data:

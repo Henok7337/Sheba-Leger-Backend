@@ -1,0 +1,287 @@
+# Sheba Ledger — Core Server
+
+Spring Boot 3.4.3 · Java 21 · PostgreSQL 18 · Redis 8.6
+
+The **Core Server** runs on **port 8080** and acts as an OAuth 2.1
+**Resource Server**, delegating all token issuance and user management to the
+**Identity Server** (port 9000).  Both servers share the same PostgreSQL
+instance but use separate schemas / databases.
+
+---
+
+## Architecture Overview
+
+```
+Mobile App (Flutter)   ──► Core Server :8080  ◄── Identity Server :9000
+Web Admin (Angular)    ──►      │                       │
+USSD/SMS (Africa's Talking)     │                       │
+                                ▼                       ▼
+                          PostgreSQL (sheba_core)   PostgreSQL (sheba_auth)
+                          Redis (session / cache)
+```
+
+### Shared superuser
+
+| Field    | Value         |
+|----------|---------------|
+| username | `superuser`   |
+| password | `vsla_slm`    |
+| roles    | `SUPER_ADMIN`, `NGO_ADMIN`, `AUDITOR` |
+
+The Core Server **never** issues tokens.  Obtain a JWT from the Identity Server
+and pass it as `Authorization: Bearer <token>` on every protected request.
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+| Tool | Minimum version |
+|------|----------------|
+| Java | 21             |
+| Maven | 3.9+          |
+| PostgreSQL | 18+      |
+| Redis | 8.6+            |
+| Africa's Talking account | sandbox OK |
+
+### 1. Create the database and start Redis
+
+Ensure Redis is running (locally or via Docker):
+
+```bash
+docker run -d --name sheba-redis -p 6379:6379 redis:8.6-alpine
+```
+
+Create the PostgreSQL database:
+
+```sql
+CREATE DATABASE sheba_core;
+CREATE USER sheba WITH PASSWORD 'sheba_pass';
+GRANT ALL PRIVILEGES ON DATABASE sheba_core TO sheba;
+```
+
+### 2. Set environment variables (or edit `application.yml`)
+
+```bash
+export DB_HOST=localhost
+export DB_PORT=5432
+export DB_NAME=sheba_core
+export DB_USER=sheba
+export DB_PASS=sheba_pass
+
+export REDIS_HOST=localhost
+export REDIS_PORT=6379
+
+# Identity Server (must be running first)
+export IDENTITY_SERVER_URL=http://localhost:9000
+
+# Africa's Talking
+export AT_API_KEY=your-api-key
+export AT_USERNAME=sandbox
+
+# Backup directory
+export BACKUP_LOCAL_PATH=/var/backups/sheba-ledger
+
+# Report temp dir
+export REPORT_TEMP_DIR=/tmp/sheba-reports
+```
+
+### 3. Build and run
+
+```bash
+cd sheba-ledger-core-server
+mvn clean package -DskipTests
+java -jar target/sheba-ledger-core-server-1.0.0.jar
+```
+
+### 4. Swagger UI
+
+Open **http://localhost:8080/api/v1/swagger-ui.html** in your browser.
+
+Obtain a token from the Identity Server:
+
+```bash
+curl -s -X POST http://localhost:9000/oauth2/token \
+  -d "grant_type=password&username=superuser&password=vsla_slm" \
+  -u sheba-core-server:core-server-secret \
+  | jq .access_token
+```
+
+Paste the token into **Authorize → BearerAuth**.
+
+---
+
+## API Modules
+
+### Reports & Compliance  `/api/v1/reports`
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/summary` | Platform KPI summary |
+| GET | `/group-performance` | Group savings, loans, consistency |
+| GET | `/group-performance/export/excel` | Download as `.xlsx` |
+| GET | `/loan-performance` | Repayment rate, default rate, outstanding |
+| GET | `/member-insights` | Consistency ranking, top savers |
+| GET | `/compliance` | NBE-ready compliance report |
+
+### Synchronisation  `/api/v1/sync`
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `/status` | Current sync status & last timestamp |
+| POST | `/manual` | Trigger manual sync |
+| POST | `/ingest` | Device pushes delta payload |
+| GET  | `/history` | Sync ID · Timestamp · Duration · Status · Records · Errors |
+| GET  | `/{syncId}` | Single sync record |
+
+### Backup & Restore  `/api/v1/backup`
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/manual` | Trigger manual backup |
+| POST | `/{backupId}/restore` | Restore from backup |
+| GET  | `/history` | Backup ID · Timestamp · Type · Size · Duration · Status · Location |
+| GET  | `/{backupId}` | Single backup record |
+| GET  | `/latest` | Most recent successful backup |
+
+### Communication Hub  `/api/v1/communication`
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/sms/send` | Send SMS to phone numbers |
+| POST | `/sms/broadcast/{groupId}` | Broadcast template to group |
+| GET  | `/sms/templates` | List all templates |
+| POST | `/sms/templates` | Create new SMS template |
+| PUT  | `/sms/templates/{id}` | Edit template |
+| DELETE | `/sms/templates/{id}` | Delete template |
+| POST | `/ussd/callback` | Africa's Talking USSD callback (no auth) |
+| GET  | `/ussd/menus` | List USSD menu tree |
+| POST | `/ussd/menus` | Create menu item |
+| PUT  | `/ussd/menus/{id}` | Update menu item |
+
+### Location Management  `/api/v1/locations`
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET    | `/`        | List — Location Name · Region · Groups · Status · Actions |
+| GET    | `/{id}`    | Single location |
+| POST   | `/`        | Add location |
+| PUT    | `/{id}`    | Edit location |
+| DELETE | `/{id}`    | Delete location |
+
+### Fraud Monitoring  `/api/v1/fraud`
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `/dashboard` | Active alerts, critical count, 24 h trend |
+| GET  | `/alerts` | Paginated alerts (filter by group, severity, active) |
+| GET  | `/alerts/{alertId}` | Single alert |
+| PATCH | `/alerts/{alertId}/resolve` | Resolve alert |
+| PATCH | `/members/{memberId}/block` | Block account |
+| PATCH | `/members/{memberId}/unblock` | Unblock account |
+
+### Security & Audit  `/api/v1/security`
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `/summary` | Failed logins, revocations, chain integrity |
+| GET  | `/events` | Security event stream |
+| POST | `/token/introspect` | Token introspection via Identity Server |
+| POST | `/sessions/revoke` | Revoke user sessions via Identity Server |
+| GET  | `/audit-logs` | Immutable audit log with filters |
+| GET  | `/audit-logs/integrity` | Verify SHA-256 hash chain |
+| GET  | `/identity/users` | Users from Identity Server (proxy) |
+
+---
+
+## Fraud Detection Rules
+
+| Rule | Trigger | Severity |
+|------|---------|----------|
+| Velocity Violation | > 10 transactions/hour | CRITICAL (auto-block) |
+| Round Number Anomaly | Round amount deviates > 20% from average | MEDIUM |
+| Unusual Withdrawal | Withdrawal > 3× avg savings | HIGH |
+| Duplicate Transaction | Same txId already in ledger | HIGH |
+
+---
+
+## Scheduled Jobs
+
+| Job | Schedule | Description |
+|-----|----------|-------------|
+| Auto Backup | Daily 02:00 UTC | `pg_dump` with SHA-256 checksum |
+| Auto Sync | Every 15 minutes | Clears PENDING transactions |
+| Overdue Loan Check | Daily 06:00 UTC | Updates ACTIVE → OVERDUE statuses |
+
+---
+
+## Security Model
+
+```
+Identity Server (port 9000)
+  └─ issues JWT with roles claim
+       └─ Core Server validates JWT (JWK-Set URI)
+            └─ CoreJwtAuthenticationConverter maps roles → GrantedAuthority
+                 ├─ ROLE_SUPER_ADMIN  → all endpoints
+                 ├─ ROLE_NGO_ADMIN    → reports, sync, backup, communication, locations, fraud
+                 ├─ ROLE_AUDITOR      → reports, security, audit-logs (read-only)
+                 ├─ ROLE_SECRETARY    → sync ingest, location read
+                 └─ ROLE_MEMBER       → location read, USSD
+```
+
+Fraud monitoring and security APIs span **both** servers:
+- Token introspection and session revocation are **delegated** to the Identity Server via the `IdentityServerClient` (machine-to-machine client_credentials flow).
+- Fraud alerts and audit logs are **stored** on the Core Server.
+
+---
+
+## Environment: Docker Compose
+
+```yaml
+version: "3.9"
+services:
+  postgres:
+    image: postgres:18.0-alpine
+    environment:
+      POSTGRES_USER: sheba
+      POSTGRES_PASSWORD: sheba_pass
+    ports: ["5432:5432"]
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+
+  redis:
+    image: redis:8.6-alpine
+    ports: ["6379:6379"]
+
+  identity-server:
+    image: shebaledger/identity-server:latest
+    ports: ["9000:9000"]
+    environment:
+      DB_NAME: sheba_auth
+      DB_USER: sheba
+      DB_PASS: sheba_pass
+
+  core-server:
+    image: shebaledger/core-server:latest
+    ports: ["8080:8080"]
+    environment:
+      DB_NAME: sheba_core
+      DB_USER: sheba
+      DB_PASS: sheba_pass
+      IDENTITY_SERVER_URL: http://identity-server:9000
+
+volumes:
+  pg_data:
+```
+
+---
+
+## Team
+
+| Name | ID |
+|------|----|
+| Gedion Negash | ATE/3206/13 |
+| Henok Tilahun | ATE/2094/13 |
+
+Advisor: **Mrs. Senait Desalegn**  
+Department of Software Engineering · Addis Ababa University · 2026

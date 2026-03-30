@@ -1,0 +1,182 @@
+package com.shebaledger.core;
+
+import com.shebaledger.core.dto.request.ManualSyncRequest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import org.junit.jupiter.api.BeforeEach;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"spring.quartz.job-store-type=memory", "spring.quartz.properties.org.quartz.jobStore.class=org.quartz.simpl.RAMJobStore"})
+@ActiveProfiles("test")
+class CoreServerIntegrationTest {
+
+    MockMvc      mockMvc;
+    @Autowired ObjectMapper objectMapper;
+    @Autowired WebApplicationContext context;
+
+    @BeforeEach
+    void setup() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
+                .build();
+    }
+
+    /* ── JWT builder helpers ────────────────────────────────────────────── */
+
+    private SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor jwtWithRoles(String... roles) {
+        return jwt().authorities(java.util.Arrays.stream(roles)
+                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                .toArray(SimpleGrantedAuthority[]::new));
+    }
+
+    private SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor superAdmin() {
+        return jwtWithRoles("SUPER_ADMIN").jwt(j -> j
+                .subject("superuser")
+                .claim("roles", List.of("SUPER_ADMIN")));
+    }
+
+    private SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor auditor() {
+        return jwtWithRoles("AUDITOR").jwt(j -> j
+                .subject("auditor-01")
+                .claim("roles", List.of("AUDITOR")));
+    }
+
+    /* ── Reports ────────────────────────────────────────────────────────── */
+
+    @Test
+    void reportsSummary_requiresAuth() throws Exception {
+        mockMvc.perform(get("/v1/reports/summary"))
+               .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reportsSummary_superAdmin_returns200() throws Exception {
+        mockMvc.perform(get("/v1/reports/summary").with(superAdmin()))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void groupPerformance_auditor_allowed() throws Exception {
+        mockMvc.perform(get("/v1/reports/group-performance").with(auditor()))
+               .andExpect(status().isOk());
+    }
+
+    /* ── Sync ───────────────────────────────────────────────────────────── */
+
+    @Test
+    void syncStatus_secretary_allowed() throws Exception {
+        mockMvc.perform(get("/v1/sync/status").with(
+                jwtWithRoles("SECRETARY").jwt(j -> j.subject("sec-01")
+                         .claim("roles", List.of("SECRETARY")))))
+               .andExpect(status().isOk());
+    }
+
+    @Test
+    void manualSync_missingDeviceId_returns400() throws Exception {
+        ManualSyncRequest req = ManualSyncRequest.builder()
+                .groupId(UUID.randomUUID())
+                // deviceId intentionally missing
+                .build();
+
+        mockMvc.perform(post("/v1/sync/manual")
+                .with(superAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
+               .andExpect(status().isBadRequest());
+    }
+
+    /* ── Backup ─────────────────────────────────────────────────────────── */
+
+    @Test
+    void backupHistory_superAdmin_returns200() throws Exception {
+        mockMvc.perform(get("/v1/backup/history").with(superAdmin()))
+               .andExpect(status().isOk());
+    }
+
+    @Test
+    void restoreBackup_auditor_forbidden() throws Exception {
+        mockMvc.perform(post("/v1/backup/" + UUID.randomUUID() + "/restore")
+                .with(auditor()))
+               .andExpect(status().isForbidden());
+    }
+
+    /* ── Location ───────────────────────────────────────────────────────── */
+
+    @Test
+    void createLocation_superAdmin_returns201() throws Exception {
+        var req = """
+                {"locationName":"Test Location %s","region":"Addis Ababa"}
+                """.formatted(UUID.randomUUID());
+
+        mockMvc.perform(post("/v1/locations")
+                .with(superAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(req))
+               .andExpect(status().isCreated())
+               .andExpect(jsonPath("$.data.locationName").exists());
+    }
+
+    @Test
+    void deleteLocation_member_forbidden() throws Exception {
+        mockMvc.perform(delete("/v1/locations/" + UUID.randomUUID())
+                .with(jwtWithRoles("MEMBER").jwt(j -> j.subject("member-01")
+                             .claim("roles", List.of("MEMBER")))))
+               .andExpect(status().isForbidden());
+    }
+
+    /* ── Fraud ──────────────────────────────────────────────────────────── */
+
+    @Test
+    void fraudDashboard_ngoAdmin_returns200() throws Exception {
+        mockMvc.perform(get("/v1/fraud/dashboard").with(
+                jwtWithRoles("NGO_ADMIN").jwt(j -> j.subject("ngo-01")
+                         .claim("roles", List.of("NGO_ADMIN")))))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.data.generatedAt").exists());
+    }
+
+    /* ── USSD callback (public) ─────────────────────────────────────────── */
+
+    @Test
+    void ussdCallback_noAuth_returns200() throws Exception {
+        mockMvc.perform(post("/v1/communication/ussd/callback")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("sessionId",   "session-001")
+                .param("serviceCode", "*384*12345#")
+                .param("phoneNumber", "+251911000001")
+                .param("text",        ""))
+               .andExpect(status().isOk())
+               .andExpect(content().string(org.hamcrest.Matchers.startsWith("CON")));
+    }
+
+    /* ── Security ───────────────────────────────────────────────────────── */
+
+    @Test
+    void securitySummary_auditor_returns200() throws Exception {
+        mockMvc.perform(get("/v1/security/summary").with(auditor()))
+               .andExpect(status().isOk());
+    }
+
+    @Test
+    void auditLogIntegrity_superAdmin_returns200() throws Exception {
+        mockMvc.perform(get("/v1/security/audit-logs/integrity").with(superAdmin()))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.data.chainIntact").exists());
+    }
+}

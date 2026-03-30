@@ -1,0 +1,25 @@
+package com.shebaledger.core.repository;
+
+import com.shebaledger.core.entity.VSLAGroup;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public interface VSLAGroupRepository extends JpaRepository<VSLAGroup, UUID> {
+    Optional<VSLAGroup> findByGroupName(String groupName);
+    List<VSLAGroup>     findByStatus(VSLAGroup.GroupStatus status);
+    long                countByStatus(VSLAGroup.GroupStatus status);
+
+    @Query("SELECT g FROM VSLAGroup g WHERE g.location.id = :locationId")
+    List<VSLAGroup> findByLocationId(@Param("locationId") UUID locationId);
+
+    @Query("SELECT SUM(g.totalCapital) FROM VSLAGroup g WHERE g.status = 'ACTIVE'")
+    BigDecimal sumTotalCapitalActive();
+}

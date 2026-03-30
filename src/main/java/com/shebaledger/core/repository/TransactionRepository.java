@@ -1,0 +1,33 @@
+package com.shebaledger.core.repository;
+
+import com.shebaledger.core.entity.Transaction;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
+    List<Transaction> findByGroup_Id(UUID groupId);
+    List<Transaction> findByMember_Id(UUID memberId);
+    List<Transaction> findBySyncStatus(Transaction.SyncStatus syncStatus);
+
+    @Query("SELECT t FROM Transaction t WHERE t.group.id = :gid " +
+           "AND t.transactionTimestamp BETWEEN :from AND :to")
+    List<Transaction> findByGroupAndDateRange(@Param("gid") UUID groupId,
+                                              @Param("from") Instant from,
+                                              @Param("to")   Instant to);
+
+    @Query("SELECT SUM(t.amount) FROM Transaction t " +
+           "WHERE t.member.id = :mid AND t.type = 'SAVING'")
+    BigDecimal sumSavingsByMember(@Param("mid") UUID memberId);
+
+    @Query("SELECT COUNT(t) FROM Transaction t WHERE t.member.id = :mid " +
+           "AND t.transactionTimestamp > :since")
+    long countRecentByMember(@Param("mid") UUID memberId, @Param("since") Instant since);
+}

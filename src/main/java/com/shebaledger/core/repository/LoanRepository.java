@@ -1,0 +1,35 @@
+package com.shebaledger.core.repository;
+
+import com.shebaledger.core.entity.Loan;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface LoanRepository extends JpaRepository<Loan, UUID> {
+    List<Loan> findByMember_Id(UUID memberId);
+    List<Loan> findByStatus(Loan.LoanStatus status);
+
+    @Query("SELECT l FROM Loan l WHERE l.member.group.id = :gid")
+    List<Loan> findByGroupId(@Param("gid") UUID groupId);
+
+    @Query("SELECT l FROM Loan l WHERE l.status = 'OVERDUE' OR " +
+           "(l.status = 'ACTIVE' AND l.dueDate < :now)")
+    List<Loan> findOverdueLoans(@Param("now") Instant now);
+
+    @Query("SELECT COUNT(l) FROM Loan l WHERE l.member.group.id = :gid AND l.status = 'ACTIVE'")
+    long countActiveByGroup(@Param("gid") UUID groupId);
+
+    @Query("SELECT SUM(l.principal) FROM Loan l WHERE l.member.group.id = :gid " +
+           "AND l.status IN ('ACTIVE','OVERDUE')")
+    BigDecimal sumOutstandingByGroup(@Param("gid") UUID groupId);
+
+    @Query("SELECT AVG(l.riskScore) FROM Loan l WHERE l.member.group.id = :gid")
+    Double avgRiskScoreByGroup(@Param("gid") UUID groupId);
+}

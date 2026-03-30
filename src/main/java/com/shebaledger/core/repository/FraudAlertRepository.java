@@ -1,0 +1,30 @@
+package com.shebaledger.core.repository;
+
+import com.shebaledger.core.entity.FraudAlert;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
+    List<FraudAlert> findByIsActiveTrue();
+    List<FraudAlert> findByMember_Id(UUID memberId);
+    List<FraudAlert> findBySeverity(FraudAlert.Severity severity);
+
+    @Query("SELECT f FROM FraudAlert f WHERE f.group.id = :gid ORDER BY f.createdAt DESC")
+    Page<FraudAlert> findByGroupId(@Param("gid") UUID groupId, Pageable pageable);
+
+    @Query("SELECT COUNT(f) FROM FraudAlert f WHERE f.createdAt > :since AND f.isActive = true")
+    long countActiveAlertsSince(@Param("since") Instant since);
+
+    @Query("SELECT f FROM FraudAlert f WHERE f.member.id = :mid AND f.createdAt > :since")
+    List<FraudAlert> findRecentByMember(@Param("mid") UUID memberId,
+                                        @Param("since") Instant since);
+}
