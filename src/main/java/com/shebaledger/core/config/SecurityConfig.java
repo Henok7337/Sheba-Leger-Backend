@@ -6,9 +6,12 @@ import com.shebaledger.core.security.IdentityOpaqueTokenIntrospector;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
@@ -31,6 +34,7 @@ import java.util.List;
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
     private final IdentityBearerAuthenticationFilter bearerAuthenticationFilter;
 
@@ -43,10 +47,17 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
+                        .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/v1/api-docs/**", "/v1/swagger-ui/**", "/v1/swagger-ui.html", "/actuator/health", "/actuator/info").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/v1/auth/token").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/v1/communication/ussd/callback").permitAll()
+                        .requestMatchers(
+                                "/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
+                                "/v1/api-docs/**", "/v1/swagger-ui/**", "/v1/swagger-ui.html",
+                                "/actuator/health", "/actuator/info"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/token", "/v1/auth/token").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/communication/ussd/callback", "/v1/communication/ussd/callback").permitAll()
                         // All other API endpoints are granted when authenticated by Identity Server
                         .anyRequest().authenticated())
                 .addFilterBefore(bearerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

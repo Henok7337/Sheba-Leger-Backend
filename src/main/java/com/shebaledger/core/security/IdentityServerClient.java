@@ -32,6 +32,8 @@ public class IdentityServerClient {
     private String clientId;
     @Value("${spring.security.oauth2.client.registration.core-client.client-secret}")
     private String clientSecret;
+    @Value("${identity-server.introspection-url}")
+    private String introspectionUrl;
     private final RestTemplate restTemplate;
     private final TokenCacheService tokenCache;
 
@@ -53,32 +55,45 @@ public class IdentityServerClient {
     public Map<String, Object> getClientCredentialsTokenResponse() {
         // Real-time fetch only: token must come from live Identity Server.
 
+        try {
+            return requestClientCredentialsToken(true);
+        } catch (HttpClientErrorException ex) {
+            if (ex.getStatusCode() == HttpStatus.UNAUTHORIZED || ex.getStatusCode() == HttpStatus.FORBIDDEN) {
+                // Retry with form credentials only in case the Identity Server does not accept basic auth.
+                return requestClientCredentialsToken(false);
+            }
+            log.warn("Identity Server rejected token request at {} with status {}", identityTokenUrl, ex.getStatusCode());
+            throw ex;
+        }
+    }
+
+    private Map<String, Object> requestClientCredentialsToken(boolean basicAuth) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.setBasicAuth(clientId, clientSecret);
 
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("grant_type", "client_credentials");
+        body.add("client_id", clientId);
+        body.add("client_secret", clientSecret);
 
-        try {
-            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                    identityTokenUrl,
-                    HttpMethod.POST,
-                    new HttpEntity<>(body, headers),
-                    mapType()
-            );
+        if (basicAuth) {
+            headers.setBasicAuth(clientId, clientSecret);
+        }
 
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                String token = (String) response.getBody().get("access_token");
-                Integer expiresIn = response.getBody().get("expires_in") instanceof Number n ? n.intValue() : null;
-                if (token != null && !token.isBlank()) {
-                    tokenCache.storeM2MToken(token, expiresIn != null ? expiresIn : 300);
-                }
-                return response.getBody();
+        ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
+                identityTokenUrl,
+                HttpMethod.POST,
+                new HttpEntity<>(body, headers),
+                mapType()
+        );
+
+        if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+            String token = (String) response.getBody().get("access_token");
+            Integer expiresIn = response.getBody().get("expires_in") instanceof Number n ? n.intValue() : null;
+            if (token != null && !token.isBlank()) {
+                tokenCache.storeM2MToken(token, expiresIn != null ? expiresIn : 300);
             }
-        } catch (HttpClientErrorException ex) {
-            log.warn("Identity Server rejected token request at {} with status {}", identityTokenUrl, ex.getStatusCode());
-            throw ex;
+            return response.getBody();
         }
 
         throw new RuntimeException("Failed to obtain client_credentials token from Identity Server at " + identityTokenUrl);
@@ -131,7 +146,14 @@ public class IdentityServerClient {
      * Introspects a token — used to validate tokens from other clients.
      */
     public ResponseEntity<Map<String, Object>> introspectToken(String token) {
-        return post("/oauth2/introspect", Map.of("token", token), mapType());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+        headers.setBasicAuth(clientId, clientSecret);
+
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("token", token);
+
+        return restTemplate.exchange(introspectionUrl, HttpMethod.POST, new HttpEntity<>(body, headers), mapType());
     }
 
     @SuppressWarnings("unchecked")

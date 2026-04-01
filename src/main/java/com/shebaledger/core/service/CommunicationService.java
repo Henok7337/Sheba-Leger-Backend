@@ -119,7 +119,7 @@ public class CommunicationService {
         if (templateRepo.findByTemplateName(req.getTemplateName()).isPresent()) {
             throw new IllegalArgumentException("Template name already exists: " + req.getTemplateName());
         }
-        SmsTemplate template = SmsTemplate.builder().templateName(req.getTemplateName()).type(SmsTemplate.TemplateType.valueOf(req.getType())).body(req.getBody()).description(req.getDescription()).active(true).build();
+        SmsTemplate template = SmsTemplate.builder().templateName(req.getTemplateName()).type(parseTemplateType(req.getType())).body(req.getBody()).description(req.getDescription()).active(true).build();
         template = templateRepo.save(template);
         auditService.log(actorId, "SMS_TEMPLATE_CREATED", "SmsTemplate", template.getId(), null, null);
         return toTemplateResponse(template);
@@ -132,7 +132,7 @@ public class CommunicationService {
         template.setTemplateName(req.getTemplateName());
         template.setBody(req.getBody());
         template.setDescription(req.getDescription());
-        if (req.getType() != null) template.setType(SmsTemplate.TemplateType.valueOf(req.getType()));
+        if (req.getType() != null) template.setType(parseTemplateType(req.getType()));
         template = templateRepo.save(template);
         auditService.log(actorId, "SMS_TEMPLATE_UPDATED", "SmsTemplate", templateId, pre, template.getBody());
         return toTemplateResponse(template);
@@ -260,6 +260,23 @@ public class CommunicationService {
             }
         }
         return body;
+    }
+
+    private SmsTemplate.TemplateType parseTemplateType(String rawType) {
+        if (rawType == null || rawType.isBlank()) {
+            throw new IllegalArgumentException("Template type is required");
+        }
+
+        String normalized = rawType.trim().toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
+        if ("TEXT".equals(normalized)) {
+            return SmsTemplate.TemplateType.CUSTOM;
+        }
+
+        try {
+            return SmsTemplate.TemplateType.valueOf(normalized);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid template type: " + rawType + ". Use a valid enum value or 'text'.");
+        }
     }
 
     private SmsTemplateResponse toTemplateResponse(SmsTemplate t) {

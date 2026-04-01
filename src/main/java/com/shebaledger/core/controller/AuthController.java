@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/v1/auth")
+@RequestMapping({"/auth", "/v1/auth"})
 public class AuthController {
     private final IdentityServerClient identityServerClient;
 
@@ -47,4 +47,3 @@ public class AuthController {
         }
     }
 }
-
