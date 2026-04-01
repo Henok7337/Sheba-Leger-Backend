@@ -1,4 +1,5 @@
 com\shebaledger\core\scheduler\ScheduledJobs.class
+com\shebaledger\core\security\IdentityBearerAuthenticationFilter.class
 com\shebaledger\core\dto\response\SyncRecordResponse$SyncRecordResponseBuilder.class
 com\shebaledger\core\entity\BackupRecord$BackupStatus.class
 com\shebaledger\core\repository\TransactionRepository.class
@@ -52,6 +53,7 @@ com\shebaledger\core\entity\SyncRecord$SyncRecordBuilder.class
 com\shebaledger\core\entity\SmsTemplate$TemplateType.class
 com\shebaledger\core\dto\response\AuditLogResponse.class
 com\shebaledger\core\repository\LoanRepository.class
+com\shebaledger\core\security\IdentityOpaqueTokenIntrospector.class
 com\shebaledger\core\dto\request\ManualSyncRequest.class
 com\shebaledger\core\controller\CommunicationController.class
 com\shebaledger\core\service\LocationService.class
@@ -96,6 +98,7 @@ com\shebaledger\core\entity\AuditLog$AuditLogBuilder.class
 com\shebaledger\core\entity\VSLAGroup$VSLAGroupBuilder.class
 com\shebaledger\core\config\WebConfig.class
 com\shebaledger\core\entity\SmsTemplate$SmsTemplateBuilder.class
+com\shebaledger\core\controller\AuthController.class
 com\shebaledger\core\service\SyncService.class
 com\shebaledger\core\repository\MemberRepository.class
 com\shebaledger\core\security\CoreJwtAuthenticationConverter.class

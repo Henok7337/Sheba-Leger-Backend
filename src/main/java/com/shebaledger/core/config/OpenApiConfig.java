@@ -13,14 +13,12 @@ import java.util.List;
  * OpenAPI 1.0 documentation configuration.
  *
  * <p>Swagger UI is available at {@code /api/v1/swagger-ui.html} after startup.
- * Click "Authorise" and paste a JWT obtained from the Identity Server
- * ({@code POST http://localhost:9000/oauth2/token}) to test protected endpoints.</p>
+ * Use the OAuth2 client-credentials flow against the Core Server proxy to obtain
+ * a JWT and test protected endpoints with the configured superuser client.</p>
  *
- * <h3>Quick token for testing (superuser)</h3>
+ * <h3>Quick token for testing (client credentials)</h3>
  * <pre>
- *   curl -X POST http://localhost:9000/oauth2/token \
- *     -d "grant_type=password&username=superuser&password=vsla_slm" \
- *     -u sheba-core-server:core-server-secret
+ *   curl -X POST http://localhost:8080/api/v1/auth/token
  * </pre>
  */
 @Configuration
@@ -38,11 +36,11 @@ public class OpenApiConfig {
                         .description("""
                                 Core API server for the Sheba Ledger Microfinance platform.
 
-                                **Authentication**: All protected endpoints require a JWT issued by the
-                                Identity Server (`http://localhost:9000`). Click **Authorize** and paste your
-                                Bearer token.
+                                **Authentication**: All protected endpoints require an OAuth 2.1 access token
+                                (JWT) issued by the Identity Server (`http://localhost:9000`). In Swagger UI,
+                                click **Authorize** and use the Core Server same-origin token proxy.
 
-                                **Superuser credentials**: `superuser / vsla_slm`
+                                **Client credentials**: `superuser` / `vsla_slm`
 
                                 **Base path**: `/api/v1/...`
 
@@ -68,15 +66,15 @@ public class OpenApiConfig {
                         new Server().url("http://localhost:8080/api").description("Local dev"),
                         new Server().url("https://core.shebaledger.et/api").description("Production")
                 ))
-                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
+                .addSecurityItem(new SecurityRequirement().addList("oauth2", List.of()))
                 .components(new Components()
-                        .addSecuritySchemes("bearerAuth",
+                        .addSecuritySchemes("oauth2",
                                 new SecurityScheme()
-                                        .type(SecurityScheme.Type.HTTP)
-                                        .scheme("bearer")
-                                        .bearerFormat("JWT")
-                                        .description("JWT token from Identity Server: POST " +
-                                                identityBaseUrl + "/oauth2/token"))
+                                        .type(SecurityScheme.Type.OAUTH2)
+                                        .flows(new OAuthFlows()
+                                                .clientCredentials(new OAuthFlow()
+                                                        .tokenUrl("/api/v1/auth/token")))
+                                        .description("OAuth 2.1 client-credentials flow proxied by the Core Server and issued by the Identity Server using the configured superuser client credentials.") )
                 );
     }
 }

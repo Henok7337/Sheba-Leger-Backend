@@ -23,21 +23,21 @@ import java.util.*;
 @RestController
 @RequestMapping("/v1/communication")
 @Tag(name = "Communication Hub", description = "SMS notifications, USSD menu and template management")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "oauth2")
 class CommunicationController {
     private final CommunicationService communicationService;
 
     /* ── SMS ─────────────────────────────────────────────────────────── */
     @PostMapping("/sms/send")
     @Operation(summary = "Send SMS to one or more phone numbers (direct or via template)")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> sendSms(@Valid @RequestBody SendSmsRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.sendSms(req, jwt.getSubject())));
     }
 
     @PostMapping("/sms/broadcast/{groupId}")
     @Operation(summary = "Broadcast an SMS template to all members of a VSLA group")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> broadcastToGroup(@PathVariable UUID groupId, @RequestParam UUID templateId, @RequestBody(required = false) Map<String, String> variables, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.broadcastToGroup(groupId, templateId, variables, jwt.getSubject())));
     }
@@ -45,35 +45,35 @@ class CommunicationController {
     /* ── SMS Templates ───────────────────────────────────────────────── */
     @GetMapping("/sms/templates")
     @Operation(summary = "List all SMS templates")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<List<SmsTemplateResponse>>> getTemplates() {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.getAllTemplates()));
     }
 
     @GetMapping("/sms/templates/{id}")
     @Operation(summary = "Get a single SMS template")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<SmsTemplateResponse>> getTemplateById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.getTemplateById(id)));
     }
 
     @PostMapping("/sms/templates")
     @Operation(summary = "Create a new SMS template")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<SmsTemplateResponse>> createTemplate(@Valid @RequestBody CreateSmsTemplateRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Template created", communicationService.createTemplate(req, jwt.getSubject())));
     }
 
     @PutMapping("/sms/templates/{id}")
     @Operation(summary = "Edit an existing SMS template")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<SmsTemplateResponse>> updateTemplate(@PathVariable UUID id, @Valid @RequestBody CreateSmsTemplateRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.updateTemplate(id, req, jwt.getSubject())));
     }
 
     @DeleteMapping("/sms/templates/{id}")
     @Operation(summary = "Delete an SMS template")
-    @PreAuthorize("hasRole(\'SUPER_ADMIN\')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteTemplate(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         communicationService.deleteTemplate(id, jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.ok("Template deleted", null));
@@ -85,7 +85,7 @@ class CommunicationController {
      * This endpoint is deliberately permit-all — AT does not send a JWT.
      */
     @PostMapping(value = "/ussd/callback", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-    @Operation(summary = "Africa\'s Talking USSD callback (no auth — AT gateway)")
+    @Operation(summary = "Africa's Talking USSD callback (no auth — AT gateway)")
     public ResponseEntity<String> ussdCallback(@ModelAttribute UssdResponseRequest req) {
         String response = communicationService.handleUssdCallback(req);
         return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(response);
@@ -93,21 +93,21 @@ class CommunicationController {
 
     @GetMapping("/ussd/menus")
     @Operation(summary = "List all configurable USSD menus")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<List<UssdMenuResponse>>> getUssdMenus() {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.getUssdMenus()));
     }
 
     @PostMapping("/ussd/menus")
     @Operation(summary = "Create a new USSD menu item")
-    @PreAuthorize("hasRole(\'SUPER_ADMIN\')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<UssdMenuResponse>> createMenu(@RequestBody UssdMenu menu, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Menu created", communicationService.createUssdMenu(menu, jwt.getSubject())));
     }
 
     @PutMapping("/ussd/menus/{id}")
     @Operation(summary = "Update a USSD menu item")
-    @PreAuthorize("hasRole(\'SUPER_ADMIN\')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<UssdMenuResponse>> updateMenu(@PathVariable UUID id, @RequestBody UssdMenu menu, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.updateUssdMenu(id, menu, jwt.getSubject())));
     }
@@ -124,41 +124,41 @@ class CommunicationController {
 @RestController
 @RequestMapping("/v1/fraud")
 @Tag(name = "Fraud Monitoring", description = "Real-time fraud detection alerts and risk monitoring dashboard")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "oauth2")
 class FraudController {
     private final FraudService fraudService;
 
     @GetMapping("/dashboard")
     @Operation(summary = "Fraud monitoring dashboard — active alerts, critical count, 24 h trend")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<FraudDashboardResponse>> getDashboard() {
         return ResponseEntity.ok(ApiResponse.ok(fraudService.getDashboard()));
     }
 
     @GetMapping("/alerts")
     @Operation(summary = "Paginated list of fraud alerts with optional filters")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<Page<FraudAlertResponse>>> getAlerts(@RequestParam(required = false) UUID groupId, @RequestParam(required = false) String severity, @RequestParam(required = false) Boolean active, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(ApiResponse.ok(fraudService.getAlerts(groupId, severity, active, page, size)));
     }
 
     @GetMapping("/alerts/{alertId}")
     @Operation(summary = "Get a single fraud alert by ID")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<FraudAlertResponse>> getAlertById(@PathVariable UUID alertId) {
         return ResponseEntity.ok(ApiResponse.ok(fraudService.getAlertById(alertId)));
     }
 
     @PatchMapping("/alerts/{alertId}/resolve")
     @Operation(summary = "Resolve / dismiss a fraud alert")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<FraudAlertResponse>> resolveAlert(@PathVariable UUID alertId, @Valid @RequestBody ResolveAlertRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(fraudService.resolveAlert(alertId, req.getResolutionNote(), jwt.getSubject())));
     }
 
     @PatchMapping("/members/{memberId}/block")
     @Operation(summary = "Block (suspend) a member account — requires SUPER_ADMIN or NGO_ADMIN")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> blockMember(@PathVariable UUID memberId, @RequestParam(defaultValue = "Manual block by admin") String reason, @AuthenticationPrincipal Jwt jwt) {
         fraudService.blockAccount(memberId, reason, jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.ok("Member blocked", null));
@@ -166,7 +166,7 @@ class FraudController {
 
     @PatchMapping("/members/{memberId}/unblock")
     @Operation(summary = "Unblock a suspended member account")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> unblockMember(@PathVariable UUID memberId, @AuthenticationPrincipal Jwt jwt) {
         fraudService.unblockAccount(memberId, jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.ok("Member unblocked", null));
@@ -184,35 +184,35 @@ class FraudController {
 @RestController
 @RequestMapping("/v1/security")
 @Tag(name = "Security", description = "Token introspection, session revocation, audit log verification")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "oauth2")
 class SecurityController {
     private final SecurityService securityService;
     private final AuditService auditService;
 
     @GetMapping("/summary")
     @Operation(summary = "Security dashboard — failed logins, active fraud alerts, chain integrity")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<SecuritySummaryResponse>> getSummary() {
         return ResponseEntity.ok(ApiResponse.ok(securityService.getSecuritySummary()));
     }
 
     @GetMapping("/events")
     @Operation(summary = "Paginated security event log (subset of audit log)")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<Page<SecurityEventResponse>>> getSecurityEvents(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(ApiResponse.ok(securityService.getSecurityEvents(page, size)));
     }
 
     @PostMapping("/token/introspect")
     @Operation(summary = "Introspect a token via the Identity Server")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> introspectToken(@Valid @RequestBody IntrospectTokenRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(securityService.introspectToken(req.getToken(), jwt.getSubject())));
     }
 
     @PostMapping("/sessions/revoke")
     @Operation(summary = "Revoke all sessions for a user — delegated to Identity Server")
-    @PreAuthorize("hasRole(\'SUPER_ADMIN\')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> revokeSession(@Valid @RequestBody RevokeSessionRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(securityService.revokeUserSessions(req.getUserId(), jwt.getSubject())));
     }
@@ -220,14 +220,14 @@ class SecurityController {
     /* ── Audit Log ───────────────────────────────────────────────────── */
     @GetMapping("/audit-logs")
     @Operation(summary = "Immutable audit log — actor, action, entity, timestamps, checksum")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<Page<AuditLogResponse>>> getAuditLogs(@RequestParam(required = false) String actorId, @RequestParam(required = false) String entityType, @RequestParam(required = false) UUID entityId, @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
         return ResponseEntity.ok(ApiResponse.ok(auditService.getLogs(actorId, entityType, entityId, from, to, page, size)));
     }
 
     @GetMapping("/audit-logs/integrity")
     @Operation(summary = "Verify the SHA-256 hash chain of the audit log")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> verifyIntegrity(@AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(securityService.verifyAuditIntegrity(jwt.getSubject())));
     }
@@ -235,7 +235,7 @@ class SecurityController {
     /* ── Identity Server proxy ───────────────────────────────────────── */
     @GetMapping("/identity/users")
     @Operation(summary = "List all users from the Identity Server (proxy)")
-    @PreAuthorize("hasRole(\'SUPER_ADMIN\')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Object[]>> getIdentityUsers(@AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(securityService.getIdentityUsers(jwt.getSubject())));
     }

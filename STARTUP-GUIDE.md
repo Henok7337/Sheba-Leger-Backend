@@ -84,8 +84,11 @@ spring:
 ## Step 3 — Start the server
 
 ```bash
-mvn -U -DskipTests spring-boot:run
+mvn spring-boot:run
 ```
+
+This now uses the `local` profile by default, so the app starts with H2 and
+does not require PostgreSQL, Redis, or Flyway to be running locally.
 
 Expected startup output:
 
@@ -101,24 +104,22 @@ Swagger UI → **http://localhost:8080/api/v1/swagger-ui.html**
 
 ---
 
-## Step 4 — Get a JWT token (superuser)
+## Step 4 — Get a JWT token (client credentials)
 
 The Core Server is a Resource Server — it does not issue tokens itself.
-Obtain a token from the Identity Server:
+Obtain a token through the Core Server proxy using the client-credentials grant:
 
 ```bash
-curl -s -X POST http://localhost:9000/oauth2/token \
+curl -s -X POST http://localhost:8080/api/v1/auth/token \
   -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "grant_type=password&username=superuser&password=vsla_slm" \
-  -u sheba-core-server:core-server-secret \
   | python -m json.tool
 ```
 
-Copy the `access_token` value, then in Swagger UI click **Authorize** and paste it as:
+Copy the `access_token` value, then in Swagger UI click **Authorize**. Swagger now calls the
+same-origin Core Server proxy, which forwards the request to the Identity Server:
 
-```
-Bearer <access_token>
-```
+1. Select the OAuth2 client-credentials flow for the Core Server API.
+2. Swagger receives the access token from the Core Server proxy, which always uses the shared `superuser` / `vsla_slm` client credentials internally.
 
 ---
 

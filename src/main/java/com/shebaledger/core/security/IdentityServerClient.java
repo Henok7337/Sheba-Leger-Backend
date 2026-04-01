@@ -6,6 +6,7 @@ import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 import java.util.Map;
 
@@ -25,6 +26,8 @@ public class IdentityServerClient {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(IdentityServerClient.class);
     @Value("${identity-server.base-url}")
     private String identityBaseUrl;
+    @Value("${identity-server.token-url}")
+    private String identityTokenUrl;
     @Value("${spring.security.oauth2.client.registration.core-client.client-id}")
     private String clientId;
     @Value("${spring.security.oauth2.client.registration.core-client.client-secret}")
@@ -40,22 +43,45 @@ public class IdentityServerClient {
      * The token is cached and refreshed before expiry.
      */
     public String getClientCredentialsToken() {
-        String cached = tokenCache.getM2MToken();
-        if (cached != null) return cached;
+        return (String) getClientCredentialsTokenResponse().get("access_token");
+    }
+
+    /**
+     * Exchanges the shared client credentials for an access token via the
+     * Identity Server client_credentials grant.
+     */
+    public Map<String, Object> getClientCredentialsTokenResponse() {
+        // Real-time fetch only: token must come from live Identity Server.
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
         headers.setBasicAuth(clientId, clientSecret);
+
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("grant_type", "client_credentials");
-        body.add("scope", "openid profile roles");
-        ResponseEntity<Map> response = restTemplate.exchange(identityBaseUrl + "/oauth2/token", HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
-        if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-            String token = (String) response.getBody().get("access_token");
-            Integer expiresIn = (Integer) response.getBody().get("expires_in");
-            tokenCache.storeM2MToken(token, expiresIn != null ? expiresIn : 300);
-            return token;
+
+        try {
+            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
+                    identityTokenUrl,
+                    HttpMethod.POST,
+                    new HttpEntity<>(body, headers),
+                    mapType()
+            );
+
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                String token = (String) response.getBody().get("access_token");
+                Integer expiresIn = response.getBody().get("expires_in") instanceof Number n ? n.intValue() : null;
+                if (token != null && !token.isBlank()) {
+                    tokenCache.storeM2MToken(token, expiresIn != null ? expiresIn : 300);
+                }
+                return response.getBody();
+            }
+        } catch (HttpClientErrorException ex) {
+            log.warn("Identity Server rejected token request at {} with status {}", identityTokenUrl, ex.getStatusCode());
+            throw ex;
         }
-        throw new RuntimeException("Failed to obtain client_credentials token from Identity Server");
+
+        throw new RuntimeException("Failed to obtain client_credentials token from Identity Server at " + identityTokenUrl);
     }
 
     /* ------------------------------------------------------------------ */
@@ -104,8 +130,21 @@ public class IdentityServerClient {
     /**
      * Introspects a token — used to validate tokens from other clients.
      */
-    public ResponseEntity<Map> introspectToken(String token) {
-        return post("/oauth2/introspect", Map.of("token", token), Map.class);
+    public ResponseEntity<Map<String, Object>> introspectToken(String token) {
+        return post("/oauth2/introspect", Map.of("token", token), mapType());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Class<Map<String, Object>> mapType() {
+        return (Class<Map<String, Object>>) (Class<?>) Map.class;
+    }
+
+    private static Map<String, Object> cachedTokenResponse(String token) {
+        Map<String, Object> cachedResponse = new java.util.LinkedHashMap<>();
+        cachedResponse.put("access_token", token);
+        cachedResponse.put("token_type", "Bearer");
+        cachedResponse.put("expires_in", 300);
+        return cachedResponse;
     }
 
     @java.lang.SuppressWarnings("all")

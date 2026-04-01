@@ -26,7 +26,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/v1/reports")
 @Tag(name = "Reports & Compliance", description = "Financial reports, group/loan/member analytics and compliance")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "oauth2")
 public class ReportController {
     private final ReportService reportService;
 
@@ -35,7 +35,7 @@ public class ReportController {
     /* ------------------------------------------------------------------ */
     @GetMapping("/summary")
     @Operation(summary = "All-reports platform summary (KPIs at a glance)")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<AllReportsSummaryResponse>> getSummary() {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getAllReportsSummary()));
     }
@@ -45,14 +45,14 @@ public class ReportController {
     /* ------------------------------------------------------------------ */
     @GetMapping("/group-performance")
     @Operation(summary = "Group-level performance metrics")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<List<GroupPerformanceResponse>>> getGroupPerformance(@RequestParam(required = false) UUID locationId) {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getGroupPerformance(locationId)));
     }
 
     @GetMapping("/group-performance/export/excel")
     @Operation(summary = "Export group performance as Excel (.xlsx)")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<Resource> exportGroupPerformanceExcel(@RequestParam(required = false) UUID locationId) throws Exception {
         File file = reportService.exportGroupPerformanceExcel(locationId);
         Resource resource = new FileSystemResource(file);
@@ -64,7 +64,7 @@ public class ReportController {
     /* ------------------------------------------------------------------ */
     @GetMapping("/loan-performance")
     @Operation(summary = "Loan repayment rates, default rates and outstanding balances")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<LoanPerformanceResponse>> getLoanPerformance(@RequestParam(required = false) UUID groupId, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getLoanPerformance(groupId, from, to)));
     }
@@ -74,7 +74,7 @@ public class ReportController {
     /* ------------------------------------------------------------------ */
     @GetMapping("/member-insights")
     @Operation(summary = "Member consistency scores, savings ranking and loan exposure")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<MemberInsightsResponse>> getMemberInsights(@RequestParam(required = false) UUID groupId) {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getMemberInsights(groupId)));
     }
@@ -84,7 +84,7 @@ public class ReportController {
     /* ------------------------------------------------------------------ */
     @GetMapping("/compliance")
     @Operation(summary = "NBE-ready compliance report — transaction totals, defaults, group count")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<ComplianceReportResponse>> getComplianceReport(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getComplianceReport(from, to)));
     }

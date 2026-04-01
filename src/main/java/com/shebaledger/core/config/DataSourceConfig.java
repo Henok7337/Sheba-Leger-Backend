@@ -58,39 +58,29 @@ public class DataSourceConfig {
                                      env.getProperty("SPRING_DATASOURCE_USERNAME"), "sa");
             String p = firstNonBlank(env.getProperty("spring.datasource.password"),
                                      env.getProperty("SPRING_DATASOURCE_PASSWORD"), "");
-            log.info("Using H2 in-memory datasource (test profile)");
+            log.info("Using H2 in-memory datasource (local/test profile)");
             managedDataSource = buildPool(url, u, p);
             return managedDataSource;
         }
 
         // ── Credential resolution — Core Server credentials only ──────────
-        // Try in order: yml/env → sheba/sheba_pass → postgres/postgres
-        // NOTE: sheba_identity credentials intentionally excluded from Core Server.
-        String[][] candidates = {
-            {
-                firstNonBlank(env.getProperty("spring.datasource.username"),
+        // Use configured credentials from application.yml or environment variables.
+        String username = firstNonBlank(env.getProperty("spring.datasource.username"),
                               env.getProperty("SPRING_DATASOURCE_USERNAME"),
-                              env.getProperty("DB_USER")),
-                firstNonBlank(env.getProperty("spring.datasource.password"),
+                              env.getProperty("DB_USER"));
+        String password = firstNonBlank(env.getProperty("spring.datasource.password"),
                               env.getProperty("SPRING_DATASOURCE_PASSWORD"),
-                              env.getProperty("DB_PASS"))
-            },
-            {"sheba",    "sheba_pass"},
-            {"postgres", "postgres"},
-            {"sheba",    "sheba"},
-        };
+                              env.getProperty("DB_PASS"));
 
-        SQLException lastError = null;
-        for (String[] cred : candidates) {
-            if (cred[0] == null || cred[1] == null) continue;
-            HikariDataSource ds = buildPool(url, cred[0], cred[1]);
+        if (username != null && password != null) {
+            HikariDataSource ds = buildPool(url, username, password);
             try (Connection ignored = ds.getConnection()) {
-                log.info("Core Server connected to datasource as user '{}'", cred[0]);
+                log.info("Core Server connected to datasource as user '{}'", username);
                 managedDataSource = ds;
                 return managedDataSource;
             } catch (SQLException ex) {
-                lastError = ex;
                 ds.close();
+                log.warn("Failed to connect with configured credentials, falling back to H2");
             }
         }
 

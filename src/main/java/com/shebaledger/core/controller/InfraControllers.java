@@ -22,14 +22,14 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/v1/sync")
 @Tag(name = "Synchronisation", description = "Delta sync between mobile devices and Core Server")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "oauth2")
 class SyncController {
     private final SyncService syncService;
 
     /* --  Auto-sync status  --------------------------------------------- */
     @GetMapping("/status")
     @Operation(summary = "Get current sync status and last sync timestamp")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'SECRETARY\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY')")
     public ResponseEntity<ApiResponse<SyncStatusResponse>> getSyncStatus(@RequestParam(required = false) UUID groupId) {
         return ResponseEntity.ok(ApiResponse.ok(syncService.getSyncStatus(groupId)));
     }
@@ -37,7 +37,7 @@ class SyncController {
     /* --  Manual sync trigger  ------------------------------------------ */
     @PostMapping("/manual")
     @Operation(summary = "Trigger a manual synchronisation")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'SECRETARY\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY')")
     public ResponseEntity<ApiResponse<SyncRecordResponse>> triggerManualSync(@Valid @RequestBody ManualSyncRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok("Sync triggered", syncService.triggerManualSync(req, jwt.getSubject())));
     }
@@ -45,7 +45,7 @@ class SyncController {
     /* --  Device pushes payload  ---------------------------------------- */
     @PostMapping("/ingest")
     @Operation(summary = "Mobile device pushes a delta payload to the Core Server")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'SECRETARY\',\'TREASURER\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SECRETARY','TREASURER')")
     public ResponseEntity<ApiResponse<SyncRecordResponse>> ingestPayload(@Valid @RequestBody SyncPayloadRequest payload, @RequestHeader(value = "X-Device-ID", defaultValue = "UNKNOWN") String deviceId) {
         return ResponseEntity.ok(ApiResponse.ok(syncService.ingestPayload(payload, deviceId)));
     }
@@ -53,7 +53,7 @@ class SyncController {
     /* --  Sync history  ------------------------------------------------- */
     @GetMapping("/history")
     @Operation(summary = "Paginated sync history — Sync ID, Timestamp, Duration, Status, Records, Errors")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<Page<SyncRecordResponse>>> getSyncHistory(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(ApiResponse.ok(syncService.getSyncHistory(page, size)));
     }
@@ -61,7 +61,7 @@ class SyncController {
     /* --  Single sync record  ------------------------------------------- */
     @GetMapping("/{syncId}")
     @Operation(summary = "Get a single sync record by Sync ID")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'AUDITOR\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<SyncRecordResponse>> getSyncById(@PathVariable UUID syncId) {
         return ResponseEntity.ok(ApiResponse.ok(syncService.getSyncById(syncId)));
     }
@@ -78,14 +78,14 @@ class SyncController {
 @RestController
 @RequestMapping("/v1/backup")
 @Tag(name = "Backup & Restore", description = "Manual/automatic backup, restore and backup history")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "oauth2")
 class BackupController {
     private final BackupService backupService;
 
     /* --  Manual backup  ------------------------------------------------ */
     @PostMapping("/manual")
     @Operation(summary = "Trigger a manual database backup")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<BackupRecordResponse>> triggerManualBackup(@RequestParam(required = false) String label, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok("Backup initiated", backupService.triggerManualBackup(label, jwt.getSubject())));
     }
@@ -93,7 +93,7 @@ class BackupController {
     /* --  Restore  ------------------------------------------------------ */
     @PostMapping("/{backupId}/restore")
     @Operation(summary = "Restore the database from a specific backup")
-    @PreAuthorize("hasRole(\'SUPER_ADMIN\')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<BackupRecordResponse>> restoreBackup(@PathVariable UUID backupId, @RequestBody(required = false) RestoreBackupRequest req, @AuthenticationPrincipal Jwt jwt) {
         RestoreBackupRequest r = req != null ? req : new RestoreBackupRequest();
         return ResponseEntity.ok(ApiResponse.ok(backupService.restoreFromBackup(backupId, r, jwt.getSubject())));
@@ -102,7 +102,7 @@ class BackupController {
     /* --  History  ------------------------------------------------------ */
     @GetMapping("/history")
     @Operation(summary = "Backup history — Backup ID, Timestamp, Type, Size, Duration, Status, Location")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Page<BackupRecordResponse>>> getBackupHistory(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(ApiResponse.ok(backupService.getBackupHistory(page, size)));
     }
@@ -110,7 +110,7 @@ class BackupController {
     /* --  Single backup  ------------------------------------------------ */
     @GetMapping("/{backupId}")
     @Operation(summary = "Get a single backup record")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<BackupRecordResponse>> getBackupById(@PathVariable UUID backupId) {
         return ResponseEntity.ok(ApiResponse.ok(backupService.getBackupById(backupId)));
     }
@@ -118,7 +118,7 @@ class BackupController {
     /* --  Latest successful  -------------------------------------------- */
     @GetMapping("/latest")
     @Operation(summary = "Get the most recent successful backup")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<BackupRecordResponse>> getLatestBackup() {
         return backupService.getLatestSuccessfulBackup().map(b -> ResponseEntity.ok(ApiResponse.ok(b))).orElse(ResponseEntity.ok(ApiResponse.error("No successful backup found")));
     }
@@ -135,14 +135,14 @@ class BackupController {
 @RestController
 @RequestMapping("/v1/locations")
 @Tag(name = "Location Management", description = "Add, edit, delete and list VSLA locations")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "oauth2")
 class LocationController {
     private final LocationService locationService;
 
     /* --  List all  ----------------------------------------------------- */
     @GetMapping
     @Operation(summary = "List all locations with group count — Location Name, Region, Groups, Status")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'SECRETARY\',\'MEMBER\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY','MEMBER')")
     public ResponseEntity<ApiResponse<List<LocationResponse>>> getAllLocations(@RequestParam(required = false) String region, @RequestParam(required = false) String status) {
         return ResponseEntity.ok(ApiResponse.ok(locationService.getAllLocations(region, status)));
     }
@@ -150,7 +150,7 @@ class LocationController {
     /* --  Get one  ------------------------------------------------------- */
     @GetMapping("/{id}")
     @Operation(summary = "Get location by ID")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\',\'SECRETARY\',\'MEMBER\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY','MEMBER')")
     public ResponseEntity<ApiResponse<LocationResponse>> getLocationById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.ok(locationService.getLocationById(id)));
     }
@@ -158,7 +158,7 @@ class LocationController {
     /* --  Create  -------------------------------------------------------- */
     @PostMapping
     @Operation(summary = "Add a new location — Location Name, Region, Status")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<LocationResponse>> createLocation(@Valid @RequestBody CreateLocationRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Location created", locationService.createLocation(req, jwt.getSubject())));
     }
@@ -166,7 +166,7 @@ class LocationController {
     /* --  Update  -------------------------------------------------------- */
     @PutMapping("/{id}")
     @Operation(summary = "Edit a location — Location Name, Region, Status")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<LocationResponse>> updateLocation(@PathVariable UUID id, @Valid @RequestBody CreateLocationRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(locationService.updateLocation(id, req, jwt.getSubject())));
     }
@@ -174,7 +174,7 @@ class LocationController {
     /* --  Delete  -------------------------------------------------------- */
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a location (must have no active groups)")
-    @PreAuthorize("hasAnyRole(\'SUPER_ADMIN\',\'NGO_ADMIN\')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteLocation(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         locationService.deleteLocation(id, jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.ok("Location deleted", null));

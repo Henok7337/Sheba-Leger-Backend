@@ -14,6 +14,8 @@ spring:
     enabled: false
   quartz:
     enabled: false
+  cache:
+    type: none
   security:
     oauth2:
       resourceserver:
@@ -24,13 +26,13 @@ spring:
       client:
         registration:
           core-client:
-            client-id: test-id
-            client-secret: test-secret
+            client-id: superuser
+            client-secret: vsla_slm
             authorization-grant-type: client_credentials
             provider: test-provider
         provider:
           test-provider:
-            token-uri: http://localhost:9999/oauth2/token
+            token-uri: ${identity-server.token-url}
             authorization-uri: http://localhost:9999/oauth2/authorize
             jwk-set-uri: http://localhost:9999/oauth2/jwks
   data:
@@ -59,6 +61,9 @@ sync:
 
 identity-server:
   base-url: http://localhost:9999
+  token-url: http://localhost:9999/api/v1/oauth2/token
+  introspection-url: http://localhost:9999/api/v1/oauth2/introspect
+  validation-probe-url: http://localhost:9999/api/v1/oauth2/validate
 
 logging:
   level:

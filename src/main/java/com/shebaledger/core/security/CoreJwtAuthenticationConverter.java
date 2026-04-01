@@ -1,12 +1,14 @@
 package com.shebaledger.core.security;
 
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -34,10 +36,13 @@ public class CoreJwtAuthenticationConverter
     private static final String ROLES_CLAIM      = "roles";
     private static final String REALM_ACCESS     = "realm_access";
     private static final String RESOURCE_ACCESS  = "resource_access";
-    private static final String CLIENT_ID        = "sheba-core-server";
+    private static final String CLIENT_ID_CLAIM  = "client_id";
+
+    @Value("${spring.security.oauth2.client.registration.core-client.client-id:superuser}")
+    private String clientId;
 
     @Override
-    public AbstractAuthenticationToken convert(Jwt jwt) {
+    public AbstractAuthenticationToken convert(@NonNull Jwt jwt) {
         Collection<GrantedAuthority> authorities = extractAuthorities(jwt);
         return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
     }
@@ -64,13 +69,20 @@ public class CoreJwtAuthenticationConverter
         Map<String, Object> resourceAccess =
                 jwt.getClaimAsMap(RESOURCE_ACCESS);
         if (resourceAccess != null) {
-            Object clientEntry = resourceAccess.get(CLIENT_ID);
+            Object clientEntry = resourceAccess.get(clientId);
             if (clientEntry instanceof Map) {
                 Object roles = ((Map<?, ?>) clientEntry).get(ROLES_CLAIM);
                 if (roles instanceof List) {
                     return toAuthorities((List<String>) roles);
                 }
             }
+        }
+
+        // Client-credentials token fallback: if the token was issued for the
+        // configured core client, treat it as SUPER_ADMIN in the Core API.
+        String tokenClientId = jwt.getClaimAsString(CLIENT_ID_CLAIM);
+        if (clientId.equals(tokenClientId)) {
+            return toAuthorities(List.of("SUPER_ADMIN"));
         }
 
         return Collections.emptyList();

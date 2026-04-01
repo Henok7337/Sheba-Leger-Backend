@@ -20,16 +20,17 @@ USSD/SMS (Africa's Talking)     │                       │
                           Redis (session / cache)
 ```
 
-### Shared superuser
+### Shared OAuth client
 
 | Field    | Value         |
 |----------|---------------|
-| username | `superuser`   |
-| password | `vsla_slm`    |
+| client_id | `superuser`   |
+| client_secret | `vsla_slm` |
 | roles    | `SUPER_ADMIN`, `NGO_ADMIN`, `AUDITOR` |
 
-The Core Server **never** issues tokens.  Obtain a JWT from the Identity Server
-and pass it as `Authorization: Bearer <token>` on every protected request.
+The Core Server **never** issues tokens directly. It proxies the OAuth 2.1
+client-credentials flow to the Identity Server and sends the resulting JWT in
+the `Authorization` header on every protected request.
 
 ---
 
@@ -90,25 +91,31 @@ export REPORT_TEMP_DIR=/tmp/sheba-reports
 ### 3. Build and run
 
 ```bash
-cd sheba-ledger-core-server
-mvn clean package -DskipTests
-java -jar target/sheba-ledger-core-server-1.0.0.jar
+mvn spring-boot:run
 ```
+
+By default the Core Server now boots with the `local` profile, which uses an
+in-memory H2 database and disables Flyway/Quartz so it starts quickly without
+PostgreSQL or Redis.
 
 ### 4. Swagger UI
 
 Open **http://localhost:8080/api/v1/swagger-ui.html** in your browser.
 
-Obtain a token from the Identity Server:
+Obtain a token through the Core Server proxy:
 
 ```bash
-curl -s -X POST http://localhost:9000/oauth2/token \
-  -d "grant_type=password&username=superuser&password=vsla_slm" \
-  -u sheba-core-server:core-server-secret \
+curl -s -X POST http://localhost:8080/api/v1/auth/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
   | jq .access_token
 ```
 
-Paste the token into **Authorize → BearerAuth**.
+In Swagger UI, click **Authorize** and let it call the Core Server proxy. Use the shared
+client credentials only:
+
+- client_id: `superuser`
+- client_secret: `vsla_slm`
+
 
 ---
 

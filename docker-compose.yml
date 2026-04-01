@@ -90,8 +90,6 @@ services:
       DB_PASS: sheba_pass
       REDIS_HOST: redis
       IDENTITY_SERVER_URL: http://identity-server:9000
-      OAUTH_CLIENT_ID: sheba-core-server
-      OAUTH_CLIENT_SECRET: core-server-secret
       BACKUP_LOCAL_PATH: /var/backups/sheba-ledger
       REPORT_TEMP_DIR: /tmp/sheba-reports
       AT_API_KEY: sandbox

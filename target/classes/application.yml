@@ -6,6 +6,8 @@ server:
 spring:
   application:
     name: sheba-ledger-core-server
+  profiles:
+    default: local
 
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
@@ -63,19 +65,18 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}/oauth2
+          issuer-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}
           jwk-set-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}/oauth2/jwks
-      # Core server also registers as a client to call the Identity Server
+      # Core server uses superuser credentials for client authorization
       client:
         registration:
           core-client:
-            client-id: ${OAUTH_CLIENT_ID:sheba-core-server}
-            client-secret: ${OAUTH_CLIENT_SECRET:core-server-secret}
+            client-id: superuser
+            client-secret: vsla_slm
             authorization-grant-type: client_credentials
-            scope: openid,profile,roles
         provider:
           core-client:
-            token-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}/oauth2/token
+            token-uri: ${identity-server.token-url}
 
   # ── Quartz Scheduler ────────────────────────────────────────────────────
   quartz:
@@ -174,8 +175,8 @@ springdoc:
   swagger-ui:
     path: /v1/swagger-ui.html
     oauth:
-      client-id: sheba-core-server
-      use-pkce-with-authorization-code-grant: true
+      client-id: ${spring.security.oauth2.client.registration.core-client.client-id}
+      client-secret: ${spring.security.oauth2.client.registration.core-client.client-secret}
   show-actuator: false
 
 # ── Logging ──────────────────────────────────────────────────────────────────
@@ -189,9 +190,9 @@ logging:
 # ── Identity Server base URL (used by SharedApiClient) ───────────────────────
 identity-server:
   base-url: ${IDENTITY_SERVER_URL:http://localhost:9000}
-  superuser:
-    username: superuser
-    password: vsla_slm
+  token-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/token
+  introspection-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/introspect
+  validation-probe-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/validate
 
 # ── Jasypt encryption ────────────────────────────────────────────────────────
 jasypt:

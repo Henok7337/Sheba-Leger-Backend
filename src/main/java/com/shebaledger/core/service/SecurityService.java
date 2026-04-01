@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Security API service — bridges Core Server security functions with the
@@ -42,7 +41,7 @@ public class SecurityService {
     /* ------------------------------------------------------------------ */
     public Map<String, Object> introspectToken(String token, String actorId) {
         try {
-            ResponseEntity<Map> response = identityClient.introspectToken(token);
+            ResponseEntity<Map<String, Object>> response = identityClient.introspectToken(token);
             Map<String, Object> result = response.getBody() != null ? response.getBody() : Map.of();
             auditService.log(actorId, "TOKEN_INTROSPECTED", "Security", null, null, result.get("sub"));
             return result;
