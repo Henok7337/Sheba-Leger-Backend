@@ -1,5 +1,6 @@
 com\shebaledger\core\scheduler\ScheduledJobs.class
 com\shebaledger\core\security\IdentityBearerAuthenticationFilter.class
+com\shebaledger\core\service\ReportService$CalendarType.class
 com\shebaledger\core\dto\response\SyncRecordResponse$SyncRecordResponseBuilder.class
 com\shebaledger\core\entity\BackupRecord$BackupStatus.class
 com\shebaledger\core\repository\TransactionRepository.class
@@ -11,6 +12,7 @@ com\shebaledger\core\entity\FraudAlert$Severity.class
 com\shebaledger\core\dto\response\MemberInsightsResponse$MemberStat.class
 com\shebaledger\core\entity\Transaction.class
 com\shebaledger\core\dto\response\MemberInsightsResponse.class
+com\shebaledger\core\service\ReportService$DefaulterRow.class
 com\shebaledger\core\controller\LocationController.class
 com\shebaledger\core\dto\request\SyncPayloadRequest$TransactionEntry$TransactionEntryBuilder.class
 com\shebaledger\core\dto\request\ResolveAlertRequest$ResolveAlertRequestBuilder.class
@@ -26,6 +28,7 @@ com\shebaledger\core\entity\Transaction$TransactionType.class
 com\shebaledger\core\dto\response\SyncRecordResponse.class
 com\shebaledger\core\dto\request\RestoreBackupRequest$RestoreBackupRequestBuilder.class
 com\shebaledger\core\dto\response\AuditLogResponse$AuditLogResponseBuilder.class
+com\shebaledger\core\dto\response\DefaulterReportRowResponse.class
 com\shebaledger\core\repository\UssdMenuRepository.class
 com\shebaledger\core\dto\response\SecuritySummaryResponse$SecuritySummaryResponseBuilder.class
 com\shebaledger\core\repository\LocationRepository.class
@@ -44,12 +47,14 @@ com\shebaledger\core\dto\response\ComplianceReportResponse$ComplianceReportRespo
 com\shebaledger\core\entity\FraudAlert$FraudAlertBuilder.class
 com\shebaledger\core\dto\response\SmsTemplateResponse.class
 com\shebaledger\core\dto\request\CreateLocationRequest$CreateLocationRequestBuilder.class
+com\shebaledger\core\service\ReportService$ExportReportType.class
 com\shebaledger\core\entity\SyncRecord$SyncStatus.class
 com\shebaledger\core\dto\request\CreateSmsTemplateRequest.class
 com\shebaledger\core\dto\request\SyncPayloadRequest$SyncPayloadRequestBuilder.class
 com\shebaledger\core\repository\SyncRecordRepository.class
 com\shebaledger\core\entity\Loan$LoanBuilder.class
 com\shebaledger\core\entity\SyncRecord$SyncRecordBuilder.class
+com\shebaledger\core\service\ReportService$ReportWindow.class
 com\shebaledger\core\entity\SmsTemplate$TemplateType.class
 com\shebaledger\core\dto\response\AuditLogResponse.class
 com\shebaledger\core\repository\LoanRepository.class
@@ -58,6 +63,7 @@ com\shebaledger\core\dto\request\ManualSyncRequest.class
 com\shebaledger\core\controller\CommunicationController.class
 com\shebaledger\core\service\LocationService.class
 com\shebaledger\core\dto\request\RevokeSessionRequest$RevokeSessionRequestBuilder.class
+com\shebaledger\core\controller\FinancialIntelligenceController.class
 com\shebaledger\core\dto\response\ComplianceReportResponse.class
 com\shebaledger\core\repository\BackupRecordRepository.class
 com\shebaledger\core\entity\Member$Language.class
@@ -90,18 +96,23 @@ com\shebaledger\core\entity\FraudAlert$AlertType.class
 com\shebaledger\core\config\RedisConfig.class
 com\shebaledger\core\entity\Member$MemberStatus.class
 com\shebaledger\core\service\AuditService.class
+com\shebaledger\core\service\ReportService$TimePreset.class
 com\shebaledger\core\repository\SmsTemplateRepository.class
+com\shebaledger\core\service\ReportService$1.class
 com\shebaledger\core\dto\response\SyncStatusResponse$SyncStatusResponseBuilder.class
 com\shebaledger\core\entity\Location$LocationStatus.class
 com\shebaledger\core\service\BackupService.class
 com\shebaledger\core\entity\AuditLog$AuditLogBuilder.class
 com\shebaledger\core\entity\VSLAGroup$VSLAGroupBuilder.class
+com\shebaledger\core\service\ReportService$FinancialIntelligenceReportType.class
+com\shebaledger\core\service\ReportService$TransactionBreakdownRow.class
 com\shebaledger\core\config\WebConfig.class
 com\shebaledger\core\entity\SmsTemplate$SmsTemplateBuilder.class
 com\shebaledger\core\controller\AuthController.class
 com\shebaledger\core\service\SyncService.class
 com\shebaledger\core\repository\MemberRepository.class
 com\shebaledger\core\security\CoreJwtAuthenticationConverter.class
+com\shebaledger\core\service\ReportService$ExportFormat.class
 com\shebaledger\core\entity\Transaction$TransactionBuilder.class
 com\shebaledger\core\config\GlobalExceptionHandler.class
 com\shebaledger\core\dto\response\LocationResponse$LocationResponseBuilder.class
@@ -122,6 +133,7 @@ com\shebaledger\core\dto\response\FraudAlertResponse.class
 com\shebaledger\core\dto\response\ApiResponse$ApiResponseBuilder.class
 com\shebaledger\core\dto\response\UssdMenuResponse$UssdMenuResponseBuilder.class
 com\shebaledger\core\entity\AuditLog.class
+com\shebaledger\core\service\ReportService$ShareOutRow.class
 com\shebaledger\core\security\IdentityServerClient.class
 com\shebaledger\core\dto\response\UssdMenuResponse.class
 com\shebaledger\core\dto\response\LoanPerformanceResponse.class
@@ -130,5 +142,6 @@ com\shebaledger\core\dto\request\SendSmsRequest$SendSmsRequestBuilder.class
 com\shebaledger\core\controller\ReportController.class
 com\shebaledger\core\entity\SmsTemplate.class
 com\shebaledger\core\dto\request\IntrospectTokenRequest$IntrospectTokenRequestBuilder.class
+com\shebaledger\core\dto\response\ShareOutDocumentRowResponse.class
 com\shebaledger\core\controller\BackupController.class
 com\shebaledger\core\dto\response\MemberInsightsResponse$MemberInsightsResponseBuilder.class

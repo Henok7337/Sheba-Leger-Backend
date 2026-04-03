@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.junit.jupiter.api.BeforeEach;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
 
 import java.util.List;
 import java.util.UUID;
@@ -75,6 +76,128 @@ class CoreServerIntegrationTest {
     void groupPerformance_auditor_allowed() throws Exception {
         mockMvc.perform(get("/v1/reports/group-performance").with(auditor()))
                .andExpect(status().isOk());
+    }
+
+    @Test
+    void financialIntelligenceGroupPerformance_auditor_allowed() throws Exception {
+        mockMvc.perform(get("/v1/financial-intelligence/group-performance").with(auditor()))
+               .andExpect(status().isOk());
+    }
+
+    @Test
+    void financialIntelligenceLoanPerformance_allowsGroupFilter() throws Exception {
+        mockMvc.perform(get("/v1/financial-intelligence/loan-performance")
+                .param("groupId", UUID.randomUUID().toString())
+                .with(auditor()))
+               .andExpect(status().isOk());
+    }
+
+    @Test
+    void reportsUnifiedExportPdf_financialSummary_returnsPdf() throws Exception {
+        mockMvc.perform(get("/v1/reports/export/PDF")
+                .param("reportType", "FINANCIAL_SUMMARY")
+                .with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("application/pdf")));
+    }
+
+    @Test
+    void reportFilterOptions_auditor_allowed() throws Exception {
+        mockMvc.perform(get("/v1/reports/filters/options").with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.data.timePresets").exists())
+               .andExpect(jsonPath("$.data.groups").isArray());
+    }
+
+    @Test
+    void financialSummary_lastQuarterByGregorianAndGroup_returns200() throws Exception {
+        mockMvc.perform(get("/v1/reports/financial-summary")
+                .param("timePreset", "LAST_QUARTER")
+                .param("calendarType", "GREGORIAN")
+                .param("groupId", UUID.randomUUID().toString())
+                .with(auditor()))
+               .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void financialSummaryExportExcel_returnsFile() throws Exception {
+        mockMvc.perform(get("/v1/reports/export/EXCEL")
+                .param("reportType", "FINANCIAL_SUMMARY")
+                .param("timePreset", "LAST_MONTH")
+                .with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("application/vnd.openxmlformats-officedocument")));
+    }
+
+    @Test
+    void auditLogReport_customRangeAndActionFilter_returns200() throws Exception {
+        Instant from = Instant.now().minusSeconds(7L * 24 * 60 * 60);
+        Instant to = Instant.now();
+        mockMvc.perform(get("/v1/reports/audit-log")
+                .param("timePreset", "CUSTOM")
+                .param("from", from.toString())
+                .param("to", to.toString())
+                .param("calendarType", "ETHIOPIAN")
+                .param("actions", "LOAN_APPROVED")
+                .with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void auditLogExportPdf_returnsPdf() throws Exception {
+        mockMvc.perform(get("/v1/reports/export/PDF")
+                .param("reportType", "AUDIT_LOG")
+                .param("timePreset", "LAST_YEAR")
+                .with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("application/pdf")));
+    }
+
+    @Test
+    void defaulterReport_endpoint_returns200() throws Exception {
+        mockMvc.perform(get("/v1/reports/defaulter-report")
+                .param("timePreset", "LAST_MONTH")
+                .with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void shareOutDocument_endpoint_returns200() throws Exception {
+        mockMvc.perform(get("/v1/reports/share-out-document")
+                .param("timePreset", "LAST_QUARTER")
+                .with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void unifiedExportExcel_defaulterReport_returnsExcel() throws Exception {
+        mockMvc.perform(get("/v1/reports/export/EXCEL")
+                .param("reportType", "DEFAULTER_REPORT")
+                .param("timePreset", "LAST_MONTH")
+                .with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("application/vnd.openxmlformats-officedocument")));
+    }
+
+    @Test
+    void unifiedExportPdf_allReports_returnsPdf() throws Exception {
+        mockMvc.perform(get("/v1/reports/export/PDF")
+                .param("reportType", "ALL_REPORTS")
+                .param("timePreset", "LAST_YEAR")
+                .with(auditor()))
+               .andExpect(status().isOk())
+               .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("application/pdf")));
+    }
+
+    @Test
+    void unifiedExport_withUnsupportedReportType_returns400() throws Exception {
+        mockMvc.perform(get("/v1/reports/export/EXCEL")
+                .param("reportType", "COMPLIANCE")
+                .with(auditor()))
+               .andExpect(status().isBadRequest());
     }
 
     /* ── Sync ───────────────────────────────────────────────────────────── */

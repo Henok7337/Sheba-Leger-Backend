@@ -23,6 +23,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
                                               @Param("from") Instant from,
                                               @Param("to")   Instant to);
 
+    @Query("SELECT t FROM Transaction t WHERE t.transactionTimestamp BETWEEN :from AND :to")
+    List<Transaction> findByDateRange(@Param("from") Instant from,
+                                      @Param("to") Instant to);
+
     @Query("SELECT SUM(t.amount) FROM Transaction t " +
            "WHERE t.member.id = :mid AND t.type = 'SAVING'")
     BigDecimal sumSavingsByMember(@Param("mid") UUID memberId);

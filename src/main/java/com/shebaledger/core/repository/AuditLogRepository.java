@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +23,10 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     Page<AuditLog>   findByDateRange(@Param("from") Instant from,
                                      @Param("to")   Instant to,
                                      Pageable pageable);
+
+    @Query("SELECT a FROM AuditLog a WHERE a.eventTimestamp BETWEEN :from AND :to ORDER BY a.eventTimestamp DESC")
+    List<AuditLog> findAllByDateRange(@Param("from") Instant from,
+                                      @Param("to") Instant to);
 
     Optional<AuditLog> findTopByOrderByLogIdDesc();
 

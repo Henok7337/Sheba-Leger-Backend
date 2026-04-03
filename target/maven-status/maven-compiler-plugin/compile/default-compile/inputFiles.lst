@@ -4,6 +4,7 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\co
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\config\RedisConfig.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\config\SecurityConfig.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\AuthController.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\FinancialIntelligenceController.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\HubControllers.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\InfraControllers.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\ReportController.java
@@ -22,6 +23,7 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dt
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\AuditLogResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\BackupRecordResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\ComplianceReportResponse.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\DefaulterReportRowResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\FraudAlertResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\FraudDashboardResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\GroupPerformanceResponse.java
@@ -30,6 +32,7 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dt
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\MemberInsightsResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\SecurityEventResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\SecuritySummaryResponse.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\ShareOutDocumentRowResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\SmsTemplateResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\SyncRecordResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\SyncStatusResponse.java
