@@ -92,13 +92,6 @@ does not require PostgreSQL, Redis, or Flyway to be running locally.
 
 Expected startup output:
 
-```
-INFO  c.s.core.ShebaLedgerCoreApplication  : Starting ShebaLedgerCoreApplication
-INFO  o.f.core.internal.command.DbValidate  : Successfully validated 2 migrations
-INFO  o.f.core.internal.command.DbMigrate   : Current version of schema "public": V1
-INFO  o.s.b.w.embedded.tomcat.TomcatWebServer : Tomcat started on port 8080
-INFO  c.s.core.ShebaLedgerCoreApplication  : Started ShebaLedgerCoreApplication
-```
 
 Swagger UI → **http://localhost:8080/api/v1/swagger-ui.html**
 

@@ -19,19 +19,6 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
-/**
- * Spring Security configuration for the Core Server.
- *
- * <p>The Core Server is a <b>pure Resource Server</b>: it never issues tokens
- * itself.  All tokens are issued by the Identity Server (port 9000) and
- * validated here via the shared JWK-Set URI.</p>
- *
- * <p>Authentication and authorization are handled entirely by the Identity Server.
- * The Core Server validates JWT tokens using the JWK Set URI from the Identity Server.</p>
- *
- * The {@link CoreJwtAuthenticationConverter} maps the {@code roles} claim
- * inside the JWT to Spring Security {@code GrantedAuthority} objects.
- */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity

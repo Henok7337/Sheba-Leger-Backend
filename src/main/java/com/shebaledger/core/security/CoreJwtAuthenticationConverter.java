@@ -16,19 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * Converts a JWT (issued by the Identity Server) into a Spring Security
- * authentication token.
- *
- * <p>The Identity Server embeds roles in two possible claim locations:
- * <ul>
- *   <li>{@code roles} — flat list of strings</li>
- *   <li>{@code realm_access.roles} — Keycloak-style nested map</li>
- *   <li>{@code resource_access.<clientId>.roles} — client-scoped roles</li>
- * </ul>
- * The superuser ({@code superuser / vsla_slm}) carries the role
- * {@code SUPER_ADMIN} which grants access to all endpoints.
- */
 @Component
 public class CoreJwtAuthenticationConverter
         implements Converter<Jwt, AbstractAuthenticationToken> {

@@ -14,24 +14,6 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-/**
- * Custom DataSource configuration for the Core Server.
- *
- * <p>Resolves the JDBC URL and credentials in this priority order:
- * <ol>
- *   <li>Spring property {@code spring.datasource.url} (e.g. from application.yml)</li>
- *   <li>Environment variable {@code SPRING_DATASOURCE_URL} or {@code DB_URL}</li>
- *   <li>Hard-coded default: {@code jdbc:postgresql://localhost:5432/sheba_core}</li>
- * </ol>
- *
- * <p><b>Important:</b> This server connects to <em>sheba_core</em>, not sheba_identity.
- * If you previously ran the Identity Server against the same PostgreSQL instance, make
- * sure a separate {@code sheba_core} database exists:
- * <pre>
- *   CREATE DATABASE sheba_core;
- *   GRANT ALL PRIVILEGES ON DATABASE sheba_core TO sheba;
- * </pre>
- */
 @Configuration
 public class DataSourceConfig {
 
