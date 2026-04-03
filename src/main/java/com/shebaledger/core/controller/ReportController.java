@@ -26,7 +26,6 @@ public class ReportController {
     /*  Summary                                                             */
     /* ------------------------------------------------------------------ */
     @GetMapping("/summary")
-    @Operation(summary = "All-reports platform summary (KPIs at a glance)")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<AllReportsSummaryResponse>> getSummary() {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getAllReportsSummary()));
@@ -36,7 +35,6 @@ public class ReportController {
     /*  Group Performance                                                   */
     /* ------------------------------------------------------------------ */
     @GetMapping("/group-performance")
-    @Operation(summary = "Group-level performance metrics")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<List<GroupPerformanceResponse>>> getGroupPerformance(@RequestParam(required = false) UUID locationId) {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getGroupPerformance(locationId)));

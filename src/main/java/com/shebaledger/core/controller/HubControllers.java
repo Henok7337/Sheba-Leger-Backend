@@ -69,7 +69,6 @@ class CommunicationController {
 
     /* ── USSD ────────────────────────────────────────────────────────── */
     @PostMapping(value = "/ussd/callback", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-    @Operation(summary = "Africa's Talking USSD callback (no auth — AT gateway)")
     public ResponseEntity<String> ussdCallback(@ModelAttribute UssdResponseRequest req) {
         String response = communicationService.handleUssdCallback(req);
         return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(response);
@@ -137,7 +136,6 @@ class FraudController {
     }
 
     @PatchMapping("/members/{memberId}/unblock")
-    @Operation(summary = "Unblock a suspended member account")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> unblockMember(@PathVariable UUID memberId, @AuthenticationPrincipal Jwt jwt) {
         fraudService.unblockAccount(memberId, jwt.getSubject());
@@ -192,7 +190,6 @@ class SecurityController {
     }
 
     @GetMapping("/audit-logs/integrity")
-    @Operation(summary = "Verify the SHA-256 hash chain of the audit log")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> verifyIntegrity(@AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(securityService.verifyAuditIntegrity(jwt.getSubject())));
