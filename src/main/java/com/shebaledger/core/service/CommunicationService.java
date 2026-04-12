@@ -35,6 +35,34 @@ public class CommunicationService {
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CommunicationService.class);
+
+    private static final List<DefaultTemplateSpec> REQUIRED_DEFAULT_TEMPLATES = List.of(
+            new DefaultTemplateSpec(
+                    "meeting_reminder",
+                    SmsTemplate.TemplateType.MEETING_REMINDER,
+                    "Dear {{memberName}}, reminder: your group meeting is in 24 hours on {{meetingDate}} at {{meetingTime}}. Please bring your contribution of {{amount}} ETB. - Sheba Ledger",
+                    "Meeting reminder template (triggered 24 hours before scheduled meeting)"),
+            new DefaultTemplateSpec(
+                    "repayment_reminder",
+                    SmsTemplate.TemplateType.REPAYMENT_REMINDER,
+                    "Dear {{memberName}}, your loan repayment of {{amount}} ETB is due in 3 days on {{dueDate}}. Please pay on time to avoid penalties. - Sheba Ledger",
+                    "Loan repayment due template (triggered 3 days before due date)"),
+            new DefaultTemplateSpec(
+                    "contribution_confirmed",
+                    SmsTemplate.TemplateType.CONTRIBUTION_CONFIRM,
+                    "Hi {{memberName}}, your contribution of {{amount}} ETB was received successfully. Updated savings balance: {{balance}} ETB. - Sheba Ledger",
+                    "Contribution confirmation template (triggered immediately after successful transaction)"),
+            new DefaultTemplateSpec(
+                    "fraud_alert",
+                    SmsTemplate.TemplateType.FRAUD_ALERT,
+                    "SECURITY ALERT: Suspicious activity has been detected on your account ({{memberName}}). If this was not you, contact your administrator immediately. - Sheba Ledger",
+                    "Security alert template (triggered when suspicious activity is detected)"));
+
+    private record DefaultTemplateSpec(String templateName,
+                                       SmsTemplate.TemplateType type,
+                                       String body,
+                                       String description) {}
+
     private final SmsTemplateRepository templateRepo;
     private final UssdMenuRepository ussdMenuRepo;
     private final MemberRepository memberRepo;
@@ -54,6 +82,20 @@ public class CommunicationService {
         AfricasTalking.hostOverride = hostOverride;
         AfricasTalking.initialize(atUsername, atApiKey);
         smsService = AfricasTalking.getService(SmsService.class);
+    }
+
+    @PostConstruct
+    @Transactional
+    void ensureDefaultSmsTemplates() {
+        for (DefaultTemplateSpec spec : REQUIRED_DEFAULT_TEMPLATES) {
+            SmsTemplate template = templateRepo.findByTemplateName(spec.templateName())
+                    .orElseGet(() -> SmsTemplate.builder().templateName(spec.templateName()).build());
+            template.setType(spec.type());
+            template.setBody(spec.body());
+            template.setDescription(spec.description());
+            template.setActive(true);
+            templateRepo.save(template);
+        }
     }
 
     /* ================================================================== */
@@ -139,7 +181,10 @@ public class CommunicationService {
     }
 
     public List<SmsTemplateResponse> getAllTemplates() {
-        return templateRepo.findAll().stream().map(this::toTemplateResponse).collect(Collectors.toList());
+        return templateRepo.findAll().stream()
+                .sorted(Comparator.comparing(SmsTemplate::getTemplateName, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .map(this::toTemplateResponse)
+                .collect(Collectors.toList());
     }
 
     public SmsTemplateResponse getTemplateById(UUID templateId) {
@@ -270,6 +315,15 @@ public class CommunicationService {
         String normalized = rawType.trim().toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
         if ("TEXT".equals(normalized)) {
             return SmsTemplate.TemplateType.CUSTOM;
+        }
+        if ("SECURITY_ALERT".equals(normalized)) {
+            return SmsTemplate.TemplateType.FRAUD_ALERT;
+        }
+        if ("LOAN_REPAYMENT_DUE".equals(normalized)) {
+            return SmsTemplate.TemplateType.REPAYMENT_REMINDER;
+        }
+        if ("CONTRIBUTION_CONFIRMATION".equals(normalized)) {
+            return SmsTemplate.TemplateType.CONTRIBUTION_CONFIRM;
         }
 
         try {

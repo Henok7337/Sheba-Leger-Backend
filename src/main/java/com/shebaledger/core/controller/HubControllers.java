@@ -185,8 +185,14 @@ class SecurityController {
     /* ── Audit Log ───────────────────────────────────────────────────── */
     @GetMapping("/audit-logs")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
-    public ResponseEntity<ApiResponse<Page<AuditLogResponse>>> getAuditLogs(@RequestParam(required = false) String actorId, @RequestParam(required = false) String entityType, @RequestParam(required = false) UUID entityId, @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+    public ResponseEntity<ApiResponse<Page<AuditLogFullRowResponse>>> getAuditLogs(@RequestParam(required = false) String actorId, @RequestParam(required = false) String entityType, @RequestParam(required = false) UUID entityId, @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
         return ResponseEntity.ok(ApiResponse.ok(auditService.getLogs(actorId, entityType, entityId, from, to, page, size)));
+    }
+
+    @GetMapping("/audit-logs/{logId}")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
+    public ResponseEntity<ApiResponse<AuditLogDetailResponse>> getAuditLogDetail(@PathVariable Long logId) {
+        return ResponseEntity.ok(ApiResponse.ok(auditService.getLogDetail(logId)));
     }
 
     @GetMapping("/audit-logs/integrity")
@@ -195,7 +201,6 @@ class SecurityController {
         return ResponseEntity.ok(ApiResponse.ok(securityService.verifyAuditIntegrity(jwt.getSubject())));
     }
 
-    /* ── Identity Server proxy ───────────────────────────────────────── */
     @GetMapping("/identity/users")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Object[]>> getIdentityUsers(@AuthenticationPrincipal Jwt jwt) {

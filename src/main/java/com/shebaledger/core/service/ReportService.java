@@ -26,8 +26,10 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -46,6 +48,8 @@ public class ReportService {
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ReportService.class);
+    private static final DateTimeFormatter AUDIT_TABLE_TS_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneOffset.UTC);
     private final VSLAGroupRepository groupRepo;
     private final MemberRepository memberRepo;
     private final LoanRepository loanRepo;
@@ -91,6 +95,8 @@ public class ReportService {
     }
 
     private record ReportWindow(Instant from, Instant to, CalendarType calendarType, UUID groupId) {}
+
+    private record EthiopicDate(int year, int month, int day) {}
 
     private record TransactionBreakdownRow(String transactionType, long count, BigDecimal totalAmount) {}
 
@@ -460,7 +466,7 @@ public class ReportService {
                 .map(l -> l.getPrincipal().subtract(l.getAmountRepaid()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        List<TransactionBreakdownRow> breakdown = buildTransactionBreakdown(transactions);
+        List<TransactionBreakdownRow> breakdown = buildFinancialSummaryTransactionTable(transactions, loans);
         List<Map<String, Object>> breakdownRows = breakdown.stream().map(row -> {
             Map<String, Object> map = new HashMap<>();
             map.put("transactionType", row.transactionType());
@@ -503,7 +509,7 @@ public class ReportService {
                 .map(l -> l.getPrincipal().subtract(l.getAmountRepaid()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        List<TransactionBreakdownRow> breakdown = buildTransactionBreakdown(transactions);
+        List<TransactionBreakdownRow> breakdown = buildFinancialSummaryTransactionTable(transactions, loans);
         return format == ExportFormat.EXCEL
                 ? buildFinancialSummaryExcel(window, totalSavings, totalLoans, interestEarned, outstanding, breakdown)
                 : buildFinancialSummaryPdf(window, totalSavings, totalLoans, interestEarned, outstanding, breakdown);
@@ -704,6 +710,38 @@ public class ReportService {
         return rows;
     }
 
+    private List<TransactionBreakdownRow> buildFinancialSummaryTransactionTable(List<Transaction> transactions, List<Loan> loans) {
+        long depositCount = countTransactionsByTypes(transactions, Set.of(Transaction.TransactionType.DEPOSIT, Transaction.TransactionType.SAVING));
+        BigDecimal depositTotal = sumAmountByTypes(transactions, Set.of(Transaction.TransactionType.DEPOSIT, Transaction.TransactionType.SAVING));
+
+        long loanDisbursementCount = loans.size();
+        BigDecimal loanDisbursementTotal = loans.stream()
+                .map(Loan::getPrincipal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        long loanRepaymentCount = countTransactionsByTypes(transactions, Set.of(Transaction.TransactionType.REPAYMENT));
+        BigDecimal loanRepaymentTotal = sumAmountByTypes(transactions, Set.of(Transaction.TransactionType.REPAYMENT));
+
+        return List.of(
+                new TransactionBreakdownRow("Deposits", depositCount, depositTotal),
+                new TransactionBreakdownRow("Loan Disbursements", loanDisbursementCount, loanDisbursementTotal),
+                new TransactionBreakdownRow("Loan Repayments", loanRepaymentCount, loanRepaymentTotal)
+        );
+    }
+
+    private long countTransactionsByTypes(List<Transaction> transactions, Set<Transaction.TransactionType> types) {
+        return transactions.stream()
+                .filter(t -> types.contains(t.getType()))
+                .count();
+    }
+
+    private BigDecimal sumAmountByTypes(List<Transaction> transactions, Set<Transaction.TransactionType> types) {
+        return transactions.stream()
+                .filter(t -> types.contains(t.getType()))
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private List<DefaulterRow> buildDefaulterRows(ReportWindow window) {
         Instant now = Instant.now();
         List<Loan> loans = window.groupId() != null ? loanRepo.findByGroupId(window.groupId()) : loanRepo.findAll();
@@ -854,7 +892,7 @@ public class ReportService {
                 .filter(l -> l.getStatus() == Loan.LoanStatus.ACTIVE || l.getStatus() == Loan.LoanStatus.OVERDUE)
                 .map(l -> l.getPrincipal().subtract(l.getAmountRepaid()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<TransactionBreakdownRow> breakdown = buildTransactionBreakdown(transactions);
+        List<TransactionBreakdownRow> breakdown = buildFinancialSummaryTransactionTable(transactions, loans);
 
         Sheet summary = wb.createSheet("Financial Summary");
         summary.createRow(0).createCell(0).setCellValue("Total Savings");
@@ -952,7 +990,7 @@ public class ReportService {
                 .filter(l -> l.getStatus() == Loan.LoanStatus.ACTIVE || l.getStatus() == Loan.LoanStatus.OVERDUE)
                 .map(l -> l.getPrincipal().subtract(l.getAmountRepaid()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<TransactionBreakdownRow> breakdown = buildTransactionBreakdown(transactions);
+        List<TransactionBreakdownRow> breakdown = buildFinancialSummaryTransactionTable(transactions, loans);
 
         document.add(new Paragraph("Financial Summary"));
         Table summary = new Table(2);
@@ -1067,14 +1105,18 @@ public class ReportService {
         } else {
             ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
             resolvedTo = now.toInstant();
-            resolvedFrom = switch (preset) {
-                case LAST_DAY -> now.minusDays(1).toInstant();
-                case LAST_WEEK -> now.minusWeeks(1).toInstant();
-                case LAST_MONTH -> now.minusMonths(1).toInstant();
-                case LAST_QUARTER -> now.minusMonths(3).toInstant();
-                case LAST_YEAR -> now.minusYears(1).toInstant();
-                default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported preset");
-            };
+            if (cal == CalendarType.ETHIOPIAN) {
+                resolvedFrom = resolveEthiopianPresetFrom(resolvedTo, preset);
+            } else {
+                resolvedFrom = switch (preset) {
+                    case LAST_DAY -> now.minusDays(1).toInstant();
+                    case LAST_WEEK -> now.minusWeeks(1).toInstant();
+                    case LAST_MONTH -> now.minusMonths(1).toInstant();
+                    case LAST_QUARTER -> now.minusMonths(3).toInstant();
+                    case LAST_YEAR -> now.minusYears(1).toInstant();
+                    default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported preset");
+                };
+            }
         }
 
         if (resolvedFrom.isAfter(resolvedTo)) {
@@ -1086,6 +1128,92 @@ public class ReportService {
         }
 
         return new ReportWindow(resolvedFrom, resolvedTo, cal, groupId);
+    }
+
+    private Instant resolveEthiopianPresetFrom(Instant reference, TimePreset preset) {
+        return switch (preset) {
+            case LAST_DAY -> reference.minus(1, ChronoUnit.DAYS);
+            case LAST_WEEK -> reference.minus(7, ChronoUnit.DAYS);
+            case LAST_MONTH -> reference.minus(getPreviousEthiopianMonthLength(reference), ChronoUnit.DAYS);
+            case LAST_QUARTER -> reference.minus(getPreviousEthiopianMonthLength(reference, 3), ChronoUnit.DAYS);
+            case LAST_YEAR -> reference.minus(getPreviousEthiopianYearLength(reference), ChronoUnit.DAYS);
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported preset");
+        };
+    }
+
+    private long getPreviousEthiopianMonthLength(Instant reference) {
+        return getPreviousEthiopianMonthLength(reference, 1);
+    }
+
+    private long getPreviousEthiopianMonthLength(Instant reference, int monthCount) {
+        if (monthCount <= 0) {
+            return 0;
+        }
+
+        EthiopicDate etDate = toEthiopicDate(LocalDate.ofInstant(reference, ZoneOffset.UTC));
+        int month = etDate.month();
+        int year = etDate.year();
+        long totalDays = 0;
+
+        for (int i = 0; i < monthCount; i++) {
+            month--;
+            if (month == 0) {
+                month = 13;
+                year--;
+            }
+            totalDays += ethiopianMonthLength(year, month);
+        }
+        return totalDays;
+    }
+
+    private long getPreviousEthiopianYearLength(Instant reference) {
+        EthiopicDate etDate = toEthiopicDate(LocalDate.ofInstant(reference, ZoneOffset.UTC));
+        int previousYear = etDate.year() - 1;
+        return isEthiopianLeapYear(previousYear) ? 366 : 365;
+    }
+
+    private EthiopicDate toEthiopicDate(LocalDate gregorianDate) {
+        int gYear = gregorianDate.getYear();
+        LocalDate newYearCurrent = ethiopianNewYearInGregorian(gYear);
+
+        int etYear;
+        LocalDate etNewYear;
+        if (!gregorianDate.isBefore(newYearCurrent)) {
+            etYear = gYear - 7;
+            etNewYear = newYearCurrent;
+        } else {
+            etYear = gYear - 8;
+            etNewYear = ethiopianNewYearInGregorian(gYear - 1);
+        }
+
+        int dayOfYear = (int) ChronoUnit.DAYS.between(etNewYear, gregorianDate) + 1;
+        int month = Math.min(13, ((dayOfYear - 1) / 30) + 1);
+        int day = dayOfYear - ((month - 1) * 30);
+
+        return new EthiopicDate(etYear, month, day);
+    }
+
+    private LocalDate ethiopianNewYearInGregorian(int gregorianYear) {
+        int day = isGregorianLeapYear(gregorianYear + 1) ? 12 : 11;
+        return LocalDate.of(gregorianYear, 9, day);
+    }
+
+    private int ethiopianMonthLength(int ethiopianYear, int ethiopianMonth) {
+        if (ethiopianMonth >= 1 && ethiopianMonth <= 12) {
+            return 30;
+        }
+        if (ethiopianMonth == 13) {
+            return isEthiopianLeapYear(ethiopianYear) ? 6 : 5;
+        }
+        throw new IllegalArgumentException("Invalid Ethiopian month: " + ethiopianMonth);
+    }
+
+    private boolean isEthiopianLeapYear(int ethiopianYear) {
+        return ethiopianYear % 4 == 3;
+    }
+
+    private boolean isGregorianLeapYear(int year) {
+        return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
     }
 
     private List<Transaction> getTransactions(ReportWindow window) {
@@ -1131,11 +1259,18 @@ public class ReportService {
 
     private Map<String, Object> mapAuditLogRow(AuditLog log) {
         Map<String, Object> row = new HashMap<>();
-        row.put("timestamp", log.getEventTimestamp());
+        row.put("timestamp", formatAuditTimestamp(log.getEventTimestamp()));
         row.put("action", normalizeAction(log.getAction()));
         row.put("user", log.getActorName() != null ? log.getActorName() : log.getActorId());
         row.put("details", buildAuditDetails(log));
         return row;
+    }
+
+    private String formatAuditTimestamp(Instant timestamp) {
+        if (timestamp == null) {
+            return "N/A";
+        }
+        return AUDIT_TABLE_TS_FORMATTER.format(timestamp);
     }
 
     private String buildAuditDetails(AuditLog log) {
@@ -1149,13 +1284,13 @@ public class ReportService {
                 String loanId = log.getEntityId() != null
                         ? log.getEntityId().toString()
                         : String.valueOf(firstNonNull(post.get("loanId"), pre.get("loanId"), "N/A"));
-                yield "loanId=" + loanId + ", amount=" + amount;
+                yield "Loan #" + loanId + " - " + formatAmountEtb(amount);
             }
-            case "MEMBER_ADDED" -> "newMemberName=" + firstNonNull(post.get("fullName"), post.get("memberName"), pre.get("fullName"), "N/A");
+            case "MEMBER_ADDED" -> "New member: " + firstNonNull(post.get("fullName"), post.get("memberName"), pre.get("fullName"), "N/A");
             case "MEETING_HELD" -> {
-                Object meetingType = firstNonNull(post.get("meetingType"), post.get("frequency"), pre.get("meetingType"), "N/A");
+                Object meetingType = firstNonNull(post.get("meetingType"), post.get("frequency"), pre.get("meetingType"), "Meeting");
                 Object attendance = firstNonNull(post.get("attendance"), post.get("attendeesCount"), pre.get("attendance"), "N/A");
-                yield "meetingType=" + meetingType + ", attendance=" + attendance;
+                yield meetingType + " - " + attendance + " attendees";
             }
             default -> {
                 if (log.getPostValue() != null && !log.getPostValue().isBlank()) {
@@ -1167,6 +1302,18 @@ public class ReportService {
                 yield "N/A";
             }
         };
+    }
+
+    private String formatAmountEtb(Object amount) {
+        if (amount == null) {
+            return "ETB 0";
+        }
+        try {
+            BigDecimal value = new BigDecimal(String.valueOf(amount));
+            return "ETB " + value.stripTrailingZeros().toPlainString();
+        } catch (NumberFormatException ex) {
+            return "ETB " + amount;
+        }
     }
 
     private Object firstNonNull(Object... values) {
