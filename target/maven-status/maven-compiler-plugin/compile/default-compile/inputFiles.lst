@@ -7,15 +7,21 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\co
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\FinancialIntelligenceController.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\HubControllers.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\InfraControllers.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\MeetingManagementController.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\ReportController.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\CreateLocationRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\CreateSmsTemplateRequest.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\EditMeetingRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\IntrospectTokenRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\ManualSyncRequest.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\MeetingAttendanceRequest.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\MeetingContributionRequest.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\MeetingLoanProcessingRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\ResolveAlertRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\RestoreBackupRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\RevokeSessionRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\SendSmsRequest.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\StartMeetingRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\SyncPayloadRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\request\UssdResponseRequest.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\AllReportsSummaryResponse.java
@@ -29,6 +35,7 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dt
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\GroupPerformanceResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\LoanPerformanceResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\LocationResponse.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\MeetingResponseModels.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\MemberInsightsResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\SecurityEventResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\SecuritySummaryResponse.java
@@ -42,6 +49,9 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\en
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\FraudAlert.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\Loan.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\Location.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\Meeting.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\MeetingAttendance.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\MeetingContribution.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\Member.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\SmsTemplate.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\entity\SyncRecord.java
@@ -53,6 +63,9 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\re
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\FraudAlertRepository.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\LoanRepository.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\LocationRepository.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\MeetingAttendanceRepository.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\MeetingContributionRepository.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\MeetingRepository.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\MemberRepository.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\SmsTemplateRepository.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\repository\SyncRecordRepository.java
@@ -70,6 +83,7 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\se
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\CommunicationService.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\FraudService.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\LocationService.java
+C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\MeetingManagementService.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\ReportService.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\SecurityService.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\SyncService.java

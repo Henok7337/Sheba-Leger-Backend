@@ -1,0 +1,31 @@
+package com.shebaledger.core.repository;
+
+import com.shebaledger.core.entity.MeetingContribution;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public interface MeetingContributionRepository extends JpaRepository<MeetingContribution, UUID> {
+    List<MeetingContribution> findByMeeting_Id(UUID meetingId);
+    long countByMeeting_Id(UUID meetingId);
+
+    @Query("select coalesce(sum(c.amount), 0) from MeetingContribution c where c.meeting.id = :meetingId")
+    BigDecimal sumAmountByMeeting(@Param("meetingId") UUID meetingId);
+
+    @Query("select coalesce(sum(c.shares), 0) from MeetingContribution c where c.meeting.id = :meetingId")
+    BigDecimal sumSharesByMeeting(@Param("meetingId") UUID meetingId);
+
+    @Query("select coalesce(sum(c.amount), 0) from MeetingContribution c where c.meeting.id = :meetingId and c.createdAt between :from and :to")
+    BigDecimal sumAmountByMeetingAndDateRange(@Param("meetingId") UUID meetingId,
+                                              @Param("from") Instant from,
+                                              @Param("to") Instant to);
+
+    @Query("select coalesce(sum(c.amount), 0) from MeetingContribution c where c.meeting.id = :meetingId and c.member.id = :memberId")
+    BigDecimal sumAmountByMeetingAndMember(@Param("meetingId") UUID meetingId, @Param("memberId") UUID memberId);
+}
+

@@ -1,6 +1,10 @@
 package com.shebaledger.core;
 
 import com.shebaledger.core.dto.request.ManualSyncRequest;
+import com.shebaledger.core.entity.Meeting;
+import com.shebaledger.core.entity.VSLAGroup;
+import com.shebaledger.core.repository.MeetingRepository;
+import com.shebaledger.core.repository.VSLAGroupRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +17,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.junit.jupiter.api.BeforeEach;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.time.Instant;
 
 import java.util.List;
@@ -29,6 +34,8 @@ class CoreServerIntegrationTest {
     MockMvc      mockMvc;
     @Autowired ObjectMapper objectMapper;
     @Autowired WebApplicationContext context;
+    @Autowired VSLAGroupRepository groupRepository;
+    @Autowired MeetingRepository meetingRepository;
 
     @BeforeEach
     void setup() {
@@ -301,5 +308,75 @@ class CoreServerIntegrationTest {
         mockMvc.perform(get("/v1/security/audit-logs/integrity").with(superAdmin()))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.data.chainIntact").exists());
+    }
+
+    /* ── Meetings ───────────────────────────────────────────────────────── */
+
+    @Test
+    void availableMeetings_requiresAuth() throws Exception {
+        mockMvc.perform(get("/v1/meetings/available"))
+               .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void availableMeetings_secretary_returns200() throws Exception {
+        mockMvc.perform(get("/v1/meetings/available").with(
+                jwtWithRoles("SECRETARY").jwt(j -> j.subject("sec-02").claim("roles", List.of("SECRETARY")))))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void editMeeting_openMeeting_returns200() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Meeting meeting = createOpenMeeting(group, "start");
+
+        mockMvc.perform(put("/v1/meetings/{id}", meeting.getId())
+                .with(jwtWithRoles("SECRETARY").jwt(j -> j.subject("sec-03").claim("roles", List.of("SECRETARY"))))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"confirmationMessage\":\"Updated confirmation\"}"))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.data.status").value("OPEN"));
+    }
+
+    @Test
+    void cancelMeeting_openMeeting_returns200() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Meeting meeting = createOpenMeeting(group, "start");
+
+        mockMvc.perform(post("/v1/meetings/{id}/cancel", meeting.getId())
+                .with(jwtWithRoles("SECRETARY").jwt(j -> j.subject("sec-04").claim("roles", List.of("SECRETARY")))))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.data.status").value("CANCELLED"));
+    }
+
+    @Test
+    void deleteMeeting_openMeetingWithoutRecords_returns200() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Meeting meeting = createOpenMeeting(group, "start");
+
+        mockMvc.perform(delete("/v1/meetings/{id}", meeting.getId())
+                .with(jwtWithRoles("NGO_ADMIN").jwt(j -> j.subject("ngo-02").claim("roles", List.of("NGO_ADMIN")))))
+               .andExpect(status().isOk())
+               .andExpect(jsonPath("$.data.status").value("DELETED"));
+    }
+
+    private VSLAGroup createTestGroup() {
+        VSLAGroup group = new VSLAGroup();
+        group.setGroupName("Test Group " + UUID.randomUUID());
+        group.setShareValue(BigDecimal.valueOf(100));
+        group.setInterestRate(BigDecimal.valueOf(10));
+        group.setTotalCapital(BigDecimal.ZERO);
+        group.setStatus(VSLAGroup.GroupStatus.ACTIVE);
+        return groupRepository.save(group);
+    }
+
+    private Meeting createOpenMeeting(VSLAGroup group, String message) {
+        Meeting meeting = new Meeting();
+        meeting.setGroup(group);
+        meeting.setStartedBy("tester");
+        meeting.setConfirmationMessage(message);
+        meeting.setStatus(Meeting.MeetingStatus.OPEN);
+        return meetingRepository.save(meeting);
     }
 }

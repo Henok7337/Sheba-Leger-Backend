@@ -7,7 +7,11 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriUtils;
+
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * HTTP client used to communicate with the Identity Server on behalf of the
@@ -33,6 +37,8 @@ public class IdentityServerClient {
     private String clientSecret;
     @Value("${identity-server.introspection-url}")
     private String introspectionUrl;
+    @Value("${identity-server.credit-score-path-template:/v1/members/%s/credit-score}")
+    private String creditScorePathTemplate;
     private final RestTemplate restTemplate;
     private final TokenCacheService tokenCache;
 
@@ -153,6 +159,41 @@ public class IdentityServerClient {
         body.add("token", token);
 
         return restTemplate.exchange(introspectionUrl, HttpMethod.POST, new HttpEntity<>(body, headers), mapType());
+    }
+
+    public Optional<Integer> fetchMemberCreditScore(String identityUserId) {
+        if (identityUserId == null || identityUserId.isBlank()) {
+            return Optional.empty();
+        }
+
+        String encodedId = UriUtils.encodePathSegment(identityUserId, StandardCharsets.UTF_8);
+        String path = String.format(creditScorePathTemplate, encodedId);
+        try {
+            ResponseEntity<Map<String, Object>> response = get(path, mapType());
+            Map<String, Object> body = response.getBody();
+            if (body == null || body.isEmpty()) {
+                return Optional.empty();
+            }
+
+            Object score = body.get("creditScore");
+            if (score == null) {
+                score = body.get("score");
+            }
+            if (score instanceof Number n) {
+                return Optional.of(n.intValue());
+            }
+            if (score instanceof String s && !s.isBlank()) {
+                try {
+                    return Optional.of(Integer.parseInt(s));
+                } catch (NumberFormatException ignored) {
+                    return Optional.empty();
+                }
+            }
+            return Optional.empty();
+        } catch (Exception ex) {
+            log.debug("Credit score fetch failed for identity {}: {}", identityUserId, ex.getMessage());
+            return Optional.empty();
+        }
     }
 
     @SuppressWarnings("unchecked")
