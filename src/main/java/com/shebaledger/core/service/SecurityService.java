@@ -51,6 +51,19 @@ public class SecurityService {
         }
     }
 
+    public Map<String, Object> shareRealtimeToken(String actorId) {
+        try {
+            Map<String, Object> tokenResponse = identityClient.getClientCredentialsTokenResponse();
+            Object expiresIn = tokenResponse.get("expires_in");
+            auditService.log(actorId, "TOKEN_SHARED", "Security", null, null,
+                    "expiresIn=" + (expiresIn != null ? expiresIn : "unknown"));
+            return tokenResponse;
+        } catch (Exception ex) {
+            log.error("Token share failed: {}", ex.getMessage());
+            return Map.of("error", "identity_server_unavailable", "message", ex.getMessage());
+        }
+    }
+
     /* ------------------------------------------------------------------ */
     /*  Session Revocation — delegates to Identity Server                  */
     /* ------------------------------------------------------------------ */

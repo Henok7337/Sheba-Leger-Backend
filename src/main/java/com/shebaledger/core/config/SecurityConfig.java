@@ -42,7 +42,7 @@ public class SecurityConfig {
                                 "/v1/api-docs/**", "/v1/swagger-ui/**", "/v1/swagger-ui.html",
                                 "/actuator/health", "/actuator/info"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/auth/token", "/v1/auth/token").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/v1/auth/token").permitAll()
                         .requestMatchers(HttpMethod.POST, "/communication/ussd/callback", "/v1/communication/ussd/callback").permitAll()
                         // All other API endpoints are granted when authenticated by Identity Server
                         .anyRequest().authenticated())
