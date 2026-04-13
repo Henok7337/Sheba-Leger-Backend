@@ -176,6 +176,18 @@ class SecurityController {
         return ResponseEntity.ok(ApiResponse.ok(securityService.introspectToken(req.getToken(), jwt.getSubject())));
     }
 
+    @PostMapping("/token/share")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> shareToken(@AuthenticationPrincipal Jwt jwt) {
+        Map<String, Object> token = securityService.shareRealtimeToken(jwt.getSubject());
+        Object accessToken = token.get("access_token");
+        if (accessToken instanceof String && !((String) accessToken).isBlank()) {
+            return ResponseEntity.ok(ApiResponse.ok("Real-time token fetched", token));
+        }
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.error("Identity Server unavailable for token share"));
+    }
+
     @PostMapping("/sessions/revoke")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> revokeSession(@Valid @RequestBody RevokeSessionRequest req, @AuthenticationPrincipal Jwt jwt) {
