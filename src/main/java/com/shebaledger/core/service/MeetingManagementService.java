@@ -315,8 +315,14 @@ public class MeetingManagementService {
 
     private Meeting getOpenMeeting(UUID meetingId) {
         Meeting meeting = assertMeetingExists(meetingId);
+        if (meeting.getStatus() == Meeting.MeetingStatus.CANCELLED) {
+            throw new IllegalStateException("Meeting is cancelled");
+        }
         if (meeting.getStatus() == Meeting.MeetingStatus.CLOSED) {
             throw new IllegalStateException("Meeting is already closed");
+        }
+        if (meeting.getStatus() != Meeting.MeetingStatus.OPEN) {
+            throw new IllegalStateException("Meeting is not open");
         }
         return meeting;
     }
