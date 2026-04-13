@@ -267,7 +267,7 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
 
     private boolean isExpired(Map<String, Object> claims) {
         Instant exp = toInstantClaim(claims.get("exp"));
-        return exp != null && exp.isBefore(Instant.now());
+        return exp == null || exp.isBefore(Instant.now());
     }
 
     private Instant toInstantClaim(Object value) {
