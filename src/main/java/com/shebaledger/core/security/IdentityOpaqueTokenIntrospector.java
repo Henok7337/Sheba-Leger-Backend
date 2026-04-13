@@ -48,7 +48,7 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Value("${identity-server.swagger-url:http://localhost:9000/api/v1/swagger-ui/index.html}")
     private String identitySwaggerUrl;
 
-    @Value("${identity-server.allow-unverified-jwt-fallback:true}")
+    @Value("${identity-server.allow-unverified-jwt-fallback:false}")
     private boolean allowUnverifiedJwtFallback;
 
     @Value("${spring.security.oauth2.client.registration.core-client.client-id}")
