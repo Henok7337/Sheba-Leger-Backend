@@ -31,6 +31,7 @@ com\shebaledger\core\dto\response\AuditLogResponse$AuditLogResponseBuilder.class
 com\shebaledger\core\dto\response\DefaulterReportRowResponse.class
 com\shebaledger\core\repository\UssdMenuRepository.class
 com\shebaledger\core\dto\response\SecuritySummaryResponse$SecuritySummaryResponseBuilder.class
+com\shebaledger\core\security\IdentityOpaqueTokenIntrospector$1.class
 com\shebaledger\core\repository\LocationRepository.class
 com\shebaledger\core\repository\FraudAlertRepository.class
 com\shebaledger\core\dto\response\FraudAlertResponse$FraudAlertResponseBuilder.class

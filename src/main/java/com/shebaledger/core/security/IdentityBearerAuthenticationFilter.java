@@ -64,12 +64,17 @@ public class IdentityBearerAuthenticationFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } catch (OAuth2AuthenticationException ex) {
             SecurityContextHolder.clearContext();
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json");
+            String errorCode = ex.getError() != null && ex.getError().getErrorCode() != null
+                    ? ex.getError().getErrorCode()
+                    : "invalid_token";
+            response.setStatus("temporarily_unavailable".equals(errorCode)
+                    ? HttpServletResponse.SC_SERVICE_UNAVAILABLE
+                    : HttpServletResponse.SC_UNAUTHORIZED);
             String message = ex.getError() != null && ex.getError().getDescription() != null
                     ? ex.getError().getDescription()
                     : "Authentication failed";
-            response.getWriter().write("{\"error\":\"invalid_token\",\"message\":\"" + message.replace("\"", "'") + "\"}");
+            response.getWriter().write("{\"error\":\"" + errorCode + "\",\"message\":\"" + message.replace("\"", "'") + "\"}");
         }
     }
 

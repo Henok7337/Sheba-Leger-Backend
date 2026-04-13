@@ -1,1 +1,2 @@
 com\shebaledger\core\CoreServerIntegrationTest.class
+com\shebaledger\core\security\IdentityOpaqueTokenIntrospectorTest.class

@@ -47,6 +47,7 @@ identity-server:
   token-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/token
   introspection-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/introspect
   validation-probe-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/validate
+  swagger-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/swagger-ui/index.html
 
 backup:
   schedule:
