@@ -59,7 +59,7 @@ public class SecurityService {
                     "expiresIn=" + (expiresIn != null ? expiresIn : "unknown"));
             return tokenResponse;
         } catch (Exception ex) {
-            log.error("Token share failed: {}", ex.getMessage());
+            log.error("Token share failed: {}", ex.getMessage(), ex);
             return Map.of("error", "identity_server_unavailable", "message", ex.getMessage());
         }
     }
