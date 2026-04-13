@@ -180,7 +180,8 @@ class SecurityController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> shareToken(@AuthenticationPrincipal Jwt jwt) {
         Map<String, Object> token = securityService.shareRealtimeToken(jwt.getSubject());
-        if (token.containsKey("access_token")) {
+        Object accessToken = token.get("access_token");
+        if (accessToken instanceof String && !((String) accessToken).isBlank()) {
             return ResponseEntity.ok(ApiResponse.ok("Real-time token fetched", token));
         }
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
