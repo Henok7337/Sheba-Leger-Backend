@@ -1,6 +1,6 @@
-package com.shebaledger.fraud_detection.controller;
+package com.shebaledger.core.controller;
 
-import com.shebaledger.fraud_detection.service.XGBoostModelService;
+import com.shebaledger.core.service.XGBoostModelService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +13,7 @@ import java.util.Map;
 /**
  * AIModelDashboardController
  * Provides visibility into the health of the Sheba Ledger AI.
+ * INTEGRATED: Mapped to Core Server package and service structure.
  */
 @RestController
 @RequestMapping("/api/v1/fraud/ai-status")
@@ -32,7 +33,7 @@ public class AIModelDashboardController {
         status.put("status", isReady ? "ACTIVE" : "ERROR");
         status.put("version", "2026.04.14");
         status.put("threshold", 0.80);
-        status.put("engineCompatibility", "Spring Boot 4.0.3");
+        status.put("engineCompatibility", "Sheba-Ledger-Core-V1");
         
         return ResponseEntity.ok(status);
     }
