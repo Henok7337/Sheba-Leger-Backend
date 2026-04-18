@@ -1,4 +1,4 @@
-package com.shebaledger.fraud_detection.entity;
+package com.shebaledger.core.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -9,13 +9,12 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * RiskProfile Entity
- * UPDATED: Completely self-contained (no BaseEntity extension).
- * Tracks the ongoing security health and status of individual members.
- * Aligned with standalone V5__Risk_Management.sql schema.
+ * RiskProfile
+ * INTEGRATED: Tracks the security health, biometric status, and device binding of members.
+ * Linked directly to the Core Member entity for instant verification.
  */
 @Entity
-@Table(name = "risk_profiles")
+@Table(name = "member_risk_profiles")
 @Getter
 @Setter
 @Builder
@@ -27,17 +26,14 @@ public class RiskProfile {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID id;
 
-    // Link to User (Identity Service) - No JPA Foreign Key
-    @Column(name = "user_id", nullable = false, unique = true)
-    private UUID userId;
+    // RUTHLESS: Direct JPA link to the Core Member
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id", nullable = false, unique = true)
+    private Member member;
 
-    // Link to VSLA Group (Tenant Service) - No JPA Foreign Key
     @Column(name = "tenant_id", nullable = false)
     private UUID tenantId;
 
-    /**
-     * Aggregated risk score (0.0 to 1.0).
-     */
     @Column(name = "current_risk_score", nullable = false)
     @Builder.Default
     private Double currentRiskScore = 0.0;
@@ -50,13 +46,13 @@ public class RiskProfile {
     private String status = "LOW_RISK";
 
     /**
-     * Tracks the last successful biometric verification via Fayda ID.
+     * Preservation of Fayda ID / Biometric verification timestamp.
      */
     @Column(name = "last_identity_verification")
     private LocalDateTime lastIdentityVerification;
 
     /**
-     * Hardware ID for Cryptographic Device Binding checks.
+     * Cryptographic Device Binding: Ensures account isn't used on unauthorized hardware.
      */
     @Column(name = "primary_device_id")
     private String primaryDeviceId;
@@ -64,7 +60,6 @@ public class RiskProfile {
     @Column(name = "last_risk_assessment")
     private LocalDateTime lastRiskAssessment;
 
-    // Audit fields incorporated directly (BaseEntity Flattening)
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
     private LocalDateTime createdAt;
