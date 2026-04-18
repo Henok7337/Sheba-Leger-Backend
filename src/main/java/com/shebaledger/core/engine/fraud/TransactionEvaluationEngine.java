@@ -1,22 +1,21 @@
-package com.shebaledger.fraud_detection.engine;
+package com.shebaledger.core.engine.fraud;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.shebaledger.fraud_detection.entity.FraudAlert;
-import com.shebaledger.fraud_detection.entity.FraudRule;
-import com.shebaledger.fraud_detection.repository.FraudAlertRepository;
-import com.shebaledger.fraud_detection.repository.FraudRuleRepository;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.model.FraudAssessment;
+import com.shebaledger.core.repository.FraudRuleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * TransactionEvaluationEngine
- * Integrated with Spring Boot 4.0.3 and XGBoost AI Model.
+ * INTEGRATED: Orchestrates heuristic and AI filters using the Core Transaction entity.
+ * Preserves the AI-specific 0.8 threshold logic to minimize false positives.
  */
 @Slf4j
 @Service
@@ -25,68 +24,49 @@ public class TransactionEvaluationEngine {
 
     private final List<RuleFilter> registeredFilters;
     private final FraudRuleRepository ruleRepository;
-    private final FraudAlertRepository alertRepository;
     private final ObjectMapper objectMapper;
 
-    public void evaluate(Map<String, Object> transactionData) {
+    /**
+     * Evaluates a transaction against all active rules.
+     * Returns a list of assessments that exceeded the required risk thresholds.
+     */
+    public List<FraudAssessment> evaluate(Transaction transaction) {
+        List<FraudAssessment> results = new ArrayList<>();
+        
         try {
-            UUID tenantId = UUID.fromString(transactionData.get("tenantId").toString());
-            UUID memberId = UUID.fromString(transactionData.get("memberId").toString());
-            
-            log.info("Evaluating AI & Heuristic risk for User: {} in Tenant: {}", memberId, tenantId);
-
-            // 1. Fetch active rules for this tenant
-            List<FraudRule> activeRules = ruleRepository.findByTenantIdAndIsActiveTrue(tenantId);
+            // 1. Fetch active rules for the tenant/NGO
+            List<FraudRule> activeRules = ruleRepository.findByTenantIdAndActiveTrue(transaction.getTenantId());
 
             for (FraudRule rule : activeRules) {
                 // 2. Execute filters matching the rule category
                 registeredFilters.stream()
                     .filter(f -> f.supports(rule.getCategory()))
                     .forEach(filter -> {
-                        double riskScore = filter.calculateRisk(transactionData, rule);
-                        
-                        // 3. AI-Specific Threshold logic
-                        // We use the 0.8 threshold we agreed on for AI to reduce false alarms
-                        double requiredThreshold = (filter instanceof XGBoostFilter) ? 0.8 : 0.6;
+                        FraudAssessment assessment = filter.evaluate(transaction, rule);
+                        double riskScore = assessment.getRiskScore();
+
+                        // 3. AI-Specific Threshold Logic preservation
+                        // AI requires 0.8 (80% confidence), Heuristics require 0.6
+                        boolean isAi = filter.getFilterName().contains("XGBoost");
+                        double requiredThreshold = isAi ? 0.8 : 0.6;
 
                         if (riskScore >= requiredThreshold) {
-                            createAlert(tenantId, memberId, rule, riskScore, filter.getReason(), transactionData, filter instanceof XGBoostFilter);
+                            // Map the logic for dynamic severity into the assessment
+                            assessment.setSeverity(calculateSeverity(isAi, riskScore));
+                            assessment.setEvidenceData(objectMapper.valueToTree(transaction));
+                            results.add(assessment);
                         }
                     });
             }
         } catch (Exception e) {
-            log.error("Engine Evaluation Failure: {}", e.getMessage());
+            log.error("Fraud Engine evaluation failure: {}", e.getMessage());
         }
+        return results;
     }
 
-    private void createAlert(UUID tenantId, UUID userId, FraudRule rule, 
-                             double score, String reason, Map<String, Object> data, boolean isAiTriggered) {
-        try {
-            JsonNode secureEvidence = objectMapper.valueToTree(data);
-
-            // If AI triggered it, we bump severity to CRITICAL automatically if score is high
-            String calculatedSeverity = (isAiTriggered && score >= 0.9) ? "CRITICAL" : 
-                                      (score >= 0.8 ? "HIGH" : "MEDIUM");
-
-            FraudAlert alert = FraudAlert.builder()
-                .tenantId(tenantId)
-                .userId(userId)
-                .ruleId(rule.getId())
-                .alertType(isAiTriggered ? "AI_MODEL_DETECTION" : rule.getRuleName())
-                .severity(calculatedSeverity)
-                .riskScore(score)
-                .alertDetails(reason)
-                .justification(isAiTriggered ? "Machine Learning Pattern Match" : "Heuristic trigger: " + rule.getCategory())
-                .evidenceData(secureEvidence)
-                .status("OPEN")
-                .build();
-
-            alertRepository.save(alert);
-            log.warn("FRAUD ALERT PERSISTED: {} | Source: {} | Risk: {}", 
-                rule.getRuleName(), (isAiTriggered ? "XGBoost" : "Heuristic"), score);
-
-        } catch (Exception e) {
-            log.error("Failed to persist fraud alert: {}", e.getMessage());
-        }
+    private String calculateSeverity(boolean isAiTriggered, double score) {
+        if (isAiTriggered && score >= 0.9) return "CRITICAL";
+        if (score >= 0.8) return "HIGH";
+        return "MEDIUM";
     }
 }
