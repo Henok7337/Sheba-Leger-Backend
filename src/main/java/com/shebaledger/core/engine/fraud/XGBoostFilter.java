@@ -1,17 +1,17 @@
-package com.shebaledger.fraud_detection.engine;
+package com.shebaledger.core.engine.fraud;
 
-import com.shebaledger.fraud_detection.entity.FraudRule;
-import com.shebaledger.fraud_detection.service.XGBoostModelService;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.model.FraudAssessment;
+import com.shebaledger.core.service.XGBoostModelService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
-
 /**
  * XGBoostFilter
- * Integrates the trained machine learning model into the heuristic engine.
- * It maps raw transaction data to the feature vector used during training.
+ * INTEGRATED: Implementation of RuleFilter using the 7-feature vector logic.
+ * Maps Core Transaction fields to the exact float array used during training.
  */
 @Slf4j
 @Component
@@ -19,46 +19,58 @@ import java.util.Map;
 public class XGBoostFilter implements RuleFilter {
 
     private final XGBoostModelService modelService;
-    private String lastReason;
 
     @Override
     public boolean supports(FraudRule.RuleCategory category) {
-        // We link this to the BEHAVIORAL category in your FraudRule entity
-        return category == FraudRule.RuleCategory.BEHAVIORAL; [cite: 170]
+        // Linked to BEHAVIORAL category per original source
+        return category == FraudRule.RuleCategory.BEHAVIORAL;
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
+    public FraudAssessment evaluate(Transaction transaction, FraudRule rule) {
         try {
-            // Mapping features in the EXACT order used during training:
-            // [step, amount, oldbalanceOrg, newbalanceOrig, user_id_numeric, type_numeric, time_delta]
+            // Preservation of original feature vector order:
+            // [0:step, 1:amount, 2:oldbalanceOrg, 3:newbalanceOrig, 4:user_id, 5:type, 6:time_delta]
             float[] features = new float[7];
             
-            features[0] = Float.parseFloat(transactionData.getOrDefault("step", "0").toString());
-            features[1] = Float.parseFloat(transactionData.getOrDefault("amount", "0").toString());
-            features[2] = Float.parseFloat(transactionData.getOrDefault("oldbalanceOrg", "0").toString());
-            features[3] = Float.parseFloat(transactionData.getOrDefault("newbalanceOrig", "0").toString());
-            features[4] = Float.parseFloat(transactionData.getOrDefault("user_id_numeric", "0").toString());
-            features[5] = Float.parseFloat(transactionData.getOrDefault("type_numeric", "0").toString());
-            features[6] = Float.parseFloat(transactionData.getOrDefault("time_delta", "0").toString());
+            features[0] = transaction.getStep() != null ? transaction.getStep().floatValue() : 0.0f;
+            features[1] = transaction.getAmount().floatValue();
+            features[2] = transaction.getOldBalance().floatValue();
+            features[3] = transaction.getNewBalance().floatValue();
+            features[4] = (float) transaction.getMember().getNumericId(); // Using core numeric mapping
+            features[5] = mapTypeToNumeric(transaction.getType());
+            features[6] = calculateTimeDelta(transaction);
 
             boolean isFraud = modelService.isFraudulent(features);
 
             if (isFraud) {
-                this.lastReason = "AI_MODEL_DETECTION: Transaction pattern matches known fraud profiles with >80% confidence.";
-                return 1.0; // High risk trigger
+                return FraudAssessment.builder()
+                        .riskScore(1.0)
+                        .reason("AI_MODEL_DETECTION: Transaction pattern matches known fraud profiles with >80% confidence.")
+                        .filterName("XGBoost_Filter")
+                        .build();
             }
 
-            return 0.0;
+            return new FraudAssessment(0.0, "Normal behavior pattern");
+
         } catch (Exception e) {
-            log.error("XGBoost Filter mapping error: {}", e.getMessage());
-            this.lastReason = "AI_PROCESSING_ERROR: Failed to map features for model evaluation.";
-            return 0.0; // Fail-safe: don't block if AI fails
+            log.error("XGBoost mapping failure for transaction {}: {}", transaction.getId(), e.getMessage());
+            return new FraudAssessment(0.0, "AI_PROCESSING_ERROR: Mapping failed");
         }
     }
 
-    @Override
-    public String getReason() {
-        return lastReason; [cite: 118]
+    private float mapTypeToNumeric(String type) {
+        return switch (type) {
+            case "PAYMENT" -> 1.0f;
+            case "TRANSFER" -> 2.0f;
+            case "CASH_OUT" -> 3.0f;
+            case "DEBIT" -> 4.0f;
+            default -> 0.0f;
+        };
+    }
+
+    private float calculateTimeDelta(Transaction tx) {
+        // Logic to calculate hours since last transaction for this member
+        return tx.getTimeDelta() != null ? tx.getTimeDelta().floatValue() : 0.0f;
     }
 }
