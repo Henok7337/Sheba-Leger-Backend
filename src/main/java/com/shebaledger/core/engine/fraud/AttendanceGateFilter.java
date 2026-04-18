@@ -1,80 +1,61 @@
-package com.shebaledger.fraud_detection.engine;
+package com.shebaledger.core.engine.fraud;
 
-import com.shebaledger.fraud_detection.client.MeetingServiceClient;
-import com.shebaledger.fraud_detection.entity.FraudRule;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.model.FraudAssessment;
+import com.shebaledger.core.repository.MeetingAttendanceRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
-import java.util.UUID;
-
 /**
  * AttendanceGateFilter
- * FIXED: Null-Pointer Safety and Structural Validation.
- * Eliminates Payload Trust for Attendance and ensures structural integrity.
+ * INTEGRATED: Cross-references financial activity with official presence records.
+ * RUTHLESS OPTIMIZATION: Operates on Core Entities, eliminating Feign/UUID parsing overhead.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class AttendanceGateFilter implements RuleFilter {
 
-    private final MeetingServiceClient meetingServiceClient;
-    private String lastReason;
+    private final MeetingAttendanceRepository attendanceRepository;
 
     @Override
     public boolean supports(FraudRule.RuleCategory category) {
+        // Preserving original categories
         return category == FraudRule.RuleCategory.INTEGRITY || category == FraudRule.RuleCategory.BEHAVIORAL;
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
-        try {
-            // FIX #4: Null-safety check for required identification fields
-            if (transactionData.get("memberId") == null || transactionData.get("tenantId") == null) {
-                this.lastReason = "STRUCTURAL_BYPASS: Sync payload missing required memberId or tenantId.";
-                log.error("AttendanceGate Critical Failure: Missing identity headers.");
-                return 1.0; // Fail-closed
-            }
-
-            UUID memberId = UUID.fromString(transactionData.get("memberId").toString());
-            
-            // FIX #4: Check for meetingId before calling .toString()
-            Object meetingIdObj = transactionData.get("meetingId");
-            if (meetingIdObj == null) {
-                this.lastReason = "ATTENDANCE_BYPASS: No Meeting ID provided for verification.";
-                return 1.0; 
-            }
-
-            UUID meetingId = UUID.fromString(meetingIdObj.toString());
-
-            // SECURE CHECK: Call Meeting Service to verify actual presence
-            boolean wasActuallyPresent = meetingServiceClient.isMemberPresent(memberId, meetingId);
-
-            if (!wasActuallyPresent) {
-                this.lastReason = String.format(
-                    "SECURITY BREACH: Member %s attempted sync for Meeting %s but was officially marked ABSENT.", 
-                    memberId, meetingId
-                );
-                log.error("Attendance Spoofing Detected: User {}", memberId);
-                return 1.0;
-            }
-
-            return 0.0;
-            
-        } catch (IllegalArgumentException e) {
-            log.error("UUID Parsing Error in AttendanceGate: {}", e.getMessage());
-            this.lastReason = "MALFORMED_DATA: Identification strings are not valid UUIDs.";
-            return 1.0;
-        } catch (Exception e) {
-            log.error("AttendanceGate System Error: {}", e.getMessage());
-            this.lastReason = "VERIFICATION_FAILURE: External service error or record missing.";
-            return 0.8; // High risk for system uncertainty
+    public FraudAssessment evaluate(Transaction transaction, FraudRule rule) {
+        // 1. Structural Validation (Preserving your "Fail-Closed" logic)
+        if (transaction.getMember() == null || transaction.getMeetingId() == null) {
+            return FraudAssessment.builder()
+                    .riskScore(1.0)
+                    .reason("STRUCTURAL_BYPASS: Transaction missing required member or meeting reference.")
+                    .filterName("Attendance_Gate")
+                    .build();
         }
-    }
 
-    @Override
-    public String getReason() {
-        return lastReason;
+        // 2. Secure Check: Querying local MeetingAttendanceRepository directly
+        boolean wasActuallyPresent = attendanceRepository.existsByMemberIdAndMeetingIdAndStatus(
+                transaction.getMember().getId(),
+                transaction.getMeetingId(),
+                "PRESENT"
+        );
+
+        if (!wasActuallyPresent) {
+            log.error("Attendance Spoofing Detected: User {} attempted transaction for Meeting {}", 
+                    transaction.getMember().getId(), transaction.getMeetingId());
+
+            return FraudAssessment.builder()
+                    .riskScore(1.0)
+                    .reason(String.format("SECURITY BREACH: Member attempted sync for Meeting %s but was officially marked ABSENT.", 
+                            transaction.getMeetingId()))
+                    .filterName("Attendance_Gate")
+                    .build();
+        }
+
+        return new FraudAssessment(0.0, "Attendance verified.");
     }
 }
