@@ -1,7 +1,11 @@
-package com.shebaledger.fraud_detection.engine;
+package com.shebaledger.core.engine.fraud;
 
-import com.shebaledger.fraud_detection.entity.FraudRule;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.model.FraudAssessment;
+import com.shebaledger.core.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -10,15 +14,15 @@ import java.util.stream.Collectors;
 
 /**
  * BenfordLawFilter
- * Analyzes the logarithmic distribution of transaction amounts to detect 
- * fabricated data entries in offline sync batches.
- * Aligned with the "Heuristic Anomalies" section of the Risk Framework.
+ * INTEGRATED: Detects fabricated data by analyzing leading digit distribution.
+ * RUTHLESS OPTIMIZATION: Queries the local ledger for sample data instead of trusting sync payloads.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class BenfordLawFilter implements RuleFilter {
 
-    private String lastReason;
+    private final TransactionRepository transactionRepository;
 
     @Override
     public boolean supports(FraudRule.RuleCategory category) {
@@ -26,22 +30,28 @@ public class BenfordLawFilter implements RuleFilter {
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
-        // This filter typically processes a batch of transaction amounts
-        @SuppressWarnings("unchecked")
-        List<Double> amounts = (List<Double>) transactionData.get("batchAmounts");
+    public FraudAssessment evaluate(Transaction transaction, FraudRule rule) {
+        // 1. RUTHLESS: Fetch recent history from the source of truth (Core DB)
+        // We look at the last 50 transactions for the member's group to find fabrication patterns
+        List<Transaction> history = transactionRepository.findTop50ByGroupIdOrderByCreatedAtDesc(
+                transaction.getGroupId()
+        );
 
-        if (amounts == null || amounts.size() < 10) {
-            return 0.0; // Statistical significance requires a minimum sample size
+        if (history.size() < 10) {
+            return new FraudAssessment(0.0, "Sample size too small for statistical significance");
         }
 
-        // Count occurrences of leading digits 1-9
+        List<Double> amounts = history.stream()
+                .map(tx -> tx.getAmount().doubleValue())
+                .collect(Collectors.toList());
+
+        // 2. Count occurrences of leading digits 1-9 using your original logic
         Map<Integer, Long> counts = amounts.stream()
                 .map(this::getFirstDigit)
                 .filter(digit -> digit > 0)
                 .collect(Collectors.groupingBy(digit -> digit, Collectors.counting()));
 
-        // Calculate Mean Absolute Deviation (MAD) from Benford's Ideal Distribution
+        // 3. Preservation of your original MAD calculation
         double totalMad = 0.0;
         double[] ideal = {0.301, 0.176, 0.125, 0.097, 0.079, 0.067, 0.058, 0.051, 0.046};
 
@@ -54,24 +64,25 @@ public class BenfordLawFilter implements RuleFilter {
         double threshold = rule.getThresholdValue().doubleValue();
 
         if (averageMad > threshold) {
-            this.lastReason = String.format(
-                "Benford's Law Anomaly: Data distribution deviates from statistical norms (MAD: %.4f, Limit: %.4f).",
-                averageMad, threshold
-            );
-            return Math.min(1.0, (averageMad / threshold) * 0.5);
+            // Preservation of your dynamic risk scoring logic
+            double calculatedScore = Math.min(1.0, (averageMad / threshold) * 0.5);
+            
+            return FraudAssessment.builder()
+                    .riskScore(calculatedScore)
+                    .reason(String.format(
+                        "Benford's Law Anomaly: Data distribution deviates from statistical norms (MAD: %.4f, Limit: %.4f).",
+                        averageMad, threshold))
+                    .filterName("Benford_Law_Filter")
+                    .build();
         }
 
-        return 0.0;
+        return new FraudAssessment(0.0, "Statistical distribution within normal range");
     }
 
     private int getFirstDigit(Double amount) {
         if (amount == null || amount == 0) return 0;
+        // Your original logic to handle decimals and leading zeros
         String s = String.valueOf(Math.abs(amount)).replace(".", "").replaceFirst("^0*", "");
         return s.isEmpty() ? 0 : Character.getNumericValue(s.charAt(0));
-    }
-
-    @Override
-    public String getReason() {
-        return lastReason;
     }
 }
