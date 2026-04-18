@@ -32,6 +32,9 @@
     <!-- iText 8.0.5 BOM — individual modules declared below -->
     <itext.version>8.0.5</itext.version>
     <testcontainers.version>1.20.4</testcontainers.version>
+
+     <xgboost.version>1.7.6</xgboost.version>
+    <commons-math.version>3.6.1</commons-math.version>
   </properties>
 
   <dependencies>
@@ -174,6 +177,18 @@
     <dependency>
       <groupId>com.fasterxml.jackson.datatype</groupId>
       <artifactId>jackson-datatype-jsr310</artifactId>
+    </dependency>
+
+     <!-- ── Fraud detection ────────────────────────────────────────────── -->    
+<dependency>
+      <groupId>ml.dmlc</groupId>
+      <artifactId>xgboost4j_2.12</artifactId>
+      <version>${xgboost.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-math3</artifactId>
+      <version>${commons-math.version}</version>
     </dependency>
 
     <!-- ── Test ──────────────────────────────────────────────────────── -->
