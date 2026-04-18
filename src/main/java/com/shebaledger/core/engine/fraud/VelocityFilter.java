@@ -1,28 +1,26 @@
-package com.shebaledger.fraud_detection.engine;
+package com.shebaledger.core.engine.fraud;
 
-import com.shebaledger.fraud_detection.client.FinancialCoreClient;
-import com.shebaledger.fraud_detection.entity.FraudRule;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.model.FraudAssessment;
+import com.shebaledger.core.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
-import java.util.UUID;
+import java.time.LocalDateTime;
 
 /**
  * VelocityFilter
- * FIX: Server-Side Truth Verification.
- * Queries the Financial Core service directly to get the REAL number of 
- * transactions performed, preventing bypass via payload manipulation 
- * or lack of previous alerts.
+ * INTEGRATED: Detects high-frequency transaction patterns.
+ * RUTHLESS OPTIMIZATION: Replaces Feign Client with direct TransactionRepository access.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class VelocityFilter implements RuleFilter {
 
-    private final FinancialCoreClient financialCoreClient;
-    private String lastReason;
+    private final TransactionRepository transactionRepository;
 
     @Override
     public boolean supports(FraudRule.RuleCategory category) {
@@ -30,35 +28,35 @@ public class VelocityFilter implements RuleFilter {
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
-        // Extracting IDs from the incoming sync payload
-        UUID userId = UUID.fromString(transactionData.get("memberId").toString());
-        UUID tenantId = UUID.fromString(transactionData.get("tenantId").toString());
+    public FraudAssessment evaluate(Transaction transaction, FraudRule rule) {
+        // Extraction of IDs directly from the Core Entity
+        var userId = transaction.getMember().getId();
+        var tenantId = transaction.getTenantId();
         
-        // FIX: Requesting the actual transaction count from the Ledger for the last 24 hours.
-        // We do not trust 'recentTxCount' in the payload, nor just local alerts.
-        int actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
+        // Preservation of your 24h window logic
+        LocalDateTime window = LocalDateTime.now().minusHours(24);
+        
+        // Querying the "Source of Truth" directly (The local database)
+        long actualTxCount = transactionRepository.countByMemberIdAndTenantIdAndCreatedAtAfter(
+                userId, tenantId, window
+        );
         
         int limit = rule.getThresholdValue().intValue();
 
         if (actualTxCount > limit) {
-            this.lastReason = String.format(
-                "VELOCITY LIMIT BREACH: Member has performed %d transactions in 24h, exceeding the rule limit of %d.", 
-                actualTxCount, limit
-            );
-            
-            log.warn("Velocity Breach Detected: User {} in Tenant {}", userId, tenantId);
+            // Preservation of your dynamic severity logic: base 0.5 + overage ratio
+            double overage = (double) (actualTxCount - limit) / limit;
+            double calculatedScore = Math.min(1.0, 0.5 + overage);
 
-            // Risk calculation: base risk of 0.5 + dynamic severity based on overage
-            double severity = (double) (actualTxCount - limit) / limit;
-            return Math.min(1.0, 0.5 + severity); 
+            return FraudAssessment.builder()
+                    .riskScore(calculatedScore)
+                    .reason(String.format(
+                        "VELOCITY LIMIT BREACH: Member has performed %d transactions in 24h, exceeding the limit of %d.", 
+                        actualTxCount, limit))
+                    .filterName("Velocity_Filter")
+                    .build();
         }
 
-        return 0.0;
-    }
-
-    @Override
-    public String getReason() {
-        return lastReason;
+        return new FraudAssessment(0.0, "Velocity within normal parameters");
     }
 }
