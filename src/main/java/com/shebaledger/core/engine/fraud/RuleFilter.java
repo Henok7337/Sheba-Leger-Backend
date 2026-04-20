@@ -19,8 +19,19 @@ public interface RuleFilter {
     /**
      * Executes logic against the actual Transaction entity.
      * Returns a FraudAssessment containing the risk score (0.0 - 1.0) and the reason.
+     * 
+     * Optional: Pass EvaluationContext to provide pre-fetched data and avoid N+1 queries.
      */
     FraudAssessment evaluate(Transaction transaction, FraudRule rule);
+
+    /**
+     * Extended evaluate with optional context for batch/scheduled analysis.
+     * If context is provided, filters should check it before querying the database.
+     * Default implementation delegates to evaluate(transaction, rule).
+     */
+    default FraudAssessment evaluateWithContext(Transaction transaction, FraudRule rule, EvaluationContext context) {
+        return evaluate(transaction, rule);
+    }
 
     /**
      * Optional filter metadata used by the evaluation engine.

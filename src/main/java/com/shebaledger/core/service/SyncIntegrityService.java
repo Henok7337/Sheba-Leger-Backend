@@ -14,6 +14,8 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.PublicKey;
+import java.security.Signature;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -79,18 +81,71 @@ public class SyncIntegrityService {
     }
 
     private String calculateHash(String input) {
-        // NOTE: This SHA-256 HMAC verification is a legacy fallback.
-        // MODERN APPROACH (2026+): Flutter app should cryptographically sign payloads
-        // using device Secure Enclave/Keystore with ECDSA (EC Private Key).
-        // Backend should verify using Java Signature.getInstance("SHA256withECDSA")
-        // against member's registered public key instead of raw string hashing.
-        // This prevents man-in-the-middle attacks and device compromise.
+        // NOTE: This SHA-256 verification is a legacy fallback for backwards compatibility.
+        // 
+        // MODERN APPROACH (2026+): Flutter app signs payloads using device Secure Enclave/Keystore 
+        // with ECDSA (EC Private Key). Backend verifies using verifyECDSASignature().
+        // 
+        // For ECDSA verification to work:
+        // 1. Flutter app must use: Signature("SHA256withECDSA").sign(dataBytes)
+        // 2. Backend retrieves member's registered EC Public Key from database
+        // 3. Backend uses verifyECDSASignature(memberId, dataBytes, signatureBytes)
+        // 
+        // This prevents man-in-the-middle attacks and device compromise better than HMAC.
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(hash);
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("SHA-256 algorithm not found", e);
+        }
+    }
+
+    /**
+     * ECDSA Signature Verification (2026+ Standard)
+     * 
+     * Verifies that a payload was signed by the member's device using the member's private key.
+     * The member's public key is stored in the database during device registration.
+     * 
+     * @param dataToSign The original data bytes that were signed
+     * @param signatureBytes The ECDSA signature bytes from the device (DER encoded)
+     * @param memberPublicKey The member's registered EC public key
+     * @return true if signature is valid, false otherwise
+     */
+    public boolean verifyECDSASignature(byte[] dataToSign, byte[] signatureBytes, PublicKey memberPublicKey) {
+        try {
+            Signature sig = Signature.getInstance("SHA256withECDSA");
+            sig.initVerify(memberPublicKey);
+            sig.update(dataToSign);
+            return sig.verify(signatureBytes);
+        } catch (Exception ex) {
+            log.error("ECDSA signature verification failed: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Decodes a Base64-encoded EC public key string into a PublicKey object.
+     * Expected format: Base64-encoded X.509 SubjectPublicKeyInfo (SPKI) format
+     * 
+     * @param publicKeyPem Base64 (or PEM format) EC public key string
+     * @return PublicKey object suitable for ECDSA verification
+     */
+    public PublicKey decodeECPublicKey(String publicKeyPem) {
+        try {
+            // Remove PEM headers if present
+            String cleaned = publicKeyPem
+                .replace("-----BEGIN PUBLIC KEY-----", "")
+                .replace("-----END PUBLIC KEY-----", "")
+                .replaceAll("\\s", "");
+            
+            byte[] decodedKey = Base64.getDecoder().decode(cleaned);
+            java.security.KeyFactory keyFactory = java.security.KeyFactory.getInstance("EC");
+            java.security.spec.X509EncodedKeySpec keySpec = new java.security.spec.X509EncodedKeySpec(decodedKey);
+            return keyFactory.generatePublic(keySpec);
+        } catch (Exception ex) {
+            log.error("Failed to decode EC public key: {}", ex.getMessage());
+            throw new RuntimeException("Invalid EC public key format", ex);
         }
     }
 

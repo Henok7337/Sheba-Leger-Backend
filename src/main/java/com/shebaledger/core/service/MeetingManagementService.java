@@ -253,14 +253,17 @@ public class MeetingManagementService {
                 loanCountMap.getOrDefault(loan.getMember().getId(), 0L) + 1);
         }
         
-        // 3. Batch-fetch credit scores from Identity Server (if available)
-        // For now, fall back to member's local consistency score
-        // TODO: Implement batch endpoint in IdentityServerClient: fetchMemberCreditScores(List<String> userIds)
+        // 3. Batch-fetch credit scores from Identity Server in a single HTTP request
+        List<String> identityUserIds = members.stream()
+                .map(Member::getIdentityUserId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        Map<String, Integer> creditScores = identityServerClient.fetchMemberCreditScoresBatch(identityUserIds);
         
         List<MeetingResponseModels.MemberAccordionResponse> rows = members.stream()
                 .map(member -> {
-                    Integer risk = identityServerClient.fetchMemberCreditScore(member.getIdentityUserId())
-                            .orElse(member.getConsistencyScore());
+                    // Use batch-fetched score or fall back to local consistency score
+                    Integer risk = creditScores.getOrDefault(member.getIdentityUserId(), member.getConsistencyScore());
                     long activeLoans = loanCountMap.getOrDefault(member.getId(), 0L);
                     BigDecimal contribution = contributionMap.getOrDefault(member.getId(), BigDecimal.ZERO);
                     

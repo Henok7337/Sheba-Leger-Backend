@@ -10,6 +10,8 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -193,6 +195,55 @@ public class IdentityServerClient {
         } catch (Exception ex) {
             log.debug("Credit score fetch failed for identity {}: {}", identityUserId, ex.getMessage());
             return Optional.empty();
+        }
+    }
+
+    /**
+     * BATCH OPTIMIZATION: Fetch credit scores for multiple members in a single HTTP request.
+     * 
+     * Expected endpoint: GET /v1/members/credit-scores?ids=userId1,userId2,...
+     * Returns: {"userId1": 750, "userId2": 820, ...}
+     * 
+     * This avoids 50 sequential HTTP calls when processing a meeting with 50 members.
+     */
+    public Map<String, Integer> fetchMemberCreditScoresBatch(List<String> identityUserIds) {
+        if (identityUserIds == null || identityUserIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        try {
+            // Build comma-separated list of IDs
+            String idsList = String.join(",", identityUserIds);
+            String path = "/v1/members/credit-scores?ids=" + UriUtils.encodeQueryParam(idsList, StandardCharsets.UTF_8);
+            
+            ResponseEntity<Map<String, Object>> response = get(path, mapType());
+            Map<String, Object> body = response.getBody();
+            
+            if (body == null || body.isEmpty()) {
+                return new HashMap<>();
+            }
+
+            // Convert response to Map<userId, creditScore>
+            Map<String, Integer> scores = new HashMap<>();
+            for (Map.Entry<String, Object> entry : body.entrySet()) {
+                try {
+                    int score;
+                    if (entry.getValue() instanceof Number n) {
+                        score = n.intValue();
+                    } else if (entry.getValue() instanceof String s) {
+                        score = Integer.parseInt(s);
+                    } else {
+                        continue;
+                    }
+                    scores.put(entry.getKey(), score);
+                } catch (Exception ignored) {
+                    // Skip entries that can't be converted
+                }
+            }
+            return scores;
+        } catch (Exception ex) {
+            log.debug("Batch credit score fetch failed: {}", ex.getMessage());
+            return new HashMap<>();
         }
     }
 

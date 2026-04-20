@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 /**
  * BenfordLawFilter
  * INTEGRATED: Detects fabricated data by analyzing leading digit distribution.
- * RUTHLESS OPTIMIZATION: Queries the local ledger for sample data instead of trusting sync payloads.
+ * OPTIMIZED: Can use EvaluationContext to access pre-fetched data (avoids N+1 queries).
  */
 @Slf4j
 @Component
@@ -31,12 +31,35 @@ public class BenfordLawFilter implements RuleFilter {
 
     @Override
     public FraudAssessment evaluate(Transaction transaction, FraudRule rule) {
-        // 1. RUTHLESS: Fetch recent history from the source of truth (Core DB)
-        // We need a statistically significant sample size; use the latest 250 transactions.
+        // When called without context, fetch the data directly
         List<Transaction> history = transactionRepository.findTop250ByGroup_IdOrderByCreatedAtDesc(
                 transaction.getGroup().getId()
         );
+        return analyzeDistribution(history, rule);
+    }
 
+    /**
+     * Extended evaluate with EvaluationContext to avoid N+1 queries during batch analysis.
+     * Called by BenfordAnalysisService which provides pre-fetched transaction history.
+     */
+    @Override
+    public FraudAssessment evaluateWithContext(Transaction transaction, FraudRule rule, EvaluationContext context) {
+        List<Transaction> history;
+        
+        // Check if context has pre-fetched group transaction history
+        if (context != null && context.hasGroupHistory(transaction.getGroup().getId())) {
+            @SuppressWarnings("unchecked")
+            List<Transaction> cached = (List<Transaction>) context.getGroupTransactionHistory(transaction.getGroup().getId());
+            history = cached;
+        } else {
+            // Fallback to database query if context not available
+            history = transactionRepository.findTop250ByGroup_IdOrderByCreatedAtDesc(transaction.getGroup().getId());
+        }
+        
+        return analyzeDistribution(history, rule);
+    }
+
+    private FraudAssessment analyzeDistribution(List<Transaction> history, FraudRule rule) {
         if (history.size() < 100) {
             return new FraudAssessment(0.0, "Sample size too small for statistical significance");
         }
@@ -45,13 +68,12 @@ public class BenfordLawFilter implements RuleFilter {
                 .map(tx -> tx.getAmount().doubleValue())
                 .collect(Collectors.toList());
 
-        // 2. Count occurrences of leading digits 1-9 using your original logic
+        // Count leading digits using original logic
         Map<Integer, Long> counts = amounts.stream()
                 .map(this::getFirstDigit)
                 .filter(digit -> digit > 0)
                 .collect(Collectors.groupingBy(digit -> digit, Collectors.counting()));
 
-        // 3. Preservation of your original MAD calculation
         double totalMad = 0.0;
         double[] ideal = {0.301, 0.176, 0.125, 0.097, 0.079, 0.067, 0.058, 0.051, 0.046};
 
@@ -64,7 +86,6 @@ public class BenfordLawFilter implements RuleFilter {
         double threshold = rule.getThresholdValue().doubleValue();
 
         if (averageMad > threshold) {
-            // Preservation of your dynamic risk scoring logic
             double calculatedScore = Math.min(1.0, (averageMad / threshold) * 0.5);
             
             return FraudAssessment.builder()
@@ -81,7 +102,7 @@ public class BenfordLawFilter implements RuleFilter {
 
     private int getFirstDigit(Double amount) {
         if (amount == null || amount == 0) return 0;
-        // Your original logic to handle decimals and leading zeros
+        // Extract leading digit, handling decimals and leading zeros
         String s = String.valueOf(Math.abs(amount)).replace(".", "").replaceFirst("^0*", "");
         return s.isEmpty() ? 0 : Character.getNumericValue(s.charAt(0));
     }

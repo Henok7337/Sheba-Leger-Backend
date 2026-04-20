@@ -1,6 +1,7 @@
 package com.shebaledger.core.service.fraud;
 
 import com.shebaledger.core.engine.fraud.BenfordLawFilter;
+import com.shebaledger.core.engine.fraud.EvaluationContext;
 import com.shebaledger.core.entity.FraudRule;
 import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.entity.VSLAGroup;
@@ -91,11 +92,16 @@ public class BenfordAnalysisService {
             return;
         }
         
-        // Run Benford analysis on each transaction
-        // Note: Benford filter works on individual transactions but uses cached data
+        // BUILD OPTIMIZATION: Create EvaluationContext with pre-fetched data
+        // This allows BenfordLawFilter to use cached data instead of re-querying the database 250 times
+        EvaluationContext context = new EvaluationContext();
+        context.putGroupTransactionHistory(groupId, new java.util.ArrayList<>(transactions));
+        
+        // Run Benford analysis on each transaction using the context
         for (Transaction tx : transactions) {
             try {
-                FraudAssessment assessment = benfordFilter.evaluate(tx, benfordRule);
+                // Use evaluateWithContext to pass pre-fetched data, avoiding 250 duplicate DB queries
+                FraudAssessment assessment = benfordFilter.evaluateWithContext(tx, benfordRule, context);
                 
                 // Only alert if threshold is exceeded
                 if (assessment.getRiskScore() >= benfordRule.getThresholdValue().doubleValue()) {

@@ -72,10 +72,6 @@ public class SyncService {
         int conflicts = 0;
         int errors = 0;
         
-        // BATCH OPTIMIZATION: Pre-fetch transaction counts per member to avoid N+1 queries
-        // This avoids repeated database aggregation queries in fraud checks
-        Map<String, Long> memberTxCountCache = new HashMap<>();
-        
         for (SyncPayloadRequest.TransactionEntry entry : payload.getTransactions()) {
             try {
                 // 1. Checksum verification
@@ -99,19 +95,7 @@ public class SyncService {
                 // NOTE: BenfordLawFilter is intentionally skipped during real-time sync
                 // because it's a statistical model. It runs once per night in ScheduledJobs.
                 // This prevents N+1 database query explosion (4+ queries per transaction × batch size).
-                if (entry.getMemberId() != null) {
-                    String memberId = entry.getMemberId();
-                    // Cache velocity check result per member to avoid repeated queries
-                    if (!memberTxCountCache.containsKey(memberId)) {
-                        long count = txRepo.countByMember_IdAndCreatedAtAfter(
-                            UUID.fromString(memberId),
-                            Instant.now().minusSeconds(24 * 3600)
-                        );
-                        memberTxCountCache.put(memberId, count);
-                    }
-                    // Lightweight fraud check only; full analysis deferred to ScheduledJobs
-                    fraudService.analyzeIncomingTransaction(entry);
-                }
+                fraudService.analyzeIncomingTransaction(entry);
                 // 4. Persist
                 Transaction tx = mapEntryToTransaction(entry, deviceId);
                 tx.setSyncStatus(Transaction.SyncStatus.SYNCED);
