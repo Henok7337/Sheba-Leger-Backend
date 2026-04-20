@@ -3,10 +3,15 @@ package com.shebaledger.core.engine.fraud;
 import com.shebaledger.core.entity.FraudRule;
 import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.model.FraudAssessment;
+import com.shebaledger.core.repository.TransactionRepository;
 import com.shebaledger.core.service.XGBoostModelService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 
 /**
  * XGBoostFilter
@@ -19,6 +24,7 @@ import org.springframework.stereotype.Component;
 public class XGBoostFilter implements RuleFilter {
 
     private final XGBoostModelService modelService;
+    private final TransactionRepository transactionRepository;
 
     @Override
     public boolean supports(FraudRule.RuleCategory category) {
@@ -33,13 +39,32 @@ public class XGBoostFilter implements RuleFilter {
             // [0:step, 1:amount, 2:oldbalanceOrg, 3:newbalanceOrig, 4:user_id, 5:type, 6:time_delta]
             float[] features = new float[7];
             
-            features[0] = transaction.getStep() != null ? transaction.getStep().floatValue() : 0.0f;
+            // Calculate step as transaction count before this one + 1
+            long step = transactionRepository.getTransactionCountBefore(transaction.getMember().getId(), transaction.getTransactionTimestamp()) + 1;
+            features[0] = (float) step;
+            
             features[1] = transaction.getAmount().floatValue();
-            features[2] = transaction.getOldBalance().floatValue();
-            features[3] = transaction.getNewBalance().floatValue();
-            features[4] = (float) transaction.getMember().getNumericId(); // Using core numeric mapping
-            features[5] = mapTypeToNumeric(transaction.getType());
-            features[6] = calculateTimeDelta(transaction);
+            
+            // Old balance before this transaction
+            BigDecimal oldBalance = transactionRepository.getBalanceBeforeTransaction(transaction.getMember().getId(), transaction.getTransactionTimestamp());
+            features[2] = oldBalance != null ? oldBalance.floatValue() : 0.0f;
+            
+            // New balance after this transaction
+            BigDecimal amountChange = getAmountChange(transaction);
+            BigDecimal newBalance = (oldBalance != null ? oldBalance : BigDecimal.ZERO).add(amountChange);
+            features[3] = newBalance.floatValue();
+            
+            features[4] = mapMemberToNumericId(transaction);
+            features[5] = mapTypeToNumeric(transaction.getType().name());
+            
+            // Time delta in hours since last transaction
+            Instant lastTime = transactionRepository.getLastTransactionTime(transaction.getMember().getId(), transaction.getTransactionTimestamp());
+            float timeDelta = 0.0f;
+            if (lastTime != null) {
+                Duration duration = Duration.between(lastTime, transaction.getTransactionTimestamp());
+                timeDelta = (float) duration.toHours();
+            }
+            features[6] = timeDelta;
 
             boolean isFraud = modelService.isFraudulent(features);
 
@@ -61,16 +86,26 @@ public class XGBoostFilter implements RuleFilter {
 
     private float mapTypeToNumeric(String type) {
         return switch (type) {
-            case "PAYMENT" -> 1.0f;
-            case "TRANSFER" -> 2.0f;
-            case "CASH_OUT" -> 3.0f;
-            case "DEBIT" -> 4.0f;
+            case "SAVING", "DEPOSIT" -> 1.0f; // PAYMENT equivalent
+            case "REPAYMENT" -> 2.0f; // TRANSFER
+            case "WITHDRAWAL" -> 3.0f; // CASH_OUT
+            case "FINE", "SHARE_OUT" -> 4.0f; // DEBIT
             default -> 0.0f;
         };
     }
 
-    private float calculateTimeDelta(Transaction tx) {
-        // Logic to calculate hours since last transaction for this member
-        return tx.getTimeDelta() != null ? tx.getTimeDelta().floatValue() : 0.0f;
+    private BigDecimal getAmountChange(Transaction transaction) {
+        return switch (transaction.getType()) {
+            case SAVING, DEPOSIT -> transaction.getAmount();
+            case WITHDRAWAL, REPAYMENT, FINE, SHARE_OUT -> transaction.getAmount().negate();
+        };
+    }
+
+    private float mapMemberToNumericId(Transaction transaction) {
+        if (transaction.getMember() == null || transaction.getMember().getId() == null) {
+            return 0.0f;
+        }
+        int raw = transaction.getMember().getId().hashCode();
+        return Math.abs(raw == Integer.MIN_VALUE ? raw + 1 : raw) % 1000;
     }
 }

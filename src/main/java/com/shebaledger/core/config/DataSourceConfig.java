@@ -62,16 +62,11 @@ public class DataSourceConfig {
                 return managedDataSource;
             } catch (SQLException ex) {
                 ds.close();
-                log.warn("Failed to connect with configured credentials, falling back to H2");
+                throw new IllegalStateException("PostgreSQL datasource is unreachable with configured credentials", ex);
             }
         }
 
-        // ── Local fallback: use in-memory H2 so the app can still boot when
-        // PostgreSQL is unavailable during development.
-        String h2Url = "jdbc:h2:mem:sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1";
-        log.warn("Falling back to in-memory H2 datasource because PostgreSQL could not be reached.");
-        managedDataSource = buildPool(h2Url, "sa", "");
-        return managedDataSource;
+        throw new IllegalStateException("Database credentials are missing or invalid for PostgreSQL datasource and H2 is not enabled.");
 
     }
 

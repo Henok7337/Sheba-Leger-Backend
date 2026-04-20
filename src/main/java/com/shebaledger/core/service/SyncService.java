@@ -37,6 +37,7 @@ public class SyncService {
     private final VSLAGroupRepository groupRepo;
     private final AuditService auditService;
     private final FraudService fraudService;
+    private final SyncWorkerService syncWorkerService;
 
     /* ------------------------------------------------------------------ */
     /*  Manual Sync (triggered by Secretary from Settings)                  */
@@ -51,7 +52,7 @@ public class SyncService {
         record = syncRepo.save(record);
         // Perform sync in background thread; response returns immediately
         final UUID syncId = record.getSyncId();
-        Thread.startVirtualThread(() -> performSync(syncId, req));
+        Thread.startVirtualThread(() -> syncWorkerService.performSync(syncId, req));
         auditService.log(initiatorId, "MANUAL_SYNC_TRIGGERED", "SyncRecord", record.getSyncId(), null, null);
         return toResponse(record);
     }
@@ -163,24 +164,6 @@ public class SyncService {
     /* ------------------------------------------------------------------ */
     /*  Internal helpers                                                    */
     /* ------------------------------------------------------------------ */
-    private void performSync(UUID syncId, ManualSyncRequest req) {
-        try {
-            Thread.sleep(500); // simulate processing
-            syncRepo.findById(syncId).ifPresent(r -> {
-                Instant now = Instant.now();
-                r.setCompletedAt(now);
-                r.setDurationMs(now.toEpochMilli() - r.getStartedAt().toEpochMilli());
-                r.setStatus(SyncRecord.SyncStatus.COMPLETED);
-                syncRepo.save(r);
-            });
-        } catch (Exception ex) {
-            syncRepo.findById(syncId).ifPresent(r -> {
-                r.setStatus(SyncRecord.SyncStatus.FAILED);
-                r.setErrorDetail(ex.getMessage());
-                syncRepo.save(r);
-            });
-        }
-    }
 
     private boolean verifyChecksum(SyncPayloadRequest.TransactionEntry entry) {
         if (entry.getChecksum() == null) return true; // optional field

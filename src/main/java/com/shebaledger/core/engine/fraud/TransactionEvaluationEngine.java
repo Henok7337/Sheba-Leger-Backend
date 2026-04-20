@@ -35,7 +35,7 @@ public class TransactionEvaluationEngine {
         
         try {
             // 1. Fetch active rules for the tenant/NGO
-            List<FraudRule> activeRules = ruleRepository.findByTenantIdAndActiveTrue(transaction.getTenantId());
+            List<FraudRule> activeRules = ruleRepository.findByTenantIdAndIsActiveTrue(transaction.getGroup().getId());
 
             for (FraudRule rule : activeRules) {
                 // 2. Execute filters matching the rule category

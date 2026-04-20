@@ -7,53 +7,26 @@ on:
 
 jobs:
   build:
-    name: node24-build
+    name: maven-build
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Detect Node project files
-        id: node_project
-        run: |
-          if [ -f package.json ]; then
-            echo "has_package=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_package=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
-            echo "has_npm_lock=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_npm_lock=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Use Node.js 24 (with npm cache)
-        if: ${{ steps.node_project.outputs.has_package == 'true' && steps.node_project.outputs.has_npm_lock == 'true' }}
-        uses: actions/setup-node@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          node-version: 24
-          cache: 'npm'
+          distribution: temurin
+          java-version: '17'
 
-      - name: Use Node.js 24 (without cache)
-        if: ${{ steps.node_project.outputs.has_package == 'true' && steps.node_project.outputs.has_npm_lock != 'true' }}
-        uses: actions/setup-node@v4
+      - name: Cache Maven local repository
+        uses: actions/cache@v4
         with:
-          node-version: 24
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-m2-
 
-      - name: Install dependencies (locked)
-        if: ${{ steps.node_project.outputs.has_package == 'true' && steps.node_project.outputs.has_npm_lock == 'true' }}
-        run: npm ci
-
-      - name: Install dependencies (no lockfile fallback)
-        if: ${{ steps.node_project.outputs.has_package == 'true' && steps.node_project.outputs.has_npm_lock != 'true' }}
-        run: npm install
-
-      - name: Build project
-        if: ${{ steps.node_project.outputs.has_package == 'true' }}
-        run: npm run build
-
-      - name: Skip Node build (no package.json)
-        if: ${{ steps.node_project.outputs.has_package != 'true' }}
-        run: echo "No package.json found in repo root; skipping Node build check."
+      - name: Build with Maven
+        run: mvn -B clean verify

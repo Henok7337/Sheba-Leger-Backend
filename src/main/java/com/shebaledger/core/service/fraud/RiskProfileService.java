@@ -45,6 +45,8 @@ public class RiskProfileService {
         if (profile.getCurrentRiskScore() >= 0.85 && !"SUSPENDED".equals(profile.getStatus())) {
             profile.setStatus("SUSPENDED");
             log.error("AUTO-LOCK: Member {} has been suspended. Reason: {}", member.getId(), reason);
+            // TODO: Notify Identity Service to suspend user remotely
+            // identityServiceClient.suspendUser(member.getId(), Map.of("reason", reason, "riskScore", profile.getCurrentRiskScore()));
         } else if (profile.getCurrentRiskScore() >= 0.5) {
             profile.setStatus("HIGH_RISK");
         } else {

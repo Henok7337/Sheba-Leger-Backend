@@ -32,12 +32,12 @@ public class BenfordLawFilter implements RuleFilter {
     @Override
     public FraudAssessment evaluate(Transaction transaction, FraudRule rule) {
         // 1. RUTHLESS: Fetch recent history from the source of truth (Core DB)
-        // We look at the last 50 transactions for the member's group to find fabrication patterns
-        List<Transaction> history = transactionRepository.findTop50ByGroupIdOrderByCreatedAtDesc(
-                transaction.getGroupId()
+        // We need a statistically significant sample size; use the latest 250 transactions.
+        List<Transaction> history = transactionRepository.findTop250ByGroup_IdOrderByCreatedAtDesc(
+                transaction.getGroup().getId()
         );
 
-        if (history.size() < 10) {
+        if (history.size() < 100) {
             return new FraudAssessment(0.0, "Sample size too small for statistical significance");
         }
 

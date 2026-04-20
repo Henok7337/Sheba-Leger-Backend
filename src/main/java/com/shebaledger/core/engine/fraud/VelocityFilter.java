@@ -31,14 +31,14 @@ public class VelocityFilter implements RuleFilter {
     public FraudAssessment evaluate(Transaction transaction, FraudRule rule) {
         // Extraction of IDs directly from the Core Entity
         var userId = transaction.getMember().getId();
-        var tenantId = transaction.getTenantId();
+        var groupId = transaction.getGroup().getId();
         
         // Preservation of your 24h window logic
         LocalDateTime window = LocalDateTime.now().minusHours(24);
         
         // Querying the "Source of Truth" directly (The local database)
-        long actualTxCount = transactionRepository.countByMemberIdAndTenantIdAndCreatedAtAfter(
-                userId, tenantId, window
+        long actualTxCount = transactionRepository.countByMember_IdAndGroup_IdAndCreatedAtAfter(
+                userId, groupId, window
         );
         
         int limit = rule.getThresholdValue().intValue();

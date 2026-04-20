@@ -117,6 +117,18 @@ public class FraudAlert {
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         private Instant createdAt;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private UUID ruleId;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private Double riskScore;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String justification;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private JsonNode evidenceData;
 
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
@@ -213,6 +225,34 @@ public class FraudAlert {
 
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
+        public FraudAlert.FraudAlertBuilder ruleId(final UUID ruleId) {
+            this.ruleId = ruleId;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public FraudAlert.FraudAlertBuilder riskScore(final Double riskScore) {
+            this.riskScore = riskScore;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public FraudAlert.FraudAlertBuilder justification(final String justification) {
+            this.justification = justification;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public FraudAlert.FraudAlertBuilder evidenceData(final JsonNode evidenceData) {
+            this.evidenceData = evidenceData;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
         public FraudAlert.FraudAlertBuilder createdAt(final Instant createdAt) {
             this.createdAt = createdAt;
             return this;
@@ -223,7 +263,7 @@ public class FraudAlert {
         public FraudAlert build() {
             Boolean isActive$value = this.isActive$value;
             if (!this.isActive$set) isActive$value = FraudAlert.$default$isActive();
-            return new FraudAlert(this.alertId, this.member, this.group, this.transaction, this.severity, this.alertType, this.description, isActive$value, this.resolvedBy, this.resolvedAt, this.resolutionNote, this.createdAt);
+            return new FraudAlert(this.alertId, this.member, this.group, this.transaction, this.severity, this.alertType, this.description, isActive$value, this.resolvedBy, this.resolvedAt, this.resolutionNote, this.createdAt, this.ruleId, this.riskScore, this.justification, this.evidenceData);
         }
 
         @java.lang.Override
@@ -392,7 +432,7 @@ public class FraudAlert {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public FraudAlert(final UUID alertId, final Member member, final VSLAGroup group, final Transaction transaction, final Severity severity, final AlertType alertType, final String description, final Boolean isActive, final String resolvedBy, final Instant resolvedAt, final String resolutionNote, final Instant createdAt) {
+    public FraudAlert(final UUID alertId, final Member member, final VSLAGroup group, final Transaction transaction, final Severity severity, final AlertType alertType, final String description, final Boolean isActive, final String resolvedBy, final Instant resolvedAt, final String resolutionNote, final Instant createdAt, final UUID ruleId, final Double riskScore, final String justification, final JsonNode evidenceData) {
         this.alertId = alertId;
         this.member = member;
         this.group = group;
@@ -405,5 +445,9 @@ public class FraudAlert {
         this.resolvedAt = resolvedAt;
         this.resolutionNote = resolutionNote;
         this.createdAt = createdAt;
+        this.ruleId = ruleId;
+        this.riskScore = riskScore;
+        this.justification = justification;
+        this.evidenceData = evidenceData;
     }
 }

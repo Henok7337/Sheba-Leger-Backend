@@ -1,4 +1,4 @@
-package com.shebaledger.fraud_detection.service;
+package com.shebaledger.core.service;
 
 import ml.dmlc.xgboost4j.java.Booster;
 import ml.dmlc.xgboost4j.java.DMatrix;
@@ -33,6 +33,10 @@ public class XGBoostModelService {
      * Features must be in this exact order:
      * [step, amount, oldbalanceOrg, newbalanceOrig, user_id_numeric, type_numeric, time_delta]
      */
+    public boolean isModelLoaded() {
+        return this.booster != null;
+    }
+
     public boolean isFraudulent(float[] featureArray) {
         if (booster == null) return false;
 

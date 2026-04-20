@@ -39,6 +39,7 @@ class WebConfig {
         return new RestTemplate(factory);
     }
 }
+
 /* ── Global Exception Handler ────────────────────────────────────────────── */
 @RestControllerAdvice
 class GlobalExceptionHandler {

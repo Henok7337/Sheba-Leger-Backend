@@ -34,4 +34,19 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query("SELECT COUNT(t) FROM Transaction t WHERE t.member.id = :mid " +
            "AND t.transactionTimestamp > :since")
     long countRecentByMember(@Param("mid") UUID memberId, @Param("since") Instant since);
+
+    @Query("SELECT SUM(CASE WHEN t.type IN ('SAVING', 'DEPOSIT') THEN t.amount " +
+           "WHEN t.type IN ('WITHDRAWAL', 'REPAYMENT', 'FINE', 'SHARE_OUT') THEN -t.amount " +
+           "ELSE 0 END) FROM Transaction t WHERE t.member.id = :mid AND t.transactionTimestamp < :timestamp")
+    BigDecimal getBalanceBeforeTransaction(@Param("mid") UUID memberId, @Param("timestamp") Instant timestamp);
+
+    @Query("SELECT MAX(t.transactionTimestamp) FROM Transaction t WHERE t.member.id = :mid AND t.transactionTimestamp < :timestamp")
+    Instant getLastTransactionTime(@Param("mid") UUID memberId, @Param("timestamp") Instant timestamp);
+
+    @Query("SELECT COUNT(t) FROM Transaction t WHERE t.member.id = :mid AND t.transactionTimestamp < :timestamp")
+    long getTransactionCountBefore(@Param("mid") UUID memberId, @Param("timestamp") Instant timestamp);
+
+    List<Transaction> findTop250ByGroup_IdOrderByCreatedAtDesc(UUID groupId);
+
+    long countByMember_IdAndGroup_IdAndCreatedAtAfter(UUID memberId, UUID groupId, java.time.Instant since);
 }

@@ -21,4 +21,11 @@ public interface RuleFilter {
      * Returns a FraudAssessment containing the risk score (0.0 - 1.0) and the reason.
      */
     FraudAssessment evaluate(Transaction transaction, FraudRule rule);
+
+    /**
+     * Optional filter metadata used by the evaluation engine.
+     */
+    default String getFilterName() {
+        return this.getClass().getSimpleName();
+    }
 }

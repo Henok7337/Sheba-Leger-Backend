@@ -1,9 +1,11 @@
-package com.shebaledger.fraud_detection.service;
+package com.shebaledger.core.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.shebaledger.fraud_detection.entity.FraudAlert;
-import com.shebaledger.fraud_detection.repository.FraudAlertRepository;
+import com.shebaledger.core.entity.FraudAlert;
+import com.shebaledger.core.entity.Member;
+import com.shebaledger.core.entity.VSLAGroup;
+import com.shebaledger.core.repository.FraudAlertRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,13 +31,13 @@ public class SyncIntegrityService {
     private final FraudAlertRepository alertRepository;
     private final ObjectMapper objectMapper;
 
-    public boolean verifyChainIntegrity(List<Map<String, Object>> transactions, String deviceUuid, UUID tenantId) {
+    public boolean verifyChainIntegrity(List<Map<String, Object>> transactions, String deviceUuid, UUID groupId) {
         String expectedPreviousSignature = "ROOT_BLOCK";
 
         for (Map<String, Object> tx : transactions) {
             if (tx.get("signature") == null || tx.get("amount") == null || tx.get("memberId") == null) {
                 log.error("Malformatted sync: Missing integrity keys.");
-                triggerIntegrityAlert(tenantId, null, tx, "Structural Failure: Missing keys");
+                triggerIntegrityAlert(groupId, null, tx, "Structural Failure: Missing keys");
                 return false;
             }
 
@@ -57,7 +59,7 @@ public class SyncIntegrityService {
             if (!calculatedSignature.equals(providedSignature)) {
                 log.error("Hash-Chain Breach! Expected: {}, Found: {}", calculatedSignature, providedSignature);
                 UUID memberId = UUID.fromString(tx.get("memberId").toString());
-                triggerIntegrityAlert(tenantId, memberId, tx, "Hash-Chain Breach: Signature mismatch");
+                triggerIntegrityAlert(groupId, memberId, tx, "Hash-Chain Breach: Signature mismatch");
                 return false;
             }
             expectedPreviousSignature = calculatedSignature;
@@ -75,20 +77,29 @@ public class SyncIntegrityService {
         }
     }
 
-    private void triggerIntegrityAlert(UUID tenantId, UUID memberId, Map<String, Object> txData, String reason) {
+    private void triggerIntegrityAlert(UUID groupId, UUID memberId, Map<String, Object> txData, String reason) {
         try {
             // FIX #4: Use JsonNode to let Hibernate/Jackson handle the JSON mapping without double-escaping
             JsonNode evidenceNode = objectMapper.valueToTree(txData);
 
+            VSLAGroup group = new VSLAGroup();
+            if (groupId != null) {
+                group.setId(groupId);
+            }
+            Member member = new Member();
+            if (memberId != null) {
+                member.setId(memberId);
+            }
+
             FraudAlert alert = FraudAlert.builder()
-                    .tenantId(tenantId)
-                    .userId(memberId)
-                    .alertType("HASH_CHAIN_BREACH")
-                    .severity("CRITICAL")
+                    .group(group)
+                    .member(member)
+                    .alertType(FraudAlert.AlertType.INSIDER_FRAUD)
+                    .severity(FraudAlert.Severity.CRITICAL)
                     .riskScore(1.0)
                     .justification(reason)
-                    .alertDetails("Local data tampering detected via canonical hash verification.")
-                    .status("OPEN")
+                    .description("Local data tampering detected via canonical hash verification.")
+                    .isActive(true)
                     .evidenceData(evidenceNode) 
                     .build();
 

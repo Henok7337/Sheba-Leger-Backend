@@ -1,8 +1,10 @@
-package com.shebaledger.fraud_detection.service;
+package com.shebaledger.core.service;
 
-import com.shebaledger.fraud_detection.dto.projection.CliqueProjection;
-import com.shebaledger.fraud_detection.entity.FraudAlert;
-import com.shebaledger.fraud_detection.repository.FraudAlertRepository;
+import com.shebaledger.core.dto.response.CliqueProjection;
+import com.shebaledger.core.entity.FraudAlert;
+import com.shebaledger.core.entity.Member;
+import com.shebaledger.core.entity.VSLAGroup;
+import com.shebaledger.core.repository.FraudAlertRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,62 +24,70 @@ public class GraphAnalysisService {
 
     private final FraudAlertRepository alertRepository;
 
-    public void performCliqueAnalysis(UUID tenantId) {
-        log.info("Running Technical Clique & Temporal Analysis for VSLA: {}", tenantId);
+    public void performCliqueAnalysis(UUID groupId) {
+        log.info("Running Technical Clique & Temporal Analysis for VSLA group {}", groupId);
         
         // 1. Detect Device Sharing
         // FIX: Now using type-safe CliqueProjection interface
-        List<CliqueProjection> sharedDevices = alertRepository.findDeviceSharingCliques(tenantId);
+        List<CliqueProjection> sharedDevices = alertRepository.findDeviceSharingCliques(groupId);
 
         for (CliqueProjection projection : sharedDevices) {
             String deviceId = projection.getDeviceId();
             long uniqueUsers = projection.getHitCount();
             
-            triggerCliqueAlert(tenantId, deviceId, uniqueUsers);
+            triggerCliqueAlert(groupId, deviceId, uniqueUsers);
         }
 
         // 2. Detect Temporal Anomalies
         // FIX: Now using type-safe CliqueProjection interface
-        List<CliqueProjection> velocityAnomalies = alertRepository.findVelocityAnomalies(tenantId);
+        List<CliqueProjection> velocityAnomalies = alertRepository.findVelocityAnomalies(groupId);
         
         for (CliqueProjection projection : velocityAnomalies) {
             UUID userId = projection.getUserId();
             long alertCount = projection.getHitCount();
             
-            triggerVelocityAnomalyAlert(tenantId, userId, alertCount);
+            triggerVelocityAnomalyAlert(groupId, userId, alertCount);
         }
     }
 
-    private void triggerCliqueAlert(UUID tenantId, String deviceId, long userCount) {
-        log.warn("CLIQUE DETECTED: Device {} shared by {} users in tenant {}", deviceId, userCount, tenantId);
+    private void triggerCliqueAlert(UUID groupId, String deviceId, long userCount) {
+        log.warn("CLIQUE DETECTED: Device {} shared by {} users in group {}", deviceId, userCount, groupId);
         
+        VSLAGroup group = new VSLAGroup();
+        group.setId(groupId);
+
         FraudAlert alert = FraudAlert.builder()
-                .tenantId(tenantId)
-                .alertType("TECHNICAL_CLIQUE_DETECTED")
-                .severity("CRITICAL")
-                .riskScore(1.0) // Mandatory non-nullable field
-                .alertDetails(String.format(
+                .group(group)
+                .alertType(FraudAlert.AlertType.INSIDER_FRAUD)
+                .severity(FraudAlert.Severity.CRITICAL)
+                .riskScore(1.0)
+                .description(String.format(
                     "Technical Clique: Device ID [%s] was used by %d different users in a short window.", 
                     deviceId, userCount))
-                .status("OPEN")
+                .isActive(true)
                 .build();
 
         alertRepository.save(alert);
     }
 
-    private void triggerVelocityAnomalyAlert(UUID tenantId, UUID userId, long count) {
-        log.warn("TEMPORAL ANOMALY: User {} generated {} alerts in tenant {}", userId, count, tenantId);
+    private void triggerVelocityAnomalyAlert(UUID groupId, UUID userId, long count) {
+        log.warn("TEMPORAL ANOMALY: User {} generated {} alerts in group {}", userId, count, groupId);
+
+        Member member = new Member();
+        member.setId(userId);
+        VSLAGroup group = new VSLAGroup();
+        group.setId(groupId);
 
         FraudAlert alert = FraudAlert.builder()
-                .tenantId(tenantId)
-                .userId(userId)
-                .alertType("TEMPORAL_VELOCITY_ANOMALY")
-                .severity("HIGH")
-                .riskScore(0.85) // Mandatory non-nullable field
-                .alertDetails(String.format(
+                .group(group)
+                .member(member)
+                .alertType(FraudAlert.AlertType.VELOCITY_VIOLATION)
+                .severity(FraudAlert.Severity.HIGH)
+                .riskScore(0.85)
+                .description(String.format(
                     "Rapid-fire security events detected. User generated %d alerts in under 1 minute.", 
                     count))
-                .status("OPEN")
+                .isActive(true)
                 .build();
 
         alertRepository.save(alert);
