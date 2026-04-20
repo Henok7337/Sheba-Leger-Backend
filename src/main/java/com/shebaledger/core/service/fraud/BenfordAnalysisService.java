@@ -1,11 +1,12 @@
 package com.shebaledger.core.service.fraud;
 
 import com.shebaledger.core.engine.fraud.BenfordLawFilter;
-import com.shebaledger.core.engine.fraud.EvaluationContext;
+import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.entity.FraudRule;
 import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.entity.VSLAGroup;
 import com.shebaledger.core.model.FraudAssessment;
+import com.shebaledger.core.repository.FraudAlertRepository;
 import com.shebaledger.core.repository.FraudRuleRepository;
 import com.shebaledger.core.repository.TransactionRepository;
 import com.shebaledger.core.repository.VSLAGroupRepository;
@@ -37,6 +38,7 @@ public class BenfordAnalysisService {
     private final FraudRuleRepository ruleRepository;
     private final TransactionRepository transactionRepository;
     private final VSLAGroupRepository groupRepository;
+    private final FraudAlertRepository fraudAlertRepository;
 
     /**
      * Runs Benford's Law analysis for all groups.
@@ -83,36 +85,35 @@ public class BenfordAnalysisService {
         
         FraudRule benfordRule = benfordRules.get(0);
         
-        // Fetch last 250 transactions for the group (sample size for Benford analysis)
+        // Fetch last 250 transactions for the group ONCE (sample size for Benford analysis)
         List<Transaction> transactions = transactionRepository.findTop250ByGroup_IdOrderByCreatedAtDesc(groupId);
         
-        if (transactions.size() < 10) {
+        if (transactions.size() < 100) {
             log.debug("[BENFORD] Insufficient transactions ({}) for analysis in group {}", 
                 transactions.size(), groupId);
             return;
         }
         
-        // BUILD OPTIMIZATION: Create EvaluationContext with pre-fetched data
-        // This allows BenfordLawFilter to use cached data instead of re-querying the database 250 times
-        EvaluationContext context = new EvaluationContext();
-        context.putGroupTransactionHistory(groupId, new java.util.ArrayList<>(transactions));
-        
-        // Run Benford analysis on each transaction using the context
-        for (Transaction tx : transactions) {
-            try {
-                // Use evaluateWithContext to pass pre-fetched data, avoiding 250 duplicate DB queries
-                FraudAssessment assessment = benfordFilter.evaluateWithContext(tx, benfordRule, context);
+        // CRITICAL FIX: Evaluate the entire dataset at once (NOT per transaction)
+        // This eliminates the 250×250 = 62,500 row load from recursive queries
+        FraudAssessment assessment = benfordFilter.evaluateDataset(transactions, benfordRule);
+
+        // If the dataset is anomalous, flag the GROUP (not a single transaction)
+        if (assessment.getRiskScore() >= benfordRule.getThresholdValue().doubleValue()) {
+            log.warn("[BENFORD] Anomaly detected in group {}: score {}", groupId, assessment.getRiskScore());
+            
+            FraudAlert alert = FraudAlert.builder()
+                .group(group)
+                .alertType(FraudAlert.AlertType.INSIDER_FRAUD)
+                .severity(FraudAlert.Severity.HIGH)
+                .riskScore(assessment.getRiskScore())
+                .description(assessment.getReason())
+                .justification(assessment.getFilterName() + " justification: " + assessment.getReason())
+                .isActive(true)
+                .build();
                 
-                // Only alert if threshold is exceeded
-                if (assessment.getRiskScore() >= benfordRule.getThresholdValue().doubleValue()) {
-                    log.warn("[BENFORD] Anomaly detected in group {}, transaction {}: score {}",
-                        groupId, tx.getId(), assessment.getRiskScore());
-                    // FraudEngineService will handle alert creation via the fraud analysis pipeline
-                }
-            } catch (Exception ex) {
-                log.error("[BENFORD] Analysis failed for transaction {}: {}", 
-                    tx.getId(), ex.getMessage());
-            }
+            fraudAlertRepository.save(alert);
+            log.info("[BENFORD] Alert saved for group {}", groupId);
         }
     }
 }
