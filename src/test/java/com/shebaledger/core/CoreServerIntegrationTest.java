@@ -3,6 +3,8 @@ package com.shebaledger.core;
 import com.shebaledger.core.dto.request.ManualSyncRequest;
 import com.shebaledger.core.entity.Meeting;
 import com.shebaledger.core.entity.VSLAGroup;
+import com.shebaledger.core.entity.AuditLog;
+import com.shebaledger.core.repository.AuditLogRepository;
 import com.shebaledger.core.repository.MeetingRepository;
 import com.shebaledger.core.repository.VSLAGroupRepository;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,7 @@ class CoreServerIntegrationTest {
     @Autowired WebApplicationContext context;
     @Autowired VSLAGroupRepository groupRepository;
     @Autowired MeetingRepository meetingRepository;
+    @Autowired AuditLogRepository auditLogRepository;
 
     @BeforeEach
     void setup() {
@@ -149,6 +152,46 @@ class CoreServerIntegrationTest {
                 .with(auditor()))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void auditLogReport_excludesTokenShareAndMasksIntegrity() throws Exception {
+        AuditLog tokenLog = AuditLog.builder()
+                .actorId("superuser")
+                .actorName("superuser-string-test")
+                .action("\"token_shared\"")
+                .entityType("AUTH")
+                .postValue("\"\\\"expiresIn=299\\\"\"")
+                .eventTimestamp(Instant.now())
+                .build();
+        auditLogRepository.save(tokenLog);
+
+        AuditLog parameterLog = AuditLog.builder()
+                .actorId("secretary@group3.org")
+                .actorName("Dawit Mulugeta")
+                .action("edit_parameter")
+                .entityType("GROUP_CONFIG")
+                .ipAddress("197.156.93.67")
+                .preValue("Max Members: 20")
+                .postValue("Max Members: 25")
+                .eventTimestamp(Instant.now())
+                .build();
+        parameterLog = auditLogRepository.save(parameterLog);
+
+        Instant from = Instant.now().minusSeconds(3600);
+        Instant to = Instant.now().plusSeconds(3600);
+
+        mockMvc.perform(get("/v1/reports/audit-log")
+                .param("timePreset", "CUSTOM")
+                .param("from", from.toString())
+                .param("to", to.toString())
+                .with(auditor()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.action=='Token Shared')]").isEmpty())
+                .andExpect(jsonPath("$.data[?(@.logId==" + parameterLog.getLogId() + ")].details").value(org.hamcrest.Matchers.hasItem("View")))
+                .andExpect(jsonPath("$.data[?(@.logId==" + parameterLog.getLogId() + ")].before").value(org.hamcrest.Matchers.hasItem("Max Members: 20")))
+                .andExpect(jsonPath("$.data[?(@.logId==" + parameterLog.getLogId() + ")].after").value(org.hamcrest.Matchers.hasItem("Max Members: 25")))
+                .andExpect(jsonPath("$.data[?(@.logId==" + parameterLog.getLogId() + ")].integrity").value(org.hamcrest.Matchers.hasItem(String.format("%06d", parameterLog.getLogId()))));
     }
 
     @Test

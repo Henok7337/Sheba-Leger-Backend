@@ -24,7 +24,7 @@ public class XGBoostFilter implements RuleFilter {
     @Override
     public boolean supports(FraudRule.RuleCategory category) {
         // We link this to the BEHAVIORAL category in your FraudRule entity
-        return category == FraudRule.RuleCategory.BEHAVIORAL; [cite: 170]
+        return category == FraudRule.RuleCategory.BEHAVIORAL;
     }
 
     @Override
@@ -59,6 +59,6 @@ public class XGBoostFilter implements RuleFilter {
 
     @Override
     public String getReason() {
-        return lastReason; [cite: 118]
+        return lastReason;
     }
 }

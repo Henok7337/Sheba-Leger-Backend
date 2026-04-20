@@ -47,6 +47,24 @@ class IdentityOpaqueTokenIntrospectorTest {
     }
 
     @Test
+    void shouldAcceptActiveOpaqueTokenWithoutExpClaim() {
+        RestTemplate restTemplate = mock(RestTemplate.class);
+        JwtDecoder jwtDecoder = mock(JwtDecoder.class);
+        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate, jwtDecoder);
+
+        when(restTemplate.exchange(anyString(), any(), any(), any(ParameterizedTypeReference.class)))
+                .thenReturn(ResponseEntity.ok(Map.of(
+                        "active", true,
+                        "sub", "member-no-exp"
+                )));
+
+        OAuth2AuthenticatedPrincipal principal = introspector.introspect("opaque-token-no-exp");
+
+        assertNotNull(principal);
+        assertEquals("member-no-exp", principal.getName());
+    }
+
+    @Test
     void shouldReturnTemporarilyUnavailableWhenIdentityIsDownForOpaqueToken() {
         RestTemplate restTemplate = mock(RestTemplate.class);
         JwtDecoder jwtDecoder = mock(JwtDecoder.class);
@@ -100,6 +118,7 @@ class IdentityOpaqueTokenIntrospectorTest {
         ReflectionTestUtils.setField(introspector, "validationProbeUrl", "http://localhost:9000/api/v1/oauth2/validate");
         ReflectionTestUtils.setField(introspector, "identitySwaggerUrl", "http://localhost:9000/api/v1/swagger-ui/index.html");
         ReflectionTestUtils.setField(introspector, "allowUnverifiedJwtFallback", true);
+        ReflectionTestUtils.setField(introspector, "enforceLatestToken", false);
         ReflectionTestUtils.setField(introspector, "clientId", "superuser");
         ReflectionTestUtils.setField(introspector, "clientSecret", "secret");
         return introspector;

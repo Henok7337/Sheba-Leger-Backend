@@ -76,8 +76,16 @@ public class ReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(defaultValue = "GREGORIAN") ReportService.CalendarType calendarType,
             @RequestParam(required = false) List<String> actions,
-            @RequestParam(required = false) UUID groupId) {
-        return ResponseEntity.ok(ApiResponse.ok(reportService.getAuditLogReport(timePreset, from, to, calendarType, actions, groupId)));
+            @RequestParam(required = false) UUID groupId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String actionType) {
+        return ResponseEntity.ok(ApiResponse.ok(reportService.getAuditLogReport(timePreset, from, to, calendarType, actions, groupId, search, actionType)));
+    }
+
+    @GetMapping("/audit-log/{logId}")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getAuditLogEntryDetail(@PathVariable Long logId) {
+        return ResponseEntity.ok(ApiResponse.ok(reportService.getAuditLogEntryDetail(logId)));
     }
 
 
@@ -113,9 +121,11 @@ public class ReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(defaultValue = "GREGORIAN") ReportService.CalendarType calendarType,
             @RequestParam(required = false) List<String> actions,
-            @RequestParam(required = false) UUID groupId) throws Exception {
+            @RequestParam(required = false) UUID groupId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String actionType) throws Exception {
         ReportService.ExportReportType resolvedType = reportService.resolveExportReportType(reportType, actions);
-        File file = reportService.exportReports(format, reportType, timePreset, from, to, calendarType, actions, groupId);
+        File file = reportService.exportReports(format, reportType, timePreset, from, to, calendarType, actions, groupId, search, actionType);
         String extension = format == ReportService.ExportFormat.EXCEL ? ".xlsx" : ".pdf";
         MediaType mediaType = format == ReportService.ExportFormat.EXCEL
                 ? MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
