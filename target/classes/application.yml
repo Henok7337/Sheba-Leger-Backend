@@ -8,6 +8,10 @@ spring:
     name: sheba-ledger-core-server
   profiles:
     default: local
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
 
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
@@ -134,6 +138,11 @@ backup:
     cron: "0 0 2 * * *"          # daily at 02:00 UTC
   pg-dump:
     executable: ${PGDUMP_PATH:pg_dump}
+
+# ── Profile Image Storage ────────────────────────────────────────────────────
+profile-image:
+  storage:
+    local-path: ${PROFILE_IMAGE_LOCAL_PATH:/var/lib/sheba-ledger/profile-images}
 
 # ── Sync Configuration ──────────────────────────────────────────────────────
 sync:
