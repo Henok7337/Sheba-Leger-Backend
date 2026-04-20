@@ -2,9 +2,9 @@ package com.shebaledger.fraud_detection.engine;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.shebaledger.fraud_detection.entity.FraudAlert;
+import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.fraud_detection.entity.FraudRule;
-import com.shebaledger.fraud_detection.repository.FraudAlertRepository;
+import com.shebaledger.core.repository.FraudAlertRepository;
 import com.shebaledger.fraud_detection.repository.FraudRuleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -65,20 +65,22 @@ public class TransactionEvaluationEngine {
             JsonNode secureEvidence = objectMapper.valueToTree(data);
 
             // If AI triggered it, we bump severity to CRITICAL automatically if score is high
-            String calculatedSeverity = (isAiTriggered && score >= 0.9) ? "CRITICAL" : 
-                                      (score >= 0.8 ? "HIGH" : "MEDIUM");
+            FraudAlert.Severity calculatedSeverity = (isAiTriggered && score >= 0.9)
+                    ? FraudAlert.Severity.CRITICAL
+                    : (score >= 0.8 ? FraudAlert.Severity.HIGH : FraudAlert.Severity.MEDIUM);
+
+            FraudAlert.AlertType alertType = switch (rule.getCategory()) {
+                case VELOCITY -> FraudAlert.AlertType.VELOCITY_VIOLATION;
+                case BENFORD -> FraudAlert.AlertType.ROUND_NUMBER_ANOMALY;
+                case LIMIT -> FraudAlert.AlertType.UNUSUAL_WITHDRAWAL;
+                default -> FraudAlert.AlertType.ACCOUNT_TAKEOVER_RISK;
+            };
 
             FraudAlert alert = FraudAlert.builder()
-                .tenantId(tenantId)
-                .userId(userId)
-                .ruleId(rule.getId())
-                .alertType(isAiTriggered ? "AI_MODEL_DETECTION" : rule.getRuleName())
+                .alertType(alertType)
                 .severity(calculatedSeverity)
-                .riskScore(score)
-                .alertDetails(reason)
-                .justification(isAiTriggered ? "Machine Learning Pattern Match" : "Heuristic trigger: " + rule.getCategory())
-                .evidenceData(secureEvidence)
-                .status("OPEN")
+                .description(reason != null && !reason.isBlank() ? reason : "Fraud rule triggered: " + rule.getRuleName())
+                .isActive(true)
                 .build();
 
             alertRepository.save(alert);

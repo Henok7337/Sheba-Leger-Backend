@@ -1,9 +1,9 @@
-package com.shebaledger.fraud_detection.service;
+package com.shebaledger.core.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.shebaledger.fraud_detection.entity.FraudAlert;
-import com.shebaledger.fraud_detection.repository.FraudAlertRepository;
+import com.shebaledger.core.entity.FraudAlert;
+import com.shebaledger.core.repository.FraudAlertRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,10 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * SyncIntegrityService
- * FIXED: Canonical Hash Chaining to prevent Flutter/Java serialization mismatches.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -81,15 +77,10 @@ public class SyncIntegrityService {
             JsonNode evidenceNode = objectMapper.valueToTree(txData);
 
             FraudAlert alert = FraudAlert.builder()
-                    .tenantId(tenantId)
-                    .userId(memberId)
-                    .alertType("HASH_CHAIN_BREACH")
-                    .severity("CRITICAL")
-                    .riskScore(1.0)
-                    .justification(reason)
-                    .alertDetails("Local data tampering detected via canonical hash verification.")
-                    .status("OPEN")
-                    .evidenceData(evidenceNode) 
+                    .alertType(FraudAlert.AlertType.INSIDER_FRAUD)
+                    .severity(FraudAlert.Severity.CRITICAL)
+                    .description("Integrity breach: " + reason)
+                    .isActive(true)
                     .build();
 
             alertRepository.save(alert);

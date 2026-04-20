@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -18,7 +17,6 @@ import java.math.BigDecimal;
 @Data
 @Configuration
 @ConfigurationProperties(prefix = "sheba.fraud-detection")
-@EnableFeignClients(basePackages = "com.shebaledger.fraud_detection.client")
 public class FraudDetectionConfig {
 
     // --- HEURISTIC THRESHOLDS (From your YAML) ---
