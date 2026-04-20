@@ -324,6 +324,7 @@ class CoreServerIntegrationTest {
                .andExpect(jsonPath("$.data.generatedAt").exists());
     }
 
+
     /* ── USSD callback (public) ─────────────────────────────────────────── */
 
     @Test
