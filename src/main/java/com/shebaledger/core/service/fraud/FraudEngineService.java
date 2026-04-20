@@ -43,7 +43,7 @@ public class FraudEngineService {
 
         // 1. Fetch AI/Heuristic rules for this specific NGO/Tenant
         List<FraudRule> activeRules = ruleRepository.findByTenantIdAndIsActiveTrue(
-                transaction.getGroup().getTenantId()
+                transaction.getGroup().getId()
         );
 
         for (FraudRule rule : activeRules) {

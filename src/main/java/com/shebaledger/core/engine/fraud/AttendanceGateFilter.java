@@ -1,6 +1,7 @@
 package com.shebaledger.core.engine.fraud;
 
 import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.MeetingAttendance;
 import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.model.FraudAssessment;
 import com.shebaledger.core.repository.MeetingAttendanceRepository;
@@ -38,10 +39,10 @@ public class AttendanceGateFilter implements RuleFilter {
         }
 
         // 2. Secure Check: Querying local MeetingAttendanceRepository directly
-        boolean wasActuallyPresent = attendanceRepository.existsByMemberIdAndMeetingIdAndStatus(
+        boolean wasActuallyPresent = attendanceRepository.existsByMember_IdAndMeeting_IdAndStatus(
                 transaction.getMember().getId(),
                 transaction.getMeetingId(),
-                "PRESENT"
+                MeetingAttendance.AttendanceStatus.PRESENT
         );
 
         if (!wasActuallyPresent) {

@@ -49,4 +49,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     List<Transaction> findTop250ByGroup_IdOrderByCreatedAtDesc(UUID groupId);
 
     long countByMember_IdAndGroup_IdAndCreatedAtAfter(UUID memberId, UUID groupId, java.time.Instant since);
+    
+    long countByMember_IdAndCreatedAtAfter(UUID memberId, java.time.Instant since);
 }

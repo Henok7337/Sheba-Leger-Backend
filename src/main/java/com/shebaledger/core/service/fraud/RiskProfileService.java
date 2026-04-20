@@ -60,7 +60,7 @@ public class RiskProfileService {
         log.info("Creating initial security risk profile for Member: {}", member.getId());
         return RiskProfile.builder()
                 .member(member)
-                .tenantId(member.getGroup().getTenantId())
+                .tenantId(member.getGroup().getId())
                 .currentRiskScore(0.0)
                 .status("LOW_RISK")
                 .lastRiskAssessment(LocalDateTime.now())

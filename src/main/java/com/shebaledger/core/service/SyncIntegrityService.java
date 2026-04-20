@@ -44,9 +44,20 @@ public class SyncIntegrityService {
             String providedSignature = (String) tx.get("signature");
             
             // CANONICALIZATION: Convert amount to cents (long) to match Flutter's integer-based hashing
-            long canonicalAmount = new BigDecimal(tx.get("amount").toString())
-                    .movePointRight(2)
-                    .longValue();
+            // PERFORMANCE: Direct casting instead of BigDecimal string manipulation
+            // Jackson typically deserializes amounts as Double, so we multiply by 100 and cast
+            Object amountObj = tx.get("amount");
+            long canonicalAmount;
+            if (amountObj instanceof Double) {
+                canonicalAmount = Math.round((Double) amountObj * 100);
+            } else if (amountObj instanceof Integer) {
+                canonicalAmount = ((Integer) amountObj).longValue() * 100;
+            } else if (amountObj instanceof Long) {
+                canonicalAmount = (Long) amountObj;
+            } else {
+                // Fallback to BigDecimal if type is unexpected
+                canonicalAmount = new BigDecimal(amountObj.toString()).multiply(new BigDecimal("100")).longValue();
+            }
             
             // DELIMITED HASHING: Prevents concatenation collisions
             String dataToHash = canonicalAmount + "|" + 
@@ -68,6 +79,12 @@ public class SyncIntegrityService {
     }
 
     private String calculateHash(String input) {
+        // NOTE: This SHA-256 HMAC verification is a legacy fallback.
+        // MODERN APPROACH (2026+): Flutter app should cryptographically sign payloads
+        // using device Secure Enclave/Keystore with ECDSA (EC Private Key).
+        // Backend should verify using Java Signature.getInstance("SHA256withECDSA")
+        // against member's registered public key instead of raw string hashing.
+        // This prevents man-in-the-middle attacks and device compromise.
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));

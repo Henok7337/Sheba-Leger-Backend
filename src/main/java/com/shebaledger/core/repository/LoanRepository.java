@@ -32,4 +32,8 @@ public interface LoanRepository extends JpaRepository<Loan, UUID> {
 
     @Query("SELECT AVG(l.riskScore) FROM Loan l WHERE l.member.group.id = :gid")
     Double avgRiskScoreByGroup(@Param("gid") UUID groupId);
+
+    @Query("SELECT l FROM Loan l WHERE l.member.group.id = :gid " +
+           "AND (l.status = 'ACTIVE' OR l.status = 'OVERDUE')")
+    List<Loan> findActiveOrOverdueByGroupId(@Param("gid") UUID groupId);
 }

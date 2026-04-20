@@ -19,6 +19,9 @@ public class Transaction {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "group_id", nullable = false)
     private VSLAGroup group;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "meeting_id")
+    private Meeting meeting;
     @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal amount;
     @Enumerated(EnumType.STRING)
@@ -47,6 +50,18 @@ public class Transaction {
         PENDING, SYNCED, FAILED, CONFLICT;
     }
 
+    public UUID getMeetingId() {
+        return meeting != null ? meeting.getId() : null;
+    }
+
+    public void setMeeting(Meeting meeting) {
+        this.meeting = meeting;
+    }
+
+    public Meeting getMeeting() {
+        return meeting;
+    }
+
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     private static SyncStatus $default$syncStatus() {
@@ -72,6 +87,9 @@ public class Transaction {
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         private VSLAGroup group;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private Meeting meeting;
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         private BigDecimal amount;
@@ -126,6 +144,13 @@ public class Transaction {
             return this;
         }
 
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public Transaction.TransactionBuilder meeting(final Meeting meeting) {
+            this.meeting = meeting;
+            return this;
+        }
 
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
@@ -191,7 +216,7 @@ public class Transaction {
             if (!this.syncStatus$set) syncStatus$value = Transaction.$default$syncStatus();
             Instant transactionTimestamp$value = this.transactionTimestamp$value;
             if (!this.transactionTimestamp$set) transactionTimestamp$value = Transaction.$default$transactionTimestamp();
-            return new Transaction(this.id, this.member, this.group, this.amount, this.type, syncStatus$value, this.checksum, transactionTimestamp$value, this.originDevice, this.createdAt);
+            return new Transaction(this.id, this.member, this.group, this.meeting, this.amount, this.type, syncStatus$value, this.checksum, transactionTimestamp$value, this.originDevice, this.createdAt);
         }
 
         @java.lang.Override
@@ -338,10 +363,11 @@ public class Transaction {
     }
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public Transaction(final UUID id, final Member member, final VSLAGroup group, final BigDecimal amount, final TransactionType type, final SyncStatus syncStatus, final String checksum, final Instant transactionTimestamp, final String originDevice, final Instant createdAt) {
+    public Transaction(final UUID id, final Member member, final VSLAGroup group, final Meeting meeting, final BigDecimal amount, final TransactionType type, final SyncStatus syncStatus, final String checksum, final Instant transactionTimestamp, final String originDevice, final Instant createdAt) {
         this.id = id;
         this.member = member;
         this.group = group;
+        this.meeting = meeting;
         this.amount = amount;
         this.type = type;
         this.syncStatus = syncStatus;

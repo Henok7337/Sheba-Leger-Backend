@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 /**
@@ -34,7 +35,7 @@ public class VelocityFilter implements RuleFilter {
         var groupId = transaction.getGroup().getId();
         
         // Preservation of your 24h window logic
-        LocalDateTime window = LocalDateTime.now().minusHours(24);
+        Instant window = Instant.now().minusSeconds(24 * 3600);
         
         // Querying the "Source of Truth" directly (The local database)
         long actualTxCount = transactionRepository.countByMember_IdAndGroup_IdAndCreatedAtAfter(
