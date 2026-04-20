@@ -10,10 +10,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * AIModelDashboardController
- * Provides visibility into the health of the Sheba Ledger AI.
- */
 @RestController
 @RequestMapping("/api/v1/fraud/ai-status")
 @RequiredArgsConstructor
