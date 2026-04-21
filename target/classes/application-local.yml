@@ -68,6 +68,11 @@ sync:
 reports:
   retention-days: 30
 
+sheba:
+  fraud-detection:
+    xgboost:
+      enabled: false
+
 management:
   health:
     redis:
