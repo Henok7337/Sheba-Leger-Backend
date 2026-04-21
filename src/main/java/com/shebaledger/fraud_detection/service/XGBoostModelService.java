@@ -20,13 +20,13 @@ public class XGBoostModelService {
             // Keep startup resilient even when xgboost4j is not packaged.
             modelLoaded = new ClassPathResource("models/sheba_fraud_model.json").exists();
             if (modelLoaded) {
-                log.info("Fraud model artifact detected; fallback scorer is active.");
+                log.info("Fraud model artifact detected on the classpath; no XGBoost model is loaded, and heuristic scoring remains active.");
             } else {
-                log.warn("Fraud model artifact missing; AI scoring fallback will return non-fraud.");
+                log.warn("Fraud model artifact missing; no XGBoost model is available, and heuristic scoring will return non-fraud.");
             }
         } catch (Exception e) {
             modelLoaded = false;
-            log.warn("Could not initialize fraud model fallback: {}", e.getMessage());
+            log.warn("Could not initialize fraud model artifact detection; heuristic scoring will remain unavailable: {}", e.getMessage());
         }
     }
 
