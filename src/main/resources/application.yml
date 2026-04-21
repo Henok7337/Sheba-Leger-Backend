@@ -161,6 +161,11 @@ fraud:
   auto-block-score: 85
   alert-cooldown-minutes: 30
 
+sheba:
+  fraud-detection:
+    xgboost:
+      enabled: true
+
 # ── Reports ─────────────────────────────────────────────────────────────────
 reports:
   export:
