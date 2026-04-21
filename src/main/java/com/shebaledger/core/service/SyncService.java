@@ -71,6 +71,7 @@ public class SyncService {
         int accepted = 0;
         int conflicts = 0;
         int errors = 0;
+        List<Transaction> savedTransactions = new ArrayList<>(); // NEW: Track saved TXs for AI
         
         for (SyncPayloadRequest.TransactionEntry entry : payload.getTransactions()) {
             try {
@@ -99,7 +100,8 @@ public class SyncService {
                 // 4. Persist
                 Transaction tx = mapEntryToTransaction(entry, deviceId);
                 tx.setSyncStatus(Transaction.SyncStatus.SYNCED);
-                txRepo.save(tx);
+                tx = txRepo.save(tx);
+                savedTransactions.add(tx); // NEW: Add to list
                 accepted++;
             } catch (Exception ex) {
                 log.error("Error processing tx {}: {}", entry.getTxId(), ex.getMessage());
@@ -115,6 +117,16 @@ public class SyncService {
         record.setErrorsEncountered(errors);
         record.setStatus(errors > 0 || conflicts > 0 ? SyncRecord.SyncStatus.PARTIAL : SyncRecord.SyncStatus.COMPLETED);
         syncRepo.save(record);
+
+        // NEW: Trigger Advanced AI Analysis asynchronously on a Virtual Thread!
+        if (!savedTransactions.isEmpty()) {
+            Thread.startVirtualThread(() -> {
+                for (Transaction t : savedTransactions) {
+                    fraudService.runAdvancedAnalysis(t);
+                }
+            });
+        }
+
         return toResponse(record);
     }
 

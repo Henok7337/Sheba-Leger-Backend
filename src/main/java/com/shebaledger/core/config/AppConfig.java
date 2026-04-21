@@ -12,15 +12,12 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.client.ClientHttpRequestFactory;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import java.time.Duration;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
-/* ── RestTemplate configuration ─────────────────────────────────────────── */
+/* ── RestClient configuration ──────────────────────────────────────────── */
 @Configuration
 class WebConfig {
     @Bean
@@ -32,11 +29,8 @@ class WebConfig {
     }
 
     @Bean
-    public RestTemplate restTemplate() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout((int) Duration.ofSeconds(5).toMillis());
-        factory.setReadTimeout((int) Duration.ofSeconds(10).toMillis());
-        return new RestTemplate(factory);
+    public RestClient restClient() {
+        return RestClient.builder().build();
     }
 }
 

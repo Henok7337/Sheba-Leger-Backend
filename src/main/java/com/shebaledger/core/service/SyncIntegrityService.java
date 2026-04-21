@@ -67,6 +67,26 @@ public class SyncIntegrityService {
                                 expectedPreviousSignature + "|" + 
                                 deviceUuid;
 
+            // TODO (2026+): ECDSA Verification Migration
+            // Replace legacy SHA-256 with ECDSA signature verification when ready.
+            // Uncommment the ECDSA block below and inject MemberRepository to fetch the member's public key.
+            //
+            // UUID memberId = UUID.fromString(tx.get("memberId").toString());
+            // Member member = memberRepository.findById(memberId).orElseThrow(...);
+            // PublicKey memberKey = decodeECPublicKey(member.getPublicKeyPem());
+            // boolean isValid = verifyECDSASignature(
+            //     dataToHash.getBytes(StandardCharsets.UTF_8), 
+            //     Base64.getDecoder().decode(providedSignature), 
+            //     memberKey
+            // );
+            //
+            // if (!isValid) {
+            //     log.error("ECDSA verification failed for member {} — possible tampering detected", memberId);
+            //     triggerIntegrityAlert(groupId, memberId, tx, "ECDSA Signature Verification Failed");
+            //     return false;
+            // }
+
+            // CURRENT (2026): SHA-256 Hash-Chain (legacy, backward compatible)
             String calculatedSignature = calculateHash(dataToHash);
 
             if (!calculatedSignature.equals(providedSignature)) {
