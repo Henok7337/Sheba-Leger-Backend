@@ -56,6 +56,11 @@ public class VelocityFilter implements RuleFilter {
 
         int limit = rule.getThresholdValue().intValue();
 
+        if (limit <= 0) {
+            log.warn("Velocity rule '{}' has a misconfigured threshold of {}; skipping evaluation.", rule.getRuleName(), limit);
+            return 0.0;
+        }
+
         if (actualTxCount > limit) {
             this.lastReason = String.format(
                 "VELOCITY LIMIT BREACH: Member has performed %d transactions in 24h, exceeding the rule limit of %d.",
