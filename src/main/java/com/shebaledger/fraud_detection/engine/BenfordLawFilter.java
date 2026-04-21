@@ -15,7 +15,7 @@ public class BenfordLawFilter implements RuleFilter {
 
     @Override
     public boolean supports(FraudRule.RuleCategory category) {
-        return category == FraudRule.RuleCategory.BEHAVIORAL;
+        return category == FraudRule.RuleCategory.BENFORD;
     }
 
     @Override
