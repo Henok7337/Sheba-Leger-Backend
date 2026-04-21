@@ -21,12 +21,35 @@ public class VelocityFilter implements RuleFilter {
         return category == FraudRule.RuleCategory.VELOCITY;
     }
 
+    private UUID parseUuid(Object value, String fieldName) {
+        if (value == null) {
+            log.warn("Skipping velocity rule evaluation: missing {} in transaction payload", fieldName);
+            return null;
+        }
+
+        String rawValue = value.toString();
+        if (rawValue.isBlank()) {
+            log.warn("Skipping velocity rule evaluation: blank {} in transaction payload", fieldName);
+            return null;
+        }
+
+        try {
+            return UUID.fromString(rawValue);
+        } catch (IllegalArgumentException ex) {
+            log.warn("Skipping velocity rule evaluation: invalid UUID format for {}: {}", fieldName, rawValue);
+            return null;
+        }
+    }
+
     @Override
     public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
         // Extracting IDs from the incoming sync payload
-        UUID userId = UUID.fromString(transactionData.get("memberId").toString());
-        UUID tenantId = UUID.fromString(transactionData.get("tenantId").toString());
+        UUID userId = parseUuid(transactionData.get("memberId"), "memberId");
+        UUID tenantId = parseUuid(transactionData.get("tenantId"), "tenantId");
 
+        if (userId == null || tenantId == null) {
+            return 0.0;
+        }
         // FIX: Requesting the actual transaction count from the Ledger for the last 24 hours.
         // We do not trust 'recentTxCount' in the payload, nor just local alerts.
         int actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
