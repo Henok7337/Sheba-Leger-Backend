@@ -4,7 +4,6 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\co
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\config\OpenApiConfig.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\config\RedisConfig.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\config\SecurityConfig.java
-C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\AIModelDashboardController.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\AuthController.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\FinancialIntelligenceController.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\controller\FraudRuleController.java
@@ -57,7 +56,6 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dt
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\dto\response\UssdMenuResponse.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\engine\fraud\AttendanceGateFilter.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\engine\fraud\BenfordLawFilter.java
-C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\engine\fraud\RuleFilter.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\engine\fraud\TransactionEvaluationEngine.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\engine\fraud\VelocityFilter.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\engine\fraud\XGBoostFilter.java
@@ -117,7 +115,6 @@ C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\se
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\SecurityService.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\SyncIntegrityService.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\SyncService.java
-C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\service\XGBoostModelService.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\core\ShebaLedgerCoreApplication.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\fraud_detection\client\FinancialCoreClient.java
 C:\Users\gedio\Desktop\Sheba-Leger-Backend\src\main\java\com\shebaledger\fraud_detection\client\IdentityServiceClient.java
