@@ -162,32 +162,21 @@ fraud:
   round-number-threshold: 0.20
   auto-block-score: 80
 
-sheba:
-  fraud-detection:
-    # Threshold for automatic member suspension (0.0 to 1.0)
-    auto-suspension-threshold: 0.85
-    # Max transactions allowed per window before flagging
-    velocity-limit: 10
-    # Expected statistical distribution deviation (Benford's Law)
-    benford-deviation-limit: 0.15
-    # Round number threshold (e.g., 0.20 = 20% deviation)
-    round-number-threshold: 0.20
-    # Cooldown to prevent spamming alerts for the same user
-    alert-cooldown-minutes: 30
-    # AI Model Specifics
-    model:
-      # Path inside src/main/resources/
-      path: models/sheba_fraud_model.json
-      # Minimum confidence score to trigger a HIGH severity alert
-      threshold: 0.80
-      # Multiplier to increase the impact of AI results on the total risk score
-      weight-multiplier: 1.5
+
 
 sheba:
   fraud-detection:
+    auto-suspension-threshold: 0.85
+    velocity-limit: 10
+    benford-deviation-limit: 0.15
+    round-number-threshold: 0.20
+    alert-cooldown-minutes: 30
+    model:
+      path: models/sheba_fraud_model.json
+      threshold: 0.80
+      weight-multiplier: 1.5
     xgboost:
       enabled: true
-
 # ── Reports ─────────────────────────────────────────────────────────────────
 reports:
   export:
