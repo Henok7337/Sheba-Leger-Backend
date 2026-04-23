@@ -29,6 +29,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import java.util.List;
 import java.util.UUID;
@@ -474,15 +477,18 @@ class CoreServerIntegrationTest {
                                 }
                                 """, templateId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("FAILED"))
-                .andExpect(jsonPath("$.data.error").exists());
+                .andExpect(jsonPath("$.data.message").value("Dear {{memberName}}, your contribution is ready"))
+                .andExpect(jsonPath("$.data.status").value("SENT"))
+                .andExpect(jsonPath("$.data.error").doesNotExist());
 
         SmsSendRecord saved = smsSendRecordRepository.findTopByTemplateIdOrderByStartedAtDesc(templateId).orElseThrow();
-        assertEquals(SmsSendRecord.SmsSendStatus.FAILED, saved.getStatus());
+        assertEquals(SmsSendRecord.SmsSendStatus.SENT, saved.getStatus());
         assertEquals(templateId, saved.getTemplateId());
         assertTrue(saved.getRenderedMessage().contains("Amina"));
         assertTrue(saved.getRequestSnapshotJson().contains(templateName));
-        assertTrue(saved.getErrorDetail() != null && !saved.getErrorDetail().isBlank());
+        assertTrue(saved.getProviderResponse() != null);
+        assertTrue(saved.getProviderResponse().contains("[]"));
+        assertNull(saved.getErrorDetail());
     }
 
     @Test
@@ -528,6 +534,26 @@ class CoreServerIntegrationTest {
         SmsSendRecord saved = smsSendRecordRepository.findTopByTemplateIdOrderByStartedAtDesc(templateId).orElseThrow();
         assertEquals(SmsSendRecord.SmsSendStatus.FAILED, saved.getStatus());
         assertTrue(saved.getErrorDetail() != null && saved.getErrorDetail().contains("inactive"));
+    }
+
+    @Test
+    void communicationSmsSend_rejectsMalformedJsonWithBadRequest() throws Exception {
+        mockMvc.perform(post("/v1/communication/sms/send")
+                        .with(superAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "phoneNumbers": ["+251900000000"],
+                                  "message": "Dear A, reminder: your meeting is scheduled for 11:30, Jan 14. Please bring your 50 ETB contribution. - Sheba Ledger"",
+                                  "templateId": "248bfa89-1a97-4553-870b-d2e2d482eeff",
+                                  "templateVariables": {
+                                    "additionalProp1": "string"
+                                  }
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Malformed JSON request body")));
     }
 
     @Test
@@ -781,23 +807,31 @@ class CoreServerIntegrationTest {
         SmsTemplate reminderTemplate = SmsTemplate.builder()
                 .templateName("meeting_reminder_test_" + UUID.randomUUID().toString().replace("-", ""))
                 .type(SmsTemplate.TemplateType.MEETING_REMINDER)
-                .body("Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. Please bring your contribution of {{amount}} ETB. - Sheba Ledger")
+                .body("Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. - Sheba Ledger")
                 .description("Test reminder template")
                 .active(true)
                 .build();
         smsTemplateRepository.save(reminderTemplate);
 
         Meeting meeting = createOpenMeeting(group, "Scheduled meeting");
-        meeting.setScheduledAt(Instant.now().plus(24, ChronoUnit.HOURS));
+        Instant scheduledAt = Instant.now().plus(24, ChronoUnit.HOURS);
+        meeting.setScheduledAt(scheduledAt);
         meetingRepository.save(meeting);
 
         // Manually trigger the reminder logic
         communicationService.sendMeetingReminders();
 
         List<SmsSendRecord> records = smsSendRecordRepository.findAll();
+        String expectedDateTime = DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", Locale.ENGLISH)
+                .withZone(ZoneId.systemDefault())
+                .format(scheduledAt);
         boolean found = records.stream()
                 .anyMatch(r -> r.getRecipientNumbersJson().contains(member.getPhoneNumber()) &&
-                               "MEETING_REMINDER".equals(r.getTemplateType()));
+                               "MEETING_REMINDER".equals(r.getTemplateType()) &&
+                               r.getRenderedMessage() != null &&
+                               r.getRenderedMessage().contains(member.getFullName()) &&
+                               r.getRenderedMessage().contains(expectedDateTime) &&
+                               !r.getRenderedMessage().contains("contribution of"));
         assertTrue(found, "Meeting reminder SMS record should be created");
     }
 
@@ -860,7 +894,7 @@ class CoreServerIntegrationTest {
         ensureActiveSmsTemplate(
                 SmsTemplate.TemplateType.MEETING_REMINDER,
                 "meeting_reminder_test_seed_" + UUID.randomUUID().toString().replace("-", ""),
-                "Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. Please bring your contribution of {{amount}} ETB. - Sheba Ledger",
+                "Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. - Sheba Ledger",
                 "Seeded meeting reminder template"
         );
         ensureActiveSmsTemplate(

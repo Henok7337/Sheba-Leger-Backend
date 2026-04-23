@@ -1,5 +1,6 @@
 package com.shebaledger.core.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import java.time.Instant;
 
@@ -7,6 +8,7 @@ public class ApiResponse<T> {
     private boolean success;
     private String message;
     private T data;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd/MM/yy HH:mm:ss", timezone = "UTC")
     private Instant timestamp;
 
     public static <T> ApiResponse<T> ok(T data) {

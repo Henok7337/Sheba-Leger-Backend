@@ -10,6 +10,9 @@ public class SendSmsRequest {
     private String message;
     private UUID templateId;
     private Map<String, String> templateVariables;
+    @Setter
+    @Getter
+    private java.util.UUID locationId;
 
 
     @java.lang.SuppressWarnings("all")

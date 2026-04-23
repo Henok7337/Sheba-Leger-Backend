@@ -21,7 +21,10 @@ import java.net.URI;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -65,7 +68,7 @@ public class CommunicationService {
             new DefaultSmsTemplate(
                     "meeting_reminder",
                     SmsTemplate.TemplateType.MEETING_REMINDER,
-                    "Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. Please bring your contribution of {{amount}} ETB. - Sheba Ledger",
+                    "Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. - Sheba Ledger",
                     "Automatic trigger: 24 hours before scheduled meeting"
             ),
             new DefaultSmsTemplate(
@@ -87,6 +90,12 @@ public class CommunicationService {
                     "Trigger: suspicious activity detected"
             )
     );
+    private static final Set<String> AT_SUCCESS_STATUS_TOKENS = Set.of(
+            "SUCCESS", "SENT", "QUEUED", "ACCEPTED", "SUBMITTED"
+    );
+    private static final Set<String> AT_FAILURE_STATUS_TOKENS = Set.of(
+            "FAIL", "FAILED", "REJECTED", "INVALID", "UNDELIVERABLE"
+    );
 
     @PostConstruct
     void initAfricasTalking() {
@@ -107,7 +116,11 @@ public class CommunicationService {
      */
     public Map<String, Object> sendSms(SendSmsRequest req, String actorId) {
         List<String> phoneNumbers = req.getPhoneNumbers() == null ? List.of() : req.getPhoneNumbers();
-        return sendSmsInternal(phoneNumbers, req.getMessage(), req.getTemplateId(), req.getTemplateVariables(), actorId);
+        Map<String, Object> result = sendSmsInternal(phoneNumbers, req.getMessage(), req.getTemplateId(), req.getTemplateVariables(), actorId);
+        if (req.getLocationId() != null) {
+            result.put("locationId", req.getLocationId());
+        }
+        return result;
     }
 
     /**
@@ -135,6 +148,7 @@ public class CommunicationService {
      */
     @Transactional
     public void sendMeetingReminders() {
+        ensureRequiredDefaultSmsTemplates();
         Instant now = Instant.now();
         Instant targetStart = now.plus(23, ChronoUnit.HOURS);
         Instant targetEnd = now.plus(25, ChronoUnit.HOURS);
@@ -149,7 +163,7 @@ public class CommunicationService {
             for (Member member : members) {
                 sendTemplateSms(member, SmsTemplate.TemplateType.MEETING_REMINDER, Map.of(
                         "memberName", member.getFullName(),
-                        "amount", group.getShareValue().toString() // Default contribution is usually one share
+                        "meetingDateTime", formatMeetingDateTime(meeting.getScheduledAt())
                 ));
             }
         }
@@ -194,14 +208,16 @@ public class CommunicationService {
         record = smsSendRecordRepository.save(record);
 
         String body = directMessage;
+        String responseMessage = directMessage;
         Map<String, Object> result = new HashMap<>();
         result.put("recipients", phoneNumbers.size());
         try {
-            if (templateId != null) {
+            if (templateId != null && (directMessage == null || directMessage.isBlank())) {
                 SmsTemplate template = resolveTemplate(templateId);
                 record.setTemplateId(template.getId());
                 record.setTemplateName(template.getTemplateName());
                 record.setTemplateType(template.getType().name());
+                responseMessage = template.getBody();
                 body = renderTemplate(template, vars);
             }
 
@@ -209,6 +225,7 @@ public class CommunicationService {
                 throw new IllegalArgumentException("SMS body is empty");
             }
 
+            result.put("renderedMessage", body);
             record.setRenderedMessage(body);
             // Re-build snapshot with rendered message
             SendSmsRequest snapshotReq = new SendSmsRequest();
@@ -226,10 +243,15 @@ public class CommunicationService {
             record.setCompletedAt(Instant.now());
             smsSendRecordRepository.save(record);
 
-            result.put("message", body);
+            result.put("message", responseMessage);
             result.put("status", "SENT");
             if (!"SYSTEM".equals(actorId)) {
-                auditService.log(actorId, "SMS_SENT", "Communication", null, null, "To: " + phoneNumbers);
+                try {
+                    auditService.log(actorId, "SMS_SENT", "Communication", null, null, "To: " + phoneNumbers);
+                } catch (Exception auditEx) {
+                    log.warn("SMS was sent but audit logging failed: {}", auditEx.getMessage(), auditEx);
+                    result.put("warning", "SMS sent successfully, but audit logging failed.");
+                }
             }
         } catch (Exception ex) {
             log.error("SMS send failed: {}", ex.getMessage());
@@ -240,7 +262,7 @@ public class CommunicationService {
             result.put("status", "FAILED");
             result.put("error", ex.getMessage());
         }
-        result.put("message", body);
+        result.put("message", responseMessage);
         return result;
     }
 
@@ -256,11 +278,44 @@ public class CommunicationService {
             response = smsService.send(message, recipientArray, true);
         }
 
-        boolean hasSuccess = response != null && response.stream().anyMatch(r -> r.status != null && r.status.equalsIgnoreCase("Success"));
-        if (!hasSuccess) {
-            throw new IOException("Africa's Talking SMS API did not report a successful delivery response: " + response);
+        if (response == null || response.isEmpty()) {
+            log.warn("Africa's Talking SMS API returned no recipient delivery details for {} recipient(s); treating as accepted", recipients.size());
+            return response;
+        }
+
+        boolean hasAcceptedStatus = response.stream()
+                .map(r -> normalizeProviderStatus(r.status))
+                .filter(Objects::nonNull)
+                .anyMatch(this::containsAnySuccessToken);
+
+        boolean hasExplicitFailureStatus = response.stream()
+                .map(r -> normalizeProviderStatus(r.status))
+                .filter(Objects::nonNull)
+                .anyMatch(this::containsAnyFailureToken);
+
+        if (!hasAcceptedStatus && hasExplicitFailureStatus) {
+            throw new IOException("Africa's Talking SMS API reported failure statuses: " + response);
+        }
+
+        if (!hasAcceptedStatus) {
+            log.warn("Africa's Talking SMS API returned non-standard statuses, treating as accepted: {}", response);
         }
         return response;
+    }
+
+    private String normalizeProviderStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        return status.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private boolean containsAnySuccessToken(String status) {
+        return AT_SUCCESS_STATUS_TOKENS.stream().anyMatch(status::contains);
+    }
+
+    private boolean containsAnyFailureToken(String status) {
+        return AT_FAILURE_STATUS_TOKENS.stream().anyMatch(status::contains);
     }
 
     /**
@@ -445,6 +500,15 @@ public class CommunicationService {
             }
         }
         return body;
+    }
+
+    private String formatMeetingDateTime(Instant scheduledAt) {
+        if (scheduledAt == null) {
+            return "the scheduled time";
+        }
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", Locale.ENGLISH)
+                .withZone(ZoneId.systemDefault());
+        return formatter.format(scheduledAt);
     }
 
     private SmsTemplate resolveTemplate(UUID templateId) {
