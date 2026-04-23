@@ -247,7 +247,7 @@ INSERT INTO sms_templates (template_name, type, body, description)
 VALUES
   ('meeting_reminder',
    'MEETING_REMINDER',
-   'Dear {{memberName}}, your VSLA group meeting is scheduled. Please bring your contribution of {{amount}} ETB. — Sheba Ledger',
+   'Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. — Sheba Ledger',
    'Sent 24 hours before a scheduled meeting'),
   ('contribution_confirmed',
    'CONTRIBUTION_CONFIRM',
