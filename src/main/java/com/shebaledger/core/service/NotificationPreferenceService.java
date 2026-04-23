@@ -42,6 +42,15 @@ public class NotificationPreferenceService {
     }
 
     @Transactional
+    public NotificationPreferencesResponse updateSmsMasterPreference(String identityUserId, Boolean enabled) {
+        Member member = findMember(identityUserId);
+        NotificationPreference preference = preferenceRepository.findByMemberId(member.getId())
+                .orElseGet(() -> defaultPreferences(member));
+        preference.setSmsNotifications(Boolean.TRUE.equals(enabled));
+        return toResponse(preferenceRepository.save(preference));
+    }
+
+    @Transactional
     public NotificationLandingResponse getLanding(String identityUserId) {
         return new NotificationLandingResponse(getPreferences(identityUserId), catalog());
     }

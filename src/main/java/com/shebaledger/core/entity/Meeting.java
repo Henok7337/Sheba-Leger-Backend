@@ -30,6 +30,8 @@ public class Meeting {
     @CreationTimestamp
     private Instant startedAt;
 
+    private Instant scheduledAt;
+
     private Instant closedAt;
 
     public enum MeetingStatus {
@@ -84,6 +86,14 @@ public class Meeting {
 
     public void setStartedAt(Instant startedAt) {
         this.startedAt = startedAt;
+    }
+
+    public Instant getScheduledAt() {
+        return scheduledAt;
+    }
+
+    public void setScheduledAt(Instant scheduledAt) {
+        this.scheduledAt = scheduledAt;
     }
 
     public Instant getClosedAt() {

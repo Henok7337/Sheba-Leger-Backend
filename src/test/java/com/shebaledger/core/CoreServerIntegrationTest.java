@@ -1,18 +1,11 @@
 package com.shebaledger.core;
 
-import com.shebaledger.core.dto.request.ManualSyncRequest;
-import com.shebaledger.core.entity.Member;
-import com.shebaledger.core.entity.Meeting;
-import com.shebaledger.core.entity.MemberProfileImage;
-import com.shebaledger.core.entity.NotificationPreference;
-import com.shebaledger.core.entity.VSLAGroup;
-import com.shebaledger.core.entity.AuditLog;
-import com.shebaledger.core.repository.AuditLogRepository;
-import com.shebaledger.core.repository.MeetingRepository;
-import com.shebaledger.core.repository.MemberProfileImageRepository;
-import com.shebaledger.core.repository.MemberRepository;
-import com.shebaledger.core.repository.NotificationPreferenceRepository;
-import com.shebaledger.core.repository.VSLAGroupRepository;
+import com.africastalking.SmsService;
+import com.shebaledger.core.dto.request.*;
+import com.shebaledger.core.entity.*;
+import com.shebaledger.core.repository.*;
+import com.shebaledger.core.service.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -30,6 +24,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.util.FileSystemUtils;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,11 +33,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.time.temporal.ChronoUnit;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"spring.quartz.job-store-type=memory", "spring.quartz.properties.org.quartz.jobStore.class=org.quartz.simpl.RAMJobStore"})
 @ActiveProfiles("test")
@@ -57,6 +56,11 @@ class CoreServerIntegrationTest {
     @Autowired MemberRepository memberRepository;
     @Autowired MemberProfileImageRepository memberProfileImageRepository;
     @Autowired NotificationPreferenceRepository notificationPreferenceRepository;
+    @Autowired SmsSendRecordRepository smsSendRecordRepository;
+    @Autowired SmsTemplateRepository smsTemplateRepository;
+    @Autowired LoanRepository loanRepository;
+    @Autowired CommunicationService communicationService;
+    @MockitoBean SmsService smsService;
 
     @Value("${profile-image.storage.local-path}")
     String profileImageStoragePath;
@@ -66,9 +70,13 @@ class CoreServerIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
                 .build();
+        doReturn(Collections.emptyList())
+                .when(smsService)
+                .send(anyString(), anyString(), org.mockito.ArgumentMatchers.<String[]>any(), eq(true));
         Path storageDir = Path.of(profileImageStoragePath);
         FileSystemUtils.deleteRecursively(storageDir);
         Files.createDirectories(storageDir);
+        seedRequiredSmsTemplates();
     }
 
     /* ── JWT builder helpers ────────────────────────────────────────────── */
@@ -368,6 +376,215 @@ class CoreServerIntegrationTest {
                 .andExpect(jsonPath("$.data.options[?(@.key=='WEEKLY_SUMMARY_REPORTS')].label").value(org.hamcrest.Matchers.hasItem("Weekly Summary Reports")));
     }
 
+    @Test
+    void communicationSmsTemplates_includesRequiredDefaultNotificationTemplates() throws Exception {
+        mockMvc.perform(get("/v1/communication/sms/templates").with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.type=='MEETING_REMINDER')].description")
+                        .value(org.hamcrest.Matchers.hasItem("Automatic trigger: 24 hours before scheduled meeting")))
+                .andExpect(jsonPath("$.data[?(@.type=='REPAYMENT_REMINDER')].description")
+                        .value(org.hamcrest.Matchers.hasItem("Automatic trigger: 3 days before due date")))
+                .andExpect(jsonPath("$.data[?(@.type=='CONTRIBUTION_CONFIRM')].description")
+                        .value(org.hamcrest.Matchers.hasItem("Trigger: immediately after successful transaction")))
+                .andExpect(jsonPath("$.data[?(@.type=='FRAUD_ALERT')].description")
+                        .value(org.hamcrest.Matchers.hasItem("Trigger: suspicious activity detected")));
+    }
+
+    @Test
+    void communicationSmsTemplateToggle_canDisableAndReEnableTemplate() throws Exception {
+        String templateName = "toggle_template_" + UUID.randomUUID().toString().replace("-", "");
+
+        mockMvc.perform(post("/v1/communication/sms/templates")
+                        .with(superAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(String.format("""
+                                {
+                                  "templateName": "%s",
+                                  "type": "TEXT",
+                                  "body": "Hello {{memberName}}",
+                                  "description": "Toggle test template"
+                                }
+                                """, templateName)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.templateName").value(templateName))
+                .andExpect(jsonPath("$.data.active").value(true));
+
+        UUID templateId = smsTemplateRepository.findByTemplateName(templateName).orElseThrow().getId();
+
+        mockMvc.perform(patch("/v1/communication/sms/templates/{id}/deactivate", templateId)
+                        .with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(templateId.toString()))
+                .andExpect(jsonPath("$.data.active").value(false));
+
+        assertFalse(smsTemplateRepository.findById(templateId).orElseThrow().getActive());
+
+        mockMvc.perform(get("/v1/communication/sms/templates/active").with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.id=='" + templateId + "')]").isEmpty());
+
+        mockMvc.perform(get("/v1/communication/sms/templates").with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.templateName=='" + templateName + "')].active")
+                        .value(org.hamcrest.Matchers.hasItem(false)));
+
+        mockMvc.perform(patch("/v1/communication/sms/templates/{id}/activate", templateId)
+                        .with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(templateId.toString()))
+                .andExpect(jsonPath("$.data.active").value(true));
+
+        mockMvc.perform(get("/v1/communication/sms/templates/active").with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.id=='" + templateId + "')].active")
+                        .value(org.hamcrest.Matchers.hasItem(true)));
+
+        assertTrue(smsTemplateRepository.findById(templateId).orElseThrow().getActive());
+    }
+
+    @Test
+    void communicationSmsSend_persistsAttemptInLocalDatabase() throws Exception {
+        String templateName = "persist_send_template_" + UUID.randomUUID().toString().replace("-", "");
+
+        mockMvc.perform(post("/v1/communication/sms/templates")
+                        .with(superAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(String.format("""
+                                {
+                                  "templateName": "%s",
+                                  "type": "TEXT",
+                                  "body": "Dear {{memberName}}, your contribution is ready",
+                                  "description": "Persistence test template"
+                                }
+                                """, templateName)))
+                .andExpect(status().isCreated());
+
+        UUID templateId = smsTemplateRepository.findByTemplateName(templateName).orElseThrow().getId();
+
+        mockMvc.perform(post("/v1/communication/sms/send")
+                        .with(superAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(String.format("""
+                                {
+                                  "phoneNumbers": ["+251900000001"],
+                                  "templateId": "%s",
+                                  "templateVariables": {
+                                    "memberName": "Amina"
+                                  }
+                                }
+                                """, templateId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("FAILED"))
+                .andExpect(jsonPath("$.data.error").exists());
+
+        SmsSendRecord saved = smsSendRecordRepository.findTopByTemplateIdOrderByStartedAtDesc(templateId).orElseThrow();
+        assertEquals(SmsSendRecord.SmsSendStatus.FAILED, saved.getStatus());
+        assertEquals(templateId, saved.getTemplateId());
+        assertTrue(saved.getRenderedMessage().contains("Amina"));
+        assertTrue(saved.getRequestSnapshotJson().contains(templateName));
+        assertTrue(saved.getErrorDetail() != null && !saved.getErrorDetail().isBlank());
+    }
+
+    @Test
+    void communicationSmsSend_rejectsInactiveTemplate() throws Exception {
+        String templateName = "inactive_send_template_" + UUID.randomUUID().toString().replace("-", "");
+
+        mockMvc.perform(post("/v1/communication/sms/templates")
+                        .with(superAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(String.format("""
+                                {
+                                  "templateName": "%s",
+                                  "type": "TEXT",
+                                  "body": "Hello {{memberName}}",
+                                  "description": "Inactive send test"
+                                }
+                                """, templateName)))
+                .andExpect(status().isCreated());
+
+        UUID templateId = smsTemplateRepository.findByTemplateName(templateName).orElseThrow().getId();
+
+        mockMvc.perform(patch("/v1/communication/sms/templates/{id}/deactivate", templateId)
+                        .with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.active").value(false));
+
+        mockMvc.perform(post("/v1/communication/sms/send")
+                        .with(superAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(String.format("""
+                                {
+                                  "phoneNumbers": ["+251900000000"],
+                                  "templateId": "%s",
+                                  "templateVariables": {
+                                    "memberName": "Amina"
+                                  }
+                                }
+                                """, templateId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("FAILED"))
+                .andExpect(jsonPath("$.data.error").value(org.hamcrest.Matchers.containsString("inactive")));
+
+        SmsSendRecord saved = smsSendRecordRepository.findTopByTemplateIdOrderByStartedAtDesc(templateId).orElseThrow();
+        assertEquals(SmsSendRecord.SmsSendStatus.FAILED, saved.getStatus());
+        assertTrue(saved.getErrorDetail() != null && saved.getErrorDetail().contains("inactive"));
+    }
+
+    @Test
+    void notificationSmsMasterToggle_updatesOnlySmsPreference() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-notification-sms-master-01", group);
+
+        mockMvc.perform(put("/v1/notifications/preferences")
+                        .with(jwtWithRoles("MEMBER").jwt(j -> j.subject(member.getIdentityUserId()).claim("roles", List.of("MEMBER"))))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "emailNotifications": true,
+                                  "smsNotifications": true,
+                                  "fraudAlerts": true,
+                                  "weeklySummaryReports": false
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/v1/communication/sms/templates/master-notifications")
+                        .with(jwtWithRoles("MEMBER").jwt(j -> j.subject(member.getIdentityUserId()).claim("roles", List.of("MEMBER"))))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "smsNotificationsEnabled": false
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.emailNotifications").value(true))
+                .andExpect(jsonPath("$.data.smsNotifications").value(false))
+                .andExpect(jsonPath("$.data.fraudAlerts").value(true))
+                .andExpect(jsonPath("$.data.weeklySummaryReports").value(false));
+
+        NotificationPreference saved = notificationPreferenceRepository.findByMemberId(member.getId()).orElseThrow();
+        assertTrue(saved.isEmailNotifications());
+        assertFalse(saved.isSmsNotifications());
+        assertTrue(saved.isFraudAlerts());
+        assertFalse(saved.isWeeklySummaryReports());
+    }
+
+    @Test
+    void notificationSmsMasterToggle_requiresNonNullValue() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-notification-sms-master-02", group);
+
+        mockMvc.perform(put("/v1/communication/sms/templates/master-notifications")
+                        .with(jwtWithRoles("MEMBER").jwt(j -> j.subject(member.getIdentityUserId()).claim("roles", List.of("MEMBER"))))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "smsNotificationsEnabled": null
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
 
     @Test
     void profileImage_uploadAndDelete_roundTripsFileAndMetadata() throws Exception {
@@ -524,6 +741,92 @@ class CoreServerIntegrationTest {
                .andExpect(jsonPath("$.data.status").value("DELETED"));
     }
 
+    @Test
+    void addContribution_triggersSmsNotification() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("user-" + UUID.randomUUID(), group);
+        member.setPhoneNumber("+251911111111");
+        memberRepository.save(member);
+
+        Meeting meeting = createOpenMeeting(group, "Meeting for contributions");
+
+        String body = """
+            {
+              "memberId": "%s",
+              "amount": 100.00
+            }
+            """.formatted(member.getId());
+
+        mockMvc.perform(post("/v1/meetings/" + meeting.getId() + "/contributions")
+                        .with(jwtWithRoles("SECRETARY"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk());
+
+        // Verify SMS record was created
+        List<SmsSendRecord> records = smsSendRecordRepository.findAll();
+        boolean found = records.stream()
+                .anyMatch(r -> r.getRecipientNumbersJson().contains(member.getPhoneNumber()) &&
+                               "CONTRIBUTION_CONFIRM".equals(r.getTemplateType()));
+        assertTrue(found, "Contribution SMS record should be created");
+    }
+
+    @Test
+    void meetingReminderJob_triggersSms() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("user-" + UUID.randomUUID(), group);
+        member.setPhoneNumber("+251922222222");
+        memberRepository.save(member);
+
+        SmsTemplate reminderTemplate = SmsTemplate.builder()
+                .templateName("meeting_reminder_test_" + UUID.randomUUID().toString().replace("-", ""))
+                .type(SmsTemplate.TemplateType.MEETING_REMINDER)
+                .body("Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. Please bring your contribution of {{amount}} ETB. - Sheba Ledger")
+                .description("Test reminder template")
+                .active(true)
+                .build();
+        smsTemplateRepository.save(reminderTemplate);
+
+        Meeting meeting = createOpenMeeting(group, "Scheduled meeting");
+        meeting.setScheduledAt(Instant.now().plus(24, ChronoUnit.HOURS));
+        meetingRepository.save(meeting);
+
+        // Manually trigger the reminder logic
+        communicationService.sendMeetingReminders();
+
+        List<SmsSendRecord> records = smsSendRecordRepository.findAll();
+        boolean found = records.stream()
+                .anyMatch(r -> r.getRecipientNumbersJson().contains(member.getPhoneNumber()) &&
+                               "MEETING_REMINDER".equals(r.getTemplateType()));
+        assertTrue(found, "Meeting reminder SMS record should be created");
+    }
+
+    @Test
+    void repaymentReminderJob_triggersSms() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("user-" + UUID.randomUUID(), group);
+        member.setPhoneNumber("+251933333333");
+        memberRepository.save(member);
+
+        Loan loan = Loan.builder()
+                .member(member)
+                .principal(new BigDecimal("1000.00"))
+                .interestAccrued(BigDecimal.ZERO)
+                .amountRepaid(BigDecimal.ZERO)
+                .status(Loan.LoanStatus.ACTIVE)
+                .dueDate(Instant.now().plus(3, ChronoUnit.DAYS))
+                .build();
+        loanRepository.save(loan);
+
+        communicationService.sendRepaymentReminders();
+
+        List<SmsSendRecord> records = smsSendRecordRepository.findAll();
+        boolean found = records.stream()
+                .anyMatch(r -> r.getRecipientNumbersJson().contains(member.getPhoneNumber()) &&
+                               "REPAYMENT_REMINDER".equals(r.getTemplateType()));
+        assertTrue(found, "Repayment reminder SMS record should be created");
+    }
+
     private VSLAGroup createTestGroup() {
         VSLAGroup group = new VSLAGroup();
         group.setGroupName("Test Group " + UUID.randomUUID());
@@ -551,5 +854,47 @@ class CoreServerIntegrationTest {
         meeting.setConfirmationMessage(message);
         meeting.setStatus(Meeting.MeetingStatus.OPEN);
         return meetingRepository.save(meeting);
+    }
+
+    private void seedRequiredSmsTemplates() {
+        ensureActiveSmsTemplate(
+                SmsTemplate.TemplateType.MEETING_REMINDER,
+                "meeting_reminder_test_seed_" + UUID.randomUUID().toString().replace("-", ""),
+                "Dear {{memberName}}, reminder: your meeting is scheduled for {{meetingDateTime}}. Please bring your contribution of {{amount}} ETB. - Sheba Ledger",
+                "Seeded meeting reminder template"
+        );
+        ensureActiveSmsTemplate(
+                SmsTemplate.TemplateType.CONTRIBUTION_CONFIRM,
+                "contribution_confirm_test_seed_" + UUID.randomUUID().toString().replace("-", ""),
+                "Hi {{memberName}}, your contribution of {{amount}} ETB was received successfully. New balance: {{balance}} ETB. - Sheba Ledger",
+                "Seeded contribution confirmation template"
+        );
+        ensureActiveSmsTemplate(
+                SmsTemplate.TemplateType.REPAYMENT_REMINDER,
+                "repayment_reminder_test_seed_" + UUID.randomUUID().toString().replace("-", ""),
+                "Dear {{memberName}}, your loan repayment of {{amount}} ETB is due on {{dueDate}}. Please repay on time. - Sheba Ledger",
+                "Seeded repayment reminder template"
+        );
+        ensureActiveSmsTemplate(
+                SmsTemplate.TemplateType.FRAUD_ALERT,
+                "fraud_alert_test_seed_" + UUID.randomUUID().toString().replace("-", ""),
+                "SECURITY ALERT: suspicious activity was detected on your account. If this was not you, contact support immediately. - Sheba Ledger",
+                "Seeded fraud alert template"
+        );
+    }
+
+    private void ensureActiveSmsTemplate(SmsTemplate.TemplateType type, String templateName, String body, String description) {
+        boolean hasActiveTemplate = smsTemplateRepository.findByType(type).stream().anyMatch(t -> Boolean.TRUE.equals(t.getActive()));
+        if (hasActiveTemplate) {
+            return;
+        }
+
+        smsTemplateRepository.save(SmsTemplate.builder()
+                .templateName(templateName)
+                .type(type)
+                .body(body)
+                .description(description)
+                .active(true)
+                .build());
     }
 }

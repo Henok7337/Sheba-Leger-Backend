@@ -2,6 +2,7 @@ package com.shebaledger.core.scheduler;
 
 import com.shebaledger.core.service.BackupService;
 import com.shebaledger.core.service.SyncService;
+import com.shebaledger.core.service.CommunicationService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,7 @@ public class ScheduledJobs {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ScheduledJobs.class);
     private final BackupService backupService;
     private final SyncService syncService;
+    private final CommunicationService communicationService;
 
     /* ------------------------------------------------------------------ */
     /*  Automatic daily backup — 02:00 UTC                                 */
@@ -57,15 +59,20 @@ public class ScheduledJobs {
     /* ------------------------------------------------------------------ */
     @Scheduled(cron = "0 0 6 * * *")
     public void checkOverdueLoans() {
-        log.info("[SCHEDULER] Checking for overdue loans");
-        // Intentionally left as a hook — loan service can be injected here
-        // to update statuses and trigger SMS reminders via CommunicationService.
+        log.info("[SCHEDULER] Checking for overdue loans and upcoming reminders");
+        try {
+            communicationService.sendMeetingReminders();
+            communicationService.sendRepaymentReminders();
+        } catch (Exception ex) {
+            log.error("[SCHEDULER] Automated reminders failed: {}", ex.getMessage());
+        }
     }
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public ScheduledJobs(final BackupService backupService, final SyncService syncService) {
+    public ScheduledJobs(final BackupService backupService, final SyncService syncService, final CommunicationService communicationService) {
         this.backupService = backupService;
         this.syncService = syncService;
+        this.communicationService = communicationService;
     }
 }
