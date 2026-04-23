@@ -159,8 +159,12 @@ client credentials only:
 | POST | `/sms/send` | Send SMS to phone numbers |
 | POST | `/sms/broadcast/{groupId}` | Broadcast template to group |
 | GET  | `/sms/templates` | List all templates |
+| GET  | `/sms/templates/active` | List active templates only |
+| GET  | `/sms/templates/active/{type}` | Get the active template for a type |
 | POST | `/sms/templates` | Create new SMS template |
 | PUT  | `/sms/templates/{id}` | Edit template |
+| PATCH | `/sms/templates/{id}/activate` | Turn a template on |
+| PATCH | `/sms/templates/{id}/deactivate` | Turn a template off |
 | DELETE | `/sms/templates/{id}` | Delete template |
 | POST | `/ussd/callback` | Africa's Talking USSD callback (no auth) |
 | GET  | `/ussd/menus` | List USSD menu tree |

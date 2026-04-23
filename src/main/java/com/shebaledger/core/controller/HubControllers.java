@@ -4,9 +4,7 @@ import com.shebaledger.core.dto.request.*;
 import com.shebaledger.core.dto.response.*;
 import com.shebaledger.core.entity.UssdMenu;
 import com.shebaledger.core.service.*;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.http.*;
@@ -21,6 +19,7 @@ import java.util.*;
 @SecurityRequirement(name = "oauth2")
 class CommunicationController {
     private final CommunicationService communicationService;
+    private final NotificationPreferenceService notificationPreferenceService;
 
     /* ── SMS ─────────────────────────────────────────────────────────── */
     @PostMapping("/sms/send")
@@ -42,6 +41,18 @@ class CommunicationController {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.getAllTemplates()));
     }
 
+    @GetMapping("/sms/templates/active")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<List<SmsTemplateResponse>>> getActiveTemplates() {
+        return ResponseEntity.ok(ApiResponse.ok(communicationService.getActiveTemplates()));
+    }
+
+    @GetMapping("/sms/templates/active/{type}")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<SmsTemplateResponse>> getActiveTemplateByType(@PathVariable String type) {
+        return ResponseEntity.ok(ApiResponse.ok(communicationService.getActiveTemplateByType(type)));
+    }
+
     @GetMapping("/sms/templates/{id}")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<SmsTemplateResponse>> getTemplateById(@PathVariable UUID id) {
@@ -60,11 +71,35 @@ class CommunicationController {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.updateTemplate(id, req, jwt.getSubject())));
     }
 
+    @PatchMapping("/sms/templates/{id}/activate")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<SmsTemplateResponse>> activateTemplate(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.ok("Template activated", communicationService.activateTemplate(id, jwt.getSubject())));
+    }
+
+    @PatchMapping("/sms/templates/{id}/deactivate")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<SmsTemplateResponse>> deactivateTemplate(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.ok("Template deactivated", communicationService.deactivateTemplate(id, jwt.getSubject())));
+    }
+
     @DeleteMapping("/sms/templates/{id}")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteTemplate(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         communicationService.deleteTemplate(id, jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.ok("Template deleted", null));
+    }
+
+    @PutMapping("/sms/templates/master-notifications")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<NotificationPreferencesResponse>> updateSmsMasterNotifications(
+            @Valid @RequestBody UpdateSmsMasterNotificationRequest req,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "SMS notifications updated",
+                notificationPreferenceService.updateSmsMasterPreference(jwt.getSubject(), req.smsNotificationsEnabled())
+        ));
     }
 
     /* ── USSD ────────────────────────────────────────────────────────── */
@@ -94,8 +129,9 @@ class CommunicationController {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public CommunicationController(final CommunicationService communicationService) {
+    public CommunicationController(final CommunicationService communicationService, final NotificationPreferenceService notificationPreferenceService) {
         this.communicationService = communicationService;
+        this.notificationPreferenceService = notificationPreferenceService;
     }
 }
 @RestController

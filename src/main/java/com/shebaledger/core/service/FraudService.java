@@ -41,6 +41,7 @@ public class FraudService {
     private final TransactionRepository txRepo;
     private final VSLAGroupRepository groupRepo;
     private final AuditService auditService;
+    private final CommunicationService communicationService;
     @Value("${fraud.velocity-limit}")
     private int velocityLimit;
     @Value("${fraud.round-number-threshold}")
@@ -182,6 +183,17 @@ public class FraudService {
         }
         alert = alertRepo.save(alert);
         log.warn("FRAUD ALERT [{}] {}: {}", severity, type, description);
+
+        if (alert.getMember() != null) {
+            try {
+                communicationService.sendTemplateSms(alert.getMember(), SmsTemplate.TemplateType.FRAUD_ALERT, Map.of(
+                        "description", description
+                ));
+            } catch (Exception e) {
+                // Already logged in CommunicationService
+            }
+        }
+
         return alert;
     }
 
@@ -198,11 +210,12 @@ public class FraudService {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public FraudService(final FraudAlertRepository alertRepo, final MemberRepository memberRepo, final TransactionRepository txRepo, final VSLAGroupRepository groupRepo, final AuditService auditService) {
+    public FraudService(final FraudAlertRepository alertRepo, final MemberRepository memberRepo, final TransactionRepository txRepo, final VSLAGroupRepository groupRepo, final AuditService auditService, final CommunicationService communicationService) {
         this.alertRepo = alertRepo;
         this.memberRepo = memberRepo;
         this.txRepo = txRepo;
         this.groupRepo = groupRepo;
         this.auditService = auditService;
+        this.communicationService = communicationService;
     }
 }
