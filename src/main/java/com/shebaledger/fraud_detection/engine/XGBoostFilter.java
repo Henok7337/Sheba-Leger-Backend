@@ -1,6 +1,6 @@
 package com.shebaledger.fraud_detection.engine;
 
-import com.shebaledger.fraud_detection.entity.FraudRule;
+import com.shebaledger.core.entity.FraudRule;
 import com.shebaledger.fraud_detection.service.XGBoostModelService;
 import org.springframework.beans.factory.ObjectProvider;
 import lombok.RequiredArgsConstructor;

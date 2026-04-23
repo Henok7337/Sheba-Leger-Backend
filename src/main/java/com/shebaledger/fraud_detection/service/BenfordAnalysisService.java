@@ -1,4 +1,4 @@
-package com.shebaledger.core.service.fraud;
+package com.shebaledger.fraud_detection.service;
 
 import com.shebaledger.core.engine.fraud.BenfordLawFilter;
 import com.shebaledger.core.entity.FraudAlert;
@@ -95,7 +95,7 @@ public class BenfordAnalysisService {
         }
         
         // CRITICAL FIX: Evaluate the entire dataset at once (NOT per transaction)
-        // This eliminates the 250×250 = 62,500 row load from recursive queries
+        // This eliminates the 250Ã—250 = 62,500 row load from recursive queries
         FraudAssessment assessment = benfordFilter.evaluateDataset(transactions, benfordRule);
 
         // If the dataset is anomalous, flag the GROUP (not a single transaction)

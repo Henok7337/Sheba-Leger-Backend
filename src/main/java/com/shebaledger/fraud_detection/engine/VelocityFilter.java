@@ -1,7 +1,7 @@
 package com.shebaledger.fraud_detection.engine;
 
 import com.shebaledger.fraud_detection.client.FinancialCoreClient;
-import com.shebaledger.fraud_detection.entity.FraudRule;
+import com.shebaledger.core.entity.FraudRule;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

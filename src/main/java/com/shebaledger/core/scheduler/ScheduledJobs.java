@@ -2,7 +2,7 @@ package com.shebaledger.core.scheduler;
 
 import com.shebaledger.core.service.BackupService;
 import com.shebaledger.core.service.SyncService;
-import com.shebaledger.core.service.fraud.BenfordAnalysisService;
+import com.shebaledger.fraud_detection.service.BenfordAnalysisService;
 import com.shebaledger.core.service.CommunicationService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;

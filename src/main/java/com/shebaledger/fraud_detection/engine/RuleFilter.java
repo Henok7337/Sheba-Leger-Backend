@@ -1,4 +1,4 @@
-package com.shebaledger.core.engine.fraud;
+package com.shebaledger.fraud_detection.engine;
 
 import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.entity.FraudRule;

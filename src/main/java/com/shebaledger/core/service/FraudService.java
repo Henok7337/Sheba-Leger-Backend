@@ -6,7 +6,7 @@ import com.shebaledger.core.dto.response.FraudAlertResponse;
 import com.shebaledger.core.dto.response.FraudDashboardResponse;
 import com.shebaledger.core.entity.*;
 import com.shebaledger.core.repository.*;
-import com.shebaledger.core.service.fraud.FraudEngineService;
+  
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;

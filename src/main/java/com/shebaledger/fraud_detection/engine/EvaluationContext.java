@@ -1,4 +1,4 @@
-package com.shebaledger.core.engine.fraud;
+package com.shebaledger.fraud_detection.engine;
 
 import java.util.*;
 
