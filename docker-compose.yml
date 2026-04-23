@@ -91,11 +91,13 @@ services:
       REDIS_HOST: redis
       IDENTITY_SERVER_URL: http://identity-server:9000
       BACKUP_LOCAL_PATH: /var/backups/sheba-ledger
+      PROFILE_IMAGE_LOCAL_PATH: /var/lib/sheba-ledger/profile-images
       REPORT_TEMP_DIR: /tmp/sheba-reports
       AT_API_KEY: sandbox
       AT_USERNAME: sandbox
     volumes:
       - backup_data:/var/backups/sheba-ledger
+      - profile_image_data:/var/lib/sheba-ledger/profile-images
     depends_on:
       identity-server:
         condition: service_healthy
@@ -107,3 +109,4 @@ services:
 volumes:
   pg_data:
   backup_data:
+  profile_image_data:

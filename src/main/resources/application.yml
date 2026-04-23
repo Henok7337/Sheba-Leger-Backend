@@ -9,6 +9,10 @@ spring:
   profiles:
     active: local
     default: local
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
 
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
@@ -136,6 +140,11 @@ backup:
   pg-dump:
     executable: ${PGDUMP_PATH:pg_dump}
 
+# ── Profile Image Storage ────────────────────────────────────────────────────
+profile-image:
+  storage:
+    local-path: ${PROFILE_IMAGE_LOCAL_PATH:/var/lib/sheba-ledger/profile-images}
+
 # ── Sync Configuration ──────────────────────────────────────────────────────
 sync:
   batch-size: 50
@@ -173,6 +182,11 @@ sheba:
       threshold: 0.80
       # Multiplier to increase the impact of AI results on the total risk score
       weight-multiplier: 1.5
+
+sheba:
+  fraud-detection:
+    xgboost:
+      enabled: true
 
 # ── Reports ─────────────────────────────────────────────────────────────────
 reports:
@@ -216,6 +230,7 @@ identity-server:
   introspection-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/introspect
   validation-probe-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/validate
   swagger-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/swagger-ui/index.html
+  enforce-latest-token: false
 
 # ── Jasypt encryption ────────────────────────────────────────────────────────
 jasypt:

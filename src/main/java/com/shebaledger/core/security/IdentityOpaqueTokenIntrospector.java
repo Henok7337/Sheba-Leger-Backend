@@ -52,6 +52,9 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Value("${identity-server.allow-unverified-jwt-fallback:false}")
     private boolean allowUnverifiedJwtFallback;
 
+    @Value("${identity-server.enforce-latest-token:false}")
+    private boolean enforceLatestToken;
+
     @Value("${spring.security.oauth2.client.registration.core-client.client-id}")
     private String clientId;
 
@@ -67,6 +70,13 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Override
     public OAuth2AuthenticatedPrincipal introspect(String token) {
         try {
+            if (isLikelyJwt(token)) {
+                OAuth2AuthenticatedPrincipal localJwtPrincipal = tryValidateJwtLocally(token);
+                if (localJwtPrincipal != null) {
+                    return localJwtPrincipal;
+                }
+            }
+
             Map<String, Object> introspection;
             try {
                 introspection = introspectTokenAtIdentityServer(token);
@@ -161,8 +171,17 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
             throw identityUnavailable(identityUnavailableMessage());
         }
 
+        OAuth2AuthenticatedPrincipal localJwtPrincipal = tryValidateJwtLocally(token);
+        if (localJwtPrincipal != null) {
+            return localJwtPrincipal;
+        }
+
+        return validateJwtWithoutSignatureWhenAllowed(token);
+    }
+
+    private OAuth2AuthenticatedPrincipal tryValidateJwtLocally(String token) {
         if (jwtDecoder == null) {
-            return validateJwtWithoutSignatureWhenAllowed(token);
+            return null;
         }
 
         try {
@@ -174,7 +193,7 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
             Date issuedAt = jwt.getIssuedAt() != null ? Date.from(jwt.getIssuedAt()) : null;
             return buildPrincipal(claims, issuedAt);
         } catch (JwtException ex) {
-            return validateJwtWithoutSignatureWhenAllowed(token);
+            return null;
         }
     }
 
@@ -265,7 +284,7 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
 
     private boolean isExpired(Map<String, Object> claims) {
         Instant exp = toInstantClaim(claims.get("exp"));
-        return exp == null || exp.isBefore(Instant.now());
+        return exp != null && exp.isBefore(Instant.now());
     }
 
     private Instant toInstantClaim(Object value) {
@@ -351,6 +370,10 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     }
 
     private void enforceLatestToken(String principalName, Instant issuedAt) {
+        if (!enforceLatestToken) {
+            return;
+        }
+
         latestIssuedAtByPrincipal.compute(principalName, (key, latestSeen) -> {
             if (latestSeen != null && issuedAt.isBefore(latestSeen)) {
                 throw invalidToken("Token has been superseded by a newer login token");

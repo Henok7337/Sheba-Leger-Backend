@@ -419,13 +419,15 @@ public class ReportService {
                               Instant to,
                               CalendarType calendarType,
                               List<String> actions,
-                              UUID groupId) throws IOException {
+                              UUID groupId,
+                              String search,
+                              String actionType) throws IOException {
         ReportWindow window = resolveWindow(timePreset, from, to, calendarType, groupId);
         ExportReportType resolvedType = resolveExportReportType(reportType, actions);
 
         return format == ExportFormat.EXCEL
-                ? buildUnifiedExcel(window, resolvedType, actions)
-                : buildUnifiedPdf(window, resolvedType, actions);
+                ? buildUnifiedExcel(window, resolvedType, actions, search, actionType)
+                : buildUnifiedPdf(window, resolvedType, actions, search, actionType);
     }
 
     public ExportReportType resolveExportReportType(String reportType, List<String> actions) {
@@ -514,20 +516,56 @@ public class ReportService {
                                                         Instant to,
                                                         CalendarType calendarType,
                                                         List<String> actions,
-                                                        UUID groupId) {
+                                                        UUID groupId,
+                                                        String search,
+                                                        String actionType) {
         ReportWindow window = resolveWindow(timePreset, from, to, calendarType, groupId);
         List<String> normalizedActions = normalizeAuditActions(actions);
+        List<String> actionFilters;
+        if (actionType != null && !actionType.isBlank()) {
+            List<String> merged = new ArrayList<>(normalizedActions);
+            merged.add(normalizeAction(actionType));
+            actionFilters = merged.stream().filter(a -> !a.isBlank()).distinct().toList();
+        } else {
+            actionFilters = normalizedActions;
+        }
 
         List<AuditLog> logs = auditRepo.findAllByDateRange(window.from(), window.to());
-        if (!normalizedActions.isEmpty()) {
-            logs = logs.stream().filter(l -> normalizedActions.contains(normalizeAction(l.getAction()))).toList();
+        logs = logs.stream()
+                .filter(l -> !"TOKEN_SHARED".equals(normalizeAction(l.getAction())))
+                .toList();
+
+        if (!actionFilters.isEmpty()) {
+            logs = logs.stream().filter(l -> actionFilters.contains(normalizeAction(l.getAction()))).toList();
         }
         if (window.groupId() != null) {
             String gid = window.groupId().toString();
             logs = logs.stream().filter(l -> matchesGroup(l, gid)).toList();
         }
+        if (search != null && !search.isBlank()) {
+            String needle = search.trim().toLowerCase(Locale.ROOT);
+            logs = logs.stream().filter(l -> matchesSearch(l, needle)).toList();
+        }
 
         return logs.stream().map(this::mapAuditLogRow).toList();
+    }
+
+    public Map<String, Object> getAuditLogEntryDetail(Long logId) {
+        AuditLog log = auditRepo.findById(logId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Audit log entry not found"));
+
+        String beforeText = extractChangeText(log.getPreValue());
+        String afterText = extractChangeText(log.getPostValue());
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("logId", log.getLogId());
+        detail.put("timestamp", toUtcDisplay(log.getEventTimestamp()));
+        detail.put("actor", buildActorDisplay(log));
+        detail.put("action", toActionDisplay(log.getAction()));
+        detail.put("ipAddressOrDeviceId", firstNonNull(normalizeStringValue(log.getIpAddress()), normalizeStringValue(log.getDeviceId()), "N/A"));
+        detail.put("before", beforeText);
+        detail.put("after", afterText);
+        detail.put("integrity", buildIntegrityMask(log.getLogId()));
+        return detail;
     }
 
     public File exportAuditLogReport(ExportFormat format,
@@ -536,9 +574,11 @@ public class ReportService {
                                      Instant to,
                                      CalendarType calendarType,
                                      List<String> actions,
-                                     UUID groupId) throws IOException {
+                                     UUID groupId,
+                                     String search,
+                                     String actionType) throws IOException {
         ReportWindow window = resolveWindow(timePreset, from, to, calendarType, groupId);
-        List<Map<String, Object>> rows = getAuditLogReport(timePreset, from, to, calendarType, actions, groupId);
+        List<Map<String, Object>> rows = getAuditLogReport(timePreset, from, to, calendarType, actions, groupId, search, actionType);
         return format == ExportFormat.EXCEL ? buildAuditLogExcel(window, rows) : buildAuditLogPdf(window, rows);
     }
 
@@ -793,13 +833,17 @@ public class ReportService {
         return timestamp != null && !timestamp.isBefore(window.from()) && !timestamp.isAfter(window.to());
     }
 
-    private File buildUnifiedExcel(ReportWindow window, ExportReportType reportType, List<String> actions) throws IOException {
+    private File buildUnifiedExcel(ReportWindow window,
+                                   ExportReportType reportType,
+                                   List<String> actions,
+                                   String search,
+                                   String actionType) throws IOException {
         try (Workbook wb = new XSSFWorkbook()) {
             if (reportType == ExportReportType.FINANCIAL_SUMMARY || reportType == ExportReportType.ALL_REPORTS) {
                 addFinancialSummarySheets(wb, window);
             }
             if (reportType == ExportReportType.AUDIT_LOG || reportType == ExportReportType.ALL_REPORTS) {
-                addAuditLogSheet(wb, window, actions);
+                addAuditLogSheet(wb, window, actions, search, actionType);
             }
             if (reportType == ExportReportType.DEFAULTER_REPORT || reportType == ExportReportType.ALL_REPORTS) {
                 addDefaulterSheet(wb, window);
@@ -816,7 +860,11 @@ public class ReportService {
         }
     }
 
-    private File buildUnifiedPdf(ReportWindow window, ExportReportType reportType, List<String> actions) throws IOException {
+    private File buildUnifiedPdf(ReportWindow window,
+                                 ExportReportType reportType,
+                                 List<String> actions,
+                                 String search,
+                                 String actionType) throws IOException {
         File file = File.createTempFile("reports-export-", ".pdf", new File(ensureTempDir()));
         try (PdfWriter writer = new PdfWriter(file);
              com.itextpdf.kernel.pdf.PdfDocument pdf = new com.itextpdf.kernel.pdf.PdfDocument(writer);
@@ -832,7 +880,7 @@ public class ReportService {
                 addFinancialSummaryPdfSection(document, window);
             }
             if (reportType == ExportReportType.AUDIT_LOG || reportType == ExportReportType.ALL_REPORTS) {
-                addAuditLogPdfSection(document, window, actions);
+                addAuditLogPdfSection(document, window, actions, search, actionType);
             }
             if (reportType == ExportReportType.DEFAULTER_REPORT || reportType == ExportReportType.ALL_REPORTS) {
                 addDefaulterPdfSection(document, window);
@@ -880,8 +928,12 @@ public class ReportService {
         }
     }
 
-    private void addAuditLogSheet(Workbook wb, ReportWindow window, List<String> actions) {
-        List<Map<String, Object>> rows = getAuditLogReport(TimePreset.CUSTOM, window.from(), window.to(), window.calendarType(), actions, window.groupId());
+    private void addAuditLogSheet(Workbook wb,
+                                  ReportWindow window,
+                                  List<String> actions,
+                                  String search,
+                                  String actionType) {
+        List<Map<String, Object>> rows = getAuditLogReport(TimePreset.CUSTOM, window.from(), window.to(), window.calendarType(), actions, window.groupId(), search, actionType);
         Sheet sheet = wb.createSheet("Audit Log");
         Row header = sheet.createRow(0);
         header.createCell(0).setCellValue("Timestamp");
@@ -981,8 +1033,12 @@ public class ReportService {
         document.add(new Paragraph(" "));
     }
 
-    private void addAuditLogPdfSection(Document document, ReportWindow window, List<String> actions) {
-        List<Map<String, Object>> rows = getAuditLogReport(TimePreset.CUSTOM, window.from(), window.to(), window.calendarType(), actions, window.groupId());
+    private void addAuditLogPdfSection(Document document,
+                                       ReportWindow window,
+                                       List<String> actions,
+                                       String search,
+                                       String actionType) {
+        List<Map<String, Object>> rows = getAuditLogReport(TimePreset.CUSTOM, window.from(), window.to(), window.calendarType(), actions, window.groupId(), search, actionType);
         document.add(new Paragraph("Audit Log"));
         Table table = new Table(4);
         table.addHeaderCell(new com.itextpdf.layout.element.Cell().add(new Paragraph("Timestamp")));
@@ -1107,18 +1163,16 @@ public class ReportService {
             return List.of();
         }
 
-        Set<String> allowed = Set.of("LOAN_APPROVED", "LOAN_PENDING", "LOAN_REJECTED", "MEMBER_ADDED", "MEETING_HELD");
-        List<String> normalized = actions.stream().map(this::normalizeAction).toList();
-        for (String action : normalized) {
-            if (!allowed.contains(action)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported audit action: " + action);
-            }
-        }
-        return normalized;
+        return actions.stream()
+                .map(this::normalizeAction)
+                .filter(a -> !a.isBlank())
+                .distinct()
+                .toList();
     }
 
     private String normalizeAction(String action) {
-        return action == null ? "" : action.trim().toUpperCase(Locale.ROOT).replace(' ', '_');
+        String normalized = normalizeStringValue(action);
+        return normalized == null ? "" : normalized.trim().toUpperCase(Locale.ROOT).replace(' ', '_');
     }
 
     private boolean matchesGroup(AuditLog log, String groupId) {
@@ -1130,12 +1184,109 @@ public class ReportService {
     }
 
     private Map<String, Object> mapAuditLogRow(AuditLog log) {
-        Map<String, Object> row = new HashMap<>();
-        row.put("timestamp", log.getEventTimestamp());
-        row.put("action", normalizeAction(log.getAction()));
-        row.put("user", log.getActorName() != null ? log.getActorName() : log.getActorId());
-        row.put("details", buildAuditDetails(log));
+        String beforeText = extractChangeText(log.getPreValue());
+        String afterText = extractChangeText(log.getPostValue());
+        String actorDisplay = buildActorDisplay(log);
+
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("logId", log.getLogId());
+        row.put("timestamp", toUtcDisplay(log.getEventTimestamp()));
+        row.put("actor", actorDisplay);
+        row.put("action", toActionDisplay(log.getAction()));
+        row.put("ipAddress", firstNonNull(normalizeStringValue(log.getIpAddress()), "N/A"));
+        row.put("before", beforeText);
+        row.put("after", afterText);
+        row.put("changes", "Before: " + beforeText + "\n\nAfter: " + afterText);
+        row.put("integrity", buildIntegrityMask(log.getLogId()));
+        row.put("details", "View");
+
+        // Backward-compatibility keys consumed by current frontend/tests.
+        row.put("user", actorDisplay);
         return row;
+    }
+
+    private boolean matchesSearch(AuditLog log, String needleLowerCase) {
+        return containsIgnoreCase(log.getActorId(), needleLowerCase)
+                || containsIgnoreCase(log.getActorName(), needleLowerCase)
+                || containsIgnoreCase(log.getAction(), needleLowerCase)
+                || containsIgnoreCase(log.getIpAddress(), needleLowerCase)
+                || containsIgnoreCase(log.getDeviceId(), needleLowerCase)
+                || containsIgnoreCase(log.getPreValue(), needleLowerCase)
+                || containsIgnoreCase(log.getPostValue(), needleLowerCase);
+    }
+
+    private boolean containsIgnoreCase(String source, String needleLowerCase) {
+        return source != null && source.toLowerCase(Locale.ROOT).contains(needleLowerCase);
+    }
+
+    private String toUtcDisplay(Instant timestamp) {
+        if (timestamp == null) {
+            return "N/A";
+        }
+        return timestamp.atOffset(ZoneOffset.UTC)
+                .toLocalDateTime()
+                .toString()
+                .replace('T', ' ') + " UTC";
+    }
+
+    private String buildActorDisplay(AuditLog log) {
+        String actorId = normalizeStringValue(log.getActorId());
+        String actorName = normalizeStringValue(log.getActorName());
+        if (actorId == null || actorId.isBlank()) {
+            return actorName != null && !actorName.isBlank() ? actorName : "N/A";
+        }
+        if (actorName == null || actorName.isBlank() || actorName.equalsIgnoreCase(actorId)) {
+            return actorId;
+        }
+        return actorId + " (" + actorName + ")";
+    }
+
+    private String toActionDisplay(String action) {
+        String normalized = normalizeAction(action);
+        if (normalized.isBlank()) {
+            return "N/A";
+        }
+        String[] parts = normalized.split("_");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isBlank()) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(' ');
+            }
+            sb.append(p.substring(0, 1)).append(p.substring(1).toLowerCase(Locale.ROOT));
+        }
+        return sb.toString();
+    }
+
+    private String extractChangeText(String raw) {
+        Map<String, Object> parsed = parseJsonMap(raw);
+        if (!parsed.isEmpty()) {
+            return parsed.entrySet().stream()
+                    .map(e -> toLabel(e.getKey()) + ": " + String.valueOf(e.getValue()))
+                    .collect(Collectors.joining("; "));
+        }
+        String normalized = normalizeStringValue(raw);
+        return normalized == null || normalized.isBlank() ? "N/A" : normalized;
+    }
+
+    private String toLabel(String key) {
+        if (key == null || key.isBlank()) {
+            return "Field";
+        }
+        String spaced = key.replace('_', ' ')
+                .replaceAll("([a-z])([A-Z])", "$1 $2")
+                .trim();
+        if (spaced.isEmpty()) {
+            return "Field";
+        }
+        return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
+    }
+
+    private String buildIntegrityMask(Long logId) {
+        long value = logId != null ? logId : 0L;
+        return String.format("%06d", value);
     }
 
     private String buildAuditDetails(AuditLog log) {
@@ -1159,10 +1310,10 @@ public class ReportService {
             }
             default -> {
                 if (log.getPostValue() != null && !log.getPostValue().isBlank()) {
-                    yield log.getPostValue();
+                    yield normalizeStringValue(log.getPostValue());
                 }
                 if (log.getPreValue() != null && !log.getPreValue().isBlank()) {
-                    yield log.getPreValue();
+                    yield normalizeStringValue(log.getPreValue());
                 }
                 yield "N/A";
             }
@@ -1187,6 +1338,39 @@ public class ReportService {
         } catch (Exception ex) {
             return Map.of();
         }
+    }
+
+    private String normalizeStringValue(String raw) {
+        if (raw == null) {
+            return null;
+        }
+
+        String value = raw.trim();
+        if (value.isEmpty()) {
+            return value;
+        }
+
+        // Some audit fields are stored as JSON string literals; unwrap them repeatedly.
+        for (int i = 0; i < 3; i++) {
+            try {
+                String parsed = objectMapper.readValue(value, String.class);
+                if (parsed == null) {
+                    break;
+                }
+                String next = parsed.trim();
+                if (next.equals(value)) {
+                    break;
+                }
+                value = next;
+            } catch (Exception ignored) {
+                break;
+            }
+        }
+
+        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+            return value.substring(1, value.length() - 1).trim();
+        }
+        return value;
     }
 
     private void writeGroupPerformanceTable(Document document, UUID groupId) {
