@@ -29,7 +29,7 @@ public class XGBoostFilter implements RuleFilter {
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
+    public double calculateRisk(Map<String, Object> transactionData) {
         try {
             XGBoostModelService modelService = modelServiceProvider.getIfAvailable();
             if (modelService == null) {

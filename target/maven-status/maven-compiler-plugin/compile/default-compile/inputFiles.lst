@@ -104,6 +104,7 @@
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/AuditService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/BackupService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/FraudFeedbackService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/FraudService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/GraphAnalysisService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/LocationService.java
@@ -126,6 +127,7 @@
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/fraud_detection/engine/AttendanceGateFilter.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/fraud_detection/engine/BenfordLawFilter.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/fraud_detection/engine/EvaluationContext.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/fraud_detection/engine/FraudDataMapper.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/fraud_detection/engine/RuleFilter.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/fraud_detection/engine/TransactionEvaluationEngine.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/fraud_detection/engine/VelocityFilter.java

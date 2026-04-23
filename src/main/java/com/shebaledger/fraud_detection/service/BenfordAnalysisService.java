@@ -1,6 +1,7 @@
 package com.shebaledger.fraud_detection.service;
 
   import com.shebaledger.fraud_detection.engine.BenfordLawFilter;
+import com.shebaledger.fraud_detection.engine.FraudDataMapper;
 import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.entity.FraudRule;
 import com.shebaledger.core.entity.Transaction;
@@ -16,7 +17,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * BenfordAnalysisService
@@ -35,6 +38,7 @@ import java.util.Optional;
 public class BenfordAnalysisService {
     
     private final BenfordLawFilter benfordFilter;
+    private final FraudDataMapper fraudDataMapper;
     private final FraudRuleRepository ruleRepository;
     private final TransactionRepository transactionRepository;
     private final VSLAGroupRepository groupRepository;
@@ -94,9 +98,18 @@ public class BenfordAnalysisService {
             return;
         }
         
-        // CRITICAL FIX: Evaluate the entire dataset at once (NOT per transaction)
-        // This eliminates the 250Ã—250 = 62,500 row load from recursive queries
-        FraudAssessment assessment = benfordFilter.evaluateDataset(transactions, benfordRule);
+        // Extract amounts for batch analysis
+        Map<String, Object> batchPayload = fraudDataMapper.mapTransactionBatch(transactions);
+        
+        // Use standardized calculateRisk with Map payload
+        Map<String, Object> payload = fraudDataMapper.enrichWithRule(batchPayload, benfordRule.getThresholdValue().doubleValue());
+        double riskScore = benfordFilter.calculateRisk(payload);
+        
+        FraudAssessment assessment = FraudAssessment.builder()
+            .riskScore(riskScore)
+            .reason(benfordFilter.getReason())
+            .filterName(benfordFilter.getFilterName())
+            .build();
 
         // If the dataset is anomalous, flag the GROUP (not a single transaction)
         if (assessment.getRiskScore() >= benfordRule.getThresholdValue().doubleValue()) {

@@ -19,6 +19,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import com.shebaledger.core.service.CommunicationService;
 import com.shebaledger.fraud_detection.engine.TransactionEvaluationEngine;
+import com.shebaledger.fraud_detection.engine.FraudDataMapper;
 
 /**
  * Real-time fraud detection and risk monitoring.
@@ -45,9 +46,8 @@ public class FraudService {
     private final VSLAGroupRepository groupRepo;
     private final AuditService auditService;
 private final CommunicationService communicationService;
-
-// 2. USE THE NEW DECOUPLED ENGINE (Replacing FraudEngineService)
-private final TransactionEvaluationEngine transactionEvaluationEngine;
+    private final TransactionEvaluationEngine transactionEvaluationEngine;
+    private final FraudDataMapper fraudDataMapper;
     @Value("${fraud.velocity-limit}")
     private int velocityLimit;
     @Value("${fraud.round-number-threshold}")
@@ -82,36 +82,15 @@ private final TransactionEvaluationEngine transactionEvaluationEngine;
     @Transactional
     public void runAdvancedAnalysis(Transaction transaction) {
         try {
-            if (transactionEvaluationEngine != null && transaction != null) {
-                transactionEvaluationEngine.evaluate(buildTransactionPayload(transaction));
-            }
-        } catch (Exception ex) {
-            log.error("Advanced fraud analysis failed for tx {}: {}", transaction != null ? transaction.getId() : null, ex.getMessage());
-        }
-    }
+            // Use FraudDataMapper for consistent payload building
+            Map<String, Object> payload = fraudDataMapper.mapTransaction(transaction);
 
-    private Map<String, Object> buildTransactionPayload(Transaction transaction) {
-        Map<String, Object> payload = new HashMap<>();
-        if (transaction.getMember() != null && transaction.getMember().getId() != null) {
-            payload.put("memberId", transaction.getMember().getId().toString());
+            // Pass the flat map to the new engine
+            transactionEvaluationEngine.evaluate(payload);
+            
+        } catch (Exception ex) {
+            log.error("Advanced fraud analysis failed for tx {}: {}", transaction.getId(), ex.getMessage());
         }
-        if (transaction.getGroup() != null && transaction.getGroup().getId() != null) {
-            payload.put("tenantId", transaction.getGroup().getId().toString());
-        }
-        if (transaction.getMeeting() != null && transaction.getMeeting().getId() != null) {
-            payload.put("meetingId", transaction.getMeeting().getId().toString());
-        }
-        if (transaction.getType() != null) {
-            payload.put("type", transaction.getType().name());
-        }
-        if (transaction.getAmount() != null) {
-            payload.put("amount", transaction.getAmount());
-        }
-        if (transaction.getTransactionTimestamp() != null) {
-            payload.put("transactionTimestamp", transaction.getTransactionTimestamp().toString());
-        }
-        payload.put("originDevice", transaction.getOriginDevice());
-        return payload;
     }
 
     /* ------------------------------------------------------------------ */
@@ -270,7 +249,8 @@ private final TransactionEvaluationEngine transactionEvaluationEngine;
         final VSLAGroupRepository groupRepo, 
         final AuditService auditService, 
         final CommunicationService communicationService,
-        final TransactionEvaluationEngine transactionEvaluationEngine // Use the decoupled engine
+        final TransactionEvaluationEngine transactionEvaluationEngine, // Use the decoupled engine
+        final FraudDataMapper fraudDataMapper
     ) {
         this.alertRepo = alertRepo;
         this.memberRepo = memberRepo;
@@ -279,5 +259,6 @@ private final TransactionEvaluationEngine transactionEvaluationEngine;
         this.auditService = auditService;
         this.communicationService = communicationService;
         this.transactionEvaluationEngine = transactionEvaluationEngine;
+        this.fraudDataMapper = fraudDataMapper;
     }
 }

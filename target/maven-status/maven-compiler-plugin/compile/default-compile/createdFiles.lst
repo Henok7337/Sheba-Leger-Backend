@@ -81,6 +81,7 @@ com/shebaledger/core/security/CoreJwtAuthenticationConverter.class
 com/shebaledger/core/entity/Meeting.class
 com/shebaledger/core/entity/SyncRecord$SyncRecordBuilder.class
 com/shebaledger/core/entity/FraudRule$RuleCategory.class
+com/shebaledger/fraud_detection/engine/FraudDataMapper.class
 com/shebaledger/core/repository/MemberProfileImageRepository.class
 com/shebaledger/core/controller/SyncController.class
 com/shebaledger/core/service/CommunicationService$DefaultSmsTemplate.class
@@ -186,10 +187,12 @@ com/shebaledger/core/dto/request/RestoreBackupRequest.class
 com/shebaledger/core/service/SyncWorkerService.class
 com/shebaledger/core/controller/LocationController.class
 com/shebaledger/core/entity/UssdMenu.class
+com/shebaledger/core/service/FraudFeedbackService.class
 com/shebaledger/core/service/ReportService$ShareOutRow.class
 com/shebaledger/fraud_detection/engine/RuleFilter.class
 com/shebaledger/core/security/IdentityServerClient.class
 com/shebaledger/core/controller/BackupController.class
+com/shebaledger/core/service/FraudFeedbackService$FeedbackStats.class
 com/shebaledger/core/model/FraudAssessment$FraudAssessmentBuilder.class
 com/shebaledger/core/entity/FraudAlert$FraudAlertBuilder.class
 com/shebaledger/core/controller/MeetingManagementController.class

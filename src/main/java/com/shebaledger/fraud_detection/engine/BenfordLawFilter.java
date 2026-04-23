@@ -24,7 +24,7 @@ public class BenfordLawFilter implements RuleFilter {
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
+    public double calculateRisk(Map<String, Object> transactionData) {
         // This filter typically processes a batch of transaction amounts
         @SuppressWarnings("unchecked")
         List<Double> amounts = (List<Double>) transactionData.get("batchAmounts");
@@ -49,7 +49,7 @@ public class BenfordLawFilter implements RuleFilter {
         }
 
         double averageMad = totalMad / 9;
-        double threshold = rule.getThresholdValue().doubleValue();
+        double threshold = (Double) transactionData.getOrDefault("threshold", 0.1);
 
         if (averageMad > threshold) {
             this.lastReason = String.format(
@@ -70,8 +70,11 @@ public class BenfordLawFilter implements RuleFilter {
                 .map(BigDecimal::doubleValue)
                 .toList();
 
-        Map<String, Object> payload = Map.of("batchAmounts", amounts);
-        double risk = calculateRisk(payload, rule);
+        Map<String, Object> payload = Map.of(
+            "batchAmounts", amounts,
+            "threshold", rule.getThresholdValue().doubleValue()
+        );
+        double risk = calculateRisk(payload);
 
         return FraudAssessment.builder()
                 .riskScore(risk)

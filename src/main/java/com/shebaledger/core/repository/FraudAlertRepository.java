@@ -18,6 +18,12 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
     List<FraudAlert> findByMember_Id(UUID memberId);
     List<FraudAlert> findBySeverity(FraudAlert.Severity severity);
 
+    // ACTIVE LEARNING: Find alerts awaiting feedback
+    List<FraudAlert> findByConfirmedFraudIsNullAndIsActiveTrue();
+
+    // PREVENT DOUBLE PERSISTENCE: Check for existing alerts
+    boolean existsByTransaction_IdAndRuleId(UUID transactionId, UUID ruleId);
+
     @Query("SELECT f FROM FraudAlert f WHERE f.group.id = :gid ORDER BY f.createdAt DESC")
     Page<FraudAlert> findByGroupId(@Param("gid") UUID groupId, Pageable pageable);
 

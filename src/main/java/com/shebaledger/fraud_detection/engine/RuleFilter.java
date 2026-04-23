@@ -36,7 +36,7 @@ public interface RuleFilter {
     /**
      * Returns a numeric risk score from the supplied transaction payload.
      */
-    double calculateRisk(Map<String, Object> transactionData, FraudRule rule);
+    double calculateRisk(Map<String, Object> transactionData);
 
     /**
      * Returns the last reason generated during the most recent evaluation.
