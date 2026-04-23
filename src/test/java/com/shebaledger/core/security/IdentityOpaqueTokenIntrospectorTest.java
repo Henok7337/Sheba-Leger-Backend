@@ -10,7 +10,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.time.Instant;
 import java.util.Map;
@@ -26,13 +26,25 @@ import static org.mockito.Mockito.when;
 class IdentityOpaqueTokenIntrospectorTest {
 
     @Test
+    @SuppressWarnings("unchecked")
     void shouldAcceptOpaqueTokenFromIdentityIntrospectionWithoutJwtParsing() {
-        RestTemplate restTemplate = mock(RestTemplate.class);
+        RestClient restClient = mock(RestClient.class);
+        RestClient.RequestBodyUriSpec uriSpec = mock(RestClient.RequestBodyUriSpec.class);
+        RestClient.RequestBodySpec bodySpec = mock(RestClient.RequestBodySpec.class);
+        RestClient.ResponseSpec responseSpec = mock(RestClient.ResponseSpec.class);
+
+        when(restClient.post()).thenReturn(uriSpec);
+        when(uriSpec.uri(anyString())).thenReturn(bodySpec);
+        when(bodySpec.headers(any())).thenReturn(bodySpec);
+        when(bodySpec.contentType(any())).thenReturn(bodySpec);
+        when(bodySpec.body(any(Object.class))).thenReturn(bodySpec);
+        when(bodySpec.retrieve()).thenReturn(responseSpec);
+
         JwtDecoder jwtDecoder = mock(JwtDecoder.class);
-        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate, jwtDecoder);
+        IdentityOpaqueTokenIntrospector introspector = introspector(restClient, jwtDecoder);
 
         Instant now = Instant.now();
-        when(restTemplate.exchange(anyString(), any(), any(), any(ParameterizedTypeReference.class)))
+        when(responseSpec.toEntity(any(ParameterizedTypeReference.class)))
                 .thenReturn(ResponseEntity.ok(Map.of(
                         "active", true,
                         "sub", "member-1",
@@ -47,12 +59,24 @@ class IdentityOpaqueTokenIntrospectorTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void shouldReturnTemporarilyUnavailableWhenIdentityIsDownForOpaqueToken() {
-        RestTemplate restTemplate = mock(RestTemplate.class);
-        JwtDecoder jwtDecoder = mock(JwtDecoder.class);
-        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate, jwtDecoder);
+        RestClient restClient = mock(RestClient.class);
+        RestClient.RequestBodyUriSpec uriSpec = mock(RestClient.RequestBodyUriSpec.class);
+        RestClient.RequestBodySpec bodySpec = mock(RestClient.RequestBodySpec.class);
+        RestClient.ResponseSpec responseSpec = mock(RestClient.ResponseSpec.class);
 
-        when(restTemplate.exchange(anyString(), any(), any(), any(ParameterizedTypeReference.class)))
+        when(restClient.post()).thenReturn(uriSpec);
+        when(uriSpec.uri(anyString())).thenReturn(bodySpec);
+        when(bodySpec.headers(any())).thenReturn(bodySpec);
+        when(bodySpec.contentType(any())).thenReturn(bodySpec);
+        when(bodySpec.body(any(Object.class))).thenReturn(bodySpec);
+        when(bodySpec.retrieve()).thenReturn(responseSpec);
+
+        JwtDecoder jwtDecoder = mock(JwtDecoder.class);
+        IdentityOpaqueTokenIntrospector introspector = introspector(restClient, jwtDecoder);
+
+        when(responseSpec.toEntity(any(ParameterizedTypeReference.class)))
                 .thenThrow(new RestClientException("identity down"));
 
         OAuth2AuthenticationException ex = assertThrows(
@@ -65,12 +89,24 @@ class IdentityOpaqueTokenIntrospectorTest {
 
 
     @Test
+    @SuppressWarnings("unchecked")
     void shouldFallbackToLocalJwtWhenIdentityIsDownForJwtToken() {
-        RestTemplate restTemplate = mock(RestTemplate.class);
-        JwtDecoder jwtDecoder = mock(JwtDecoder.class);
-        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate, jwtDecoder);
+        RestClient restClient = mock(RestClient.class);
+        RestClient.RequestBodyUriSpec uriSpec = mock(RestClient.RequestBodyUriSpec.class);
+        RestClient.RequestBodySpec bodySpec = mock(RestClient.RequestBodySpec.class);
+        RestClient.ResponseSpec responseSpec = mock(RestClient.ResponseSpec.class);
 
-        when(restTemplate.exchange(anyString(), any(), any(), any(ParameterizedTypeReference.class)))
+        when(restClient.post()).thenReturn(uriSpec);
+        when(uriSpec.uri(anyString())).thenReturn(bodySpec);
+        when(bodySpec.headers(any())).thenReturn(bodySpec);
+        when(bodySpec.contentType(any())).thenReturn(bodySpec);
+        when(bodySpec.body(any(Object.class))).thenReturn(bodySpec);
+        when(bodySpec.retrieve()).thenReturn(responseSpec);
+
+        JwtDecoder jwtDecoder = mock(JwtDecoder.class);
+        IdentityOpaqueTokenIntrospector introspector = introspector(restClient, jwtDecoder);
+
+        when(responseSpec.toEntity(any(ParameterizedTypeReference.class)))
                 .thenThrow(new RestClientException("identity down"));
 
         Instant now = Instant.now();
@@ -80,6 +116,7 @@ class IdentityOpaqueTokenIntrospectorTest {
                 .expiresAt(now.plusSeconds(600))
                 .claim("sub", "member-2")
                 .build();
+
         when(jwtDecoder.decode("header.payload.signature")).thenReturn(jwt);
 
         OAuth2AuthenticatedPrincipal principal = introspector.introspect("header.payload.signature");
@@ -89,12 +126,12 @@ class IdentityOpaqueTokenIntrospectorTest {
     }
 
 
-    private IdentityOpaqueTokenIntrospector introspector(RestTemplate restTemplate, JwtDecoder jwtDecoder) {
+    private IdentityOpaqueTokenIntrospector introspector(RestClient restClient, JwtDecoder jwtDecoder) {
         @SuppressWarnings("unchecked")
         ObjectProvider<JwtDecoder> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(jwtDecoder);
 
-        IdentityOpaqueTokenIntrospector introspector = new IdentityOpaqueTokenIntrospector(restTemplate, provider);
+        IdentityOpaqueTokenIntrospector introspector = new IdentityOpaqueTokenIntrospector(restClient, provider);
         ReflectionTestUtils.setField(introspector, "identityBaseUrl", "http://localhost:9000");
         ReflectionTestUtils.setField(introspector, "introspectionUrl", "http://localhost:9000/api/v1/oauth2/introspect");
         ReflectionTestUtils.setField(introspector, "validationProbeUrl", "http://localhost:9000/api/v1/oauth2/validate");

@@ -30,7 +30,7 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
 
     @Query(value = "SELECT f.member_id AS userId, f.evidence_data->>'deviceId' AS deviceId, COUNT(DISTINCT f.member_id) AS hitCount " +
                    "FROM fraud_alerts f " +
-                   "WHERE f.group_id = :groupId AND f.evidence_data ? 'deviceId' " +
+                   "WHERE f.group_id = :groupId AND f.evidence_data->>'deviceId' IS NOT NULL " +
                    "GROUP BY f.evidence_data->>'deviceId' " +
                    "HAVING COUNT(DISTINCT f.member_id) > 1", nativeQuery = true)
     List<com.shebaledger.core.dto.response.CliqueProjection> findDeviceSharingCliques(@Param("groupId") UUID groupId);

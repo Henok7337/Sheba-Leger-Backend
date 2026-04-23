@@ -57,6 +57,11 @@ sync:
   auto:
     enabled: false
 
+fraud:
+  velocity-limit: 10
+  round-number-threshold: 0.20
+  auto-block-score: 80
+
 reports:
   retention-days: 30
 

@@ -20,7 +20,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.time.Instant;
 import java.util.*;
@@ -32,7 +32,8 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     private static final ParameterizedTypeReference<Map<String, Object>> MAP_RESPONSE_TYPE =
             new ParameterizedTypeReference<>() {};
 
-    private final RestTemplate restTemplate;
+    // 1. Swapped RestTemplate for RestClient
+    private final RestClient restClient;
     private final JwtDecoder jwtDecoder;
     private final ConcurrentMap<String, Instant> latestIssuedAtByPrincipal = new ConcurrentHashMap<>();
 
@@ -57,8 +58,9 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Value("${spring.security.oauth2.client.registration.core-client.client-secret}")
     private String clientSecret;
 
-    public IdentityOpaqueTokenIntrospector(RestTemplate restTemplate, ObjectProvider<JwtDecoder> jwtDecoderProvider) {
-        this.restTemplate = restTemplate;
+    // 2. Constructor injection updated
+    public IdentityOpaqueTokenIntrospector(RestClient restClient, ObjectProvider<JwtDecoder> jwtDecoderProvider) {
+        this.restClient = restClient;
         this.jwtDecoder = jwtDecoderProvider.getIfAvailable();
     }
 
@@ -108,23 +110,21 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         }
     }
 
+    // 3. Converted to RestClient fluent API
     private Map<String, Object> validateTokenAtIdentityServer(String token) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.setBasicAuth(clientId, clientSecret);
-
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("token", token);
 
         RestClientException lastError = null;
         for (String url : candidateValidationUrls()) {
             try {
-                ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                        url,
-                        HttpMethod.POST,
-                        new HttpEntity<>(body, headers),
-                        MAP_RESPONSE_TYPE
-                );
+                ResponseEntity<Map<String, Object>> response = restClient.post()
+                        .uri(url)
+                        .headers(headers -> headers.setBasicAuth(clientId, clientSecret))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .body(body)
+                        .retrieve()
+                        .toEntity(MAP_RESPONSE_TYPE);
 
                 Map<String, Object> result = new LinkedHashMap<>();
                 if (response.getBody() != null) {
@@ -197,23 +197,21 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         }
     }
 
+    // 4. Converted to RestClient fluent API
     private Map<String, Object> introspectTokenAtIdentityServer(String token) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.setBasicAuth(clientId, clientSecret);
-
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("token", token);
 
         RestClientException lastError = null;
         for (String url : candidateIntrospectionUrls()) {
             try {
-                ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                        url,
-                        HttpMethod.POST,
-                        new HttpEntity<>(body, headers),
-                        MAP_RESPONSE_TYPE
-                );
+                ResponseEntity<Map<String, Object>> response = restClient.post()
+                        .uri(url)
+                        .headers(headers -> headers.setBasicAuth(clientId, clientSecret))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .body(body)
+                        .retrieve()
+                        .toEntity(MAP_RESPONSE_TYPE);
 
                 Map<String, Object> result = new LinkedHashMap<>();
                 if (response.getBody() != null) {
