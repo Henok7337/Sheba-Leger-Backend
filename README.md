@@ -171,6 +171,21 @@ client credentials only:
 | POST | `/ussd/menus` | Create menu item |
 | PUT  | `/ussd/menus/{id}` | Update menu item |
 
+`POST /sms/send` accepts a JSON body with either a direct `message` or a `templateId` plus `templateVariables`.
+
+```json
+{
+  "phoneNumbers": ["+251900000000"],
+  "message": "Dear A, reminder: your meeting is scheduled for 11:30, Jan 14. Please bring your 50 ETB contribution. - Sheba Ledger",
+  "templateId": "248bfa89-1a97-4553-870b-d2e2d482eeff",
+  "templateVariables": {
+    "memberName": "Amina"
+  }
+}
+```
+
+> If you pass malformed JSON, the API now returns `400 Bad Request` with a clear parsing message.
+
 ### Location Management  `/api/v1/locations`
 
 | Method | Path | Description |
