@@ -33,6 +33,7 @@ public class MeetingManagementService {
     private final LoanRepository loanRepository;
     private final TransactionRepository transactionRepository;
     private final IdentityServerClient identityServerClient;
+    private final CommunicationService communicationService;
 
     public MeetingManagementService(MeetingRepository meetingRepository,
                                     MeetingContributionRepository contributionRepository,
@@ -41,7 +42,8 @@ public class MeetingManagementService {
                                     VSLAGroupRepository groupRepository,
                                     LoanRepository loanRepository,
                                     TransactionRepository transactionRepository,
-                                    IdentityServerClient identityServerClient) {
+                                    IdentityServerClient identityServerClient,
+                                    CommunicationService communicationService) {
         this.meetingRepository = meetingRepository;
         this.contributionRepository = contributionRepository;
         this.attendanceRepository = attendanceRepository;
@@ -50,6 +52,7 @@ public class MeetingManagementService {
         this.loanRepository = loanRepository;
         this.transactionRepository = transactionRepository;
         this.identityServerClient = identityServerClient;
+        this.communicationService = communicationService;
     }
 
     @Transactional
@@ -116,6 +119,17 @@ public class MeetingManagementService {
                 .originDevice("MEETING_API")
                 .build();
         transactionRepository.save(tx);
+
+        try {
+            communicationService.sendTemplateSms(member, SmsTemplate.TemplateType.CONTRIBUTION_CONFIRM, Map.of(
+                    "memberName", member.getFullName(),
+                    "amount", req.amount().toString(),
+                    "balance", member.getTotalSavings().toString()
+            ));
+        } catch (Exception e) {
+            // Log and continue - we don't want to fail the contribution if SMS fails
+            // It's already logged in CommunicationService
+        }
 
         return new MeetingResponseModels.MeetingContributionResponse(
                 meetingId,

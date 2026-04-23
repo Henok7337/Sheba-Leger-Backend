@@ -51,6 +51,7 @@ public class NotificationController {
         return ResponseEntity.ok(ApiResponse.ok("Notification preferences updated", preferenceService.updatePreferences(jwt.getSubject(), req)));
     }
 
+
     @GetMapping("/preferences/catalog")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<NotificationPreferencesCatalogResponse>> getPreferencesCatalog() {

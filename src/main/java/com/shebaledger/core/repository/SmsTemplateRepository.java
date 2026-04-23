@@ -12,5 +12,6 @@ import java.util.UUID;
 public interface SmsTemplateRepository extends JpaRepository<SmsTemplate, UUID> {
     Optional<SmsTemplate> findByTemplateName(String name);
     List<SmsTemplate>     findByType(SmsTemplate.TemplateType type);
+    Optional<SmsTemplate> findFirstByTypeAndActiveTrue(SmsTemplate.TemplateType type);
     List<SmsTemplate>     findByActiveTrue();
 }

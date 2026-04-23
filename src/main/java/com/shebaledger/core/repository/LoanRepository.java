@@ -36,4 +36,6 @@ public interface LoanRepository extends JpaRepository<Loan, UUID> {
     @Query("SELECT l FROM Loan l WHERE l.member.group.id = :gid " +
            "AND (l.status = 'ACTIVE' OR l.status = 'OVERDUE')")
     List<Loan> findActiveOrOverdueByGroupId(@Param("gid") UUID groupId);
+    @Query("SELECT l FROM Loan l WHERE l.status = 'ACTIVE' AND l.dueDate >= :start AND l.dueDate <= :end")
+    List<Loan> findUpcomingRepayments(@Param("start") Instant start, @Param("end") Instant end);
 }
