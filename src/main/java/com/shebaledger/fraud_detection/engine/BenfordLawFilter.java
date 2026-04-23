@@ -1,12 +1,17 @@
 package com.shebaledger.fraud_detection.engine;
 
 import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.model.FraudAssessment;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
+
 @Component
 @RequiredArgsConstructor
 public class BenfordLawFilter implements RuleFilter {
@@ -55,6 +60,24 @@ public class BenfordLawFilter implements RuleFilter {
         }
 
         return 0.0;
+    }
+
+    @Override
+    public FraudAssessment evaluateDataset(List<Transaction> transactions, FraudRule rule) {
+        List<Double> amounts = transactions.stream()
+                .map(Transaction::getAmount)
+                .filter(Objects::nonNull)
+                .map(BigDecimal::doubleValue)
+                .toList();
+
+        Map<String, Object> payload = Map.of("batchAmounts", amounts);
+        double risk = calculateRisk(payload, rule);
+
+        return FraudAssessment.builder()
+                .riskScore(risk)
+                .reason(lastReason)
+                .filterName(getFilterName())
+                .build();
     }
 
     private int getFirstDigit(Double amount) {

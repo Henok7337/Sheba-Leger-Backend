@@ -82,12 +82,36 @@ private final TransactionEvaluationEngine transactionEvaluationEngine;
     @Transactional
     public void runAdvancedAnalysis(Transaction transaction) {
         try {
-            if (fraudEngineService != null) {
-                fraudEngineService.runAdvancedAnalysis(transaction);
+            if (transactionEvaluationEngine != null && transaction != null) {
+                transactionEvaluationEngine.evaluate(buildTransactionPayload(transaction));
             }
         } catch (Exception ex) {
-            log.error("Advanced fraud analysis failed for tx {}: {}", transaction.getId(), ex.getMessage());
+            log.error("Advanced fraud analysis failed for tx {}: {}", transaction != null ? transaction.getId() : null, ex.getMessage());
         }
+    }
+
+    private Map<String, Object> buildTransactionPayload(Transaction transaction) {
+        Map<String, Object> payload = new HashMap<>();
+        if (transaction.getMember() != null && transaction.getMember().getId() != null) {
+            payload.put("memberId", transaction.getMember().getId().toString());
+        }
+        if (transaction.getGroup() != null && transaction.getGroup().getId() != null) {
+            payload.put("tenantId", transaction.getGroup().getId().toString());
+        }
+        if (transaction.getMeeting() != null && transaction.getMeeting().getId() != null) {
+            payload.put("meetingId", transaction.getMeeting().getId().toString());
+        }
+        if (transaction.getType() != null) {
+            payload.put("type", transaction.getType().name());
+        }
+        if (transaction.getAmount() != null) {
+            payload.put("amount", transaction.getAmount());
+        }
+        if (transaction.getTransactionTimestamp() != null) {
+            payload.put("transactionTimestamp", transaction.getTransactionTimestamp().toString());
+        }
+        payload.put("originDevice", transaction.getOriginDevice());
+        return payload;
     }
 
     /* ------------------------------------------------------------------ */

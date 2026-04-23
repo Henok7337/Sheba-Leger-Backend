@@ -1,6 +1,6 @@
 package com.shebaledger.fraud_detection.service;
 
-import com.shebaledger.core.engine.fraud.BenfordLawFilter;
+  import com.shebaledger.fraud_detection.engine.BenfordLawFilter;
 import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.entity.FraudRule;
 import com.shebaledger.core.entity.Transaction;
