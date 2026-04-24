@@ -45,6 +45,7 @@ com/shebaledger/core/dto/response/MeetingResponseModels$MeetingLifecycleResponse
 com/shebaledger/core/entity/FraudRule.class
 com/shebaledger/core/dto/response/NotificationLandingResponse.class
 com/shebaledger/core/entity/VSLAGroup.class
+com/shebaledger/core/entity/ShadowEvaluationResult.class
 com/shebaledger/core/repository/MeetingRepository.class
 com/shebaledger/core/dto/response/SyncStatusResponse$SyncStatusResponseBuilder.class
 com/shebaledger/core/dto/request/SyncPayloadRequest.class
@@ -154,7 +155,6 @@ com/shebaledger/core/dto/response/MeetingResponseModels$MeetingStartResponse.cla
 com/shebaledger/core/config/WebConfig.class
 com/shebaledger/core/service/SecurityService.class
 com/shebaledger/core/dto/response/LocationResponse.class
-com/shebaledger/core/controller/AIModelDashboardController.class
 com/shebaledger/core/dto/request/MeetingAttendanceRequest.class
 com/shebaledger/core/dto/response/FraudAlertResponse$FraudAlertResponseBuilder.class
 com/shebaledger/core/entity/NotificationPreference$NotificationPreferenceBuilder.class
@@ -194,6 +194,7 @@ com/shebaledger/fraud_detection/engine/RuleFilter.class
 com/shebaledger/core/security/IdentityServerClient.class
 com/shebaledger/core/controller/BackupController.class
 com/shebaledger/core/service/FraudFeedbackService$FeedbackStats.class
+com/shebaledger/core/entity/ShadowEvaluationResult$ShadowEvaluationResultBuilder.class
 com/shebaledger/core/model/FraudAssessment$FraudAssessmentBuilder.class
 com/shebaledger/core/entity/FraudAlert$FraudAlertBuilder.class
 com/shebaledger/core/controller/MeetingManagementController.class
@@ -201,6 +202,7 @@ com/shebaledger/core/entity/Transaction$TransactionBuilder.class
 com/shebaledger/core/config/OpenApiConfig.class
 com/shebaledger/core/entity/SmsSendRecord$SmsSendStatus.class
 com/shebaledger/core/repository/SyncRecordRepository.class
+com/shebaledger/core/repository/ShadowEvaluationResultRepository.class
 com/shebaledger/core/service/ProfileImageService.class
 com/shebaledger/core/dto/response/MemberInsightsResponse$MemberStat$MemberStatBuilder.class
 com/shebaledger/core/service/SyncIntegrityService.class
@@ -211,6 +213,7 @@ com/shebaledger/core/dto/response/MemberInsightsResponse.class
 com/shebaledger/core/dto/response/MeetingResponseModels$AvailableMeetingResponse.class
 com/shebaledger/core/dto/response/MeetingResponseModels$MemberShareoutResponse.class
 com/shebaledger/core/dto/response/MeetingResponseModels.class
+com/shebaledger/fraud_detection/controller/AIModelDashboardController.class
 com/shebaledger/core/service/CommunicationService.class
 com/shebaledger/core/repository/NotificationPreferenceRepository.class
 com/shebaledger/core/dto/response/FraudDashboardResponse$FraudDashboardResponseBuilder.class

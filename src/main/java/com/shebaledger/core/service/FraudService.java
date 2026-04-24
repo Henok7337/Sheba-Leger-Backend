@@ -85,17 +85,34 @@ private final CommunicationService communicationService;
             // Use FraudDataMapper for consistent payload building
             Map<String, Object> payload = fraudDataMapper.mapTransaction(transaction);
 
-            // Pass the flat map to the new engine
-            transactionEvaluationEngine.evaluate(payload);
+            // Pass the flat map and transaction entity to the new engine
+            transactionEvaluationEngine.evaluate(payload, transaction);
             
         } catch (Exception ex) {
             log.error("Advanced fraud analysis failed for tx {}: {}", transaction.getId(), ex.getMessage());
         }
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Dashboard                                                           */
-    /* ------------------------------------------------------------------ */
+    /**
+     * Runs advanced fraud analysis on a pre-mapped transaction payload.
+     * Safe to call from virtual threads after entity data extraction.
+     */
+    public void runAdvancedAnalysisOnPayload(Map<String, Object> payload, Transaction transaction) {
+        try {
+            // Pass the flat map directly to the engine
+            transactionEvaluationEngine.evaluate(payload, transaction);
+        } catch (Exception ex) {
+            log.error("Advanced fraud analysis failed for tx {}: {}", payload.get("txId"), ex.getMessage());
+        }
+    }
+
+    /**
+     * Maps a Transaction entity to a fraud detection payload.
+     * Public utility method for extracting data before virtual thread execution.
+     */
+    public Map<String, Object> mapTransactionToPayload(Transaction transaction) {
+        return fraudDataMapper.mapTransaction(transaction);
+    }
     public FraudDashboardResponse getDashboard() {
         long totalActive = alertRepo.countActiveAlertsSince(Instant.EPOCH);
         long last24hAlerts = alertRepo.countActiveAlertsSince(Instant.now().minus(24, ChronoUnit.HOURS));

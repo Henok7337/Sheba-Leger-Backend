@@ -69,6 +69,7 @@
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/MemberProfileImage.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/NotificationPreference.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/RiskProfile.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/ShadowEvaluationResult.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/SmsSendRecord.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/SmsTemplate.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/SyncRecord.java
@@ -89,6 +90,7 @@
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/MemberRepository.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/NotificationPreferenceRepository.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/RiskProfileRepository.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/ShadowEvaluationResultRepository.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/SmsSendRecordRepository.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/SmsTemplateRepository.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/SyncRecordRepository.java

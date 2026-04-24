@@ -111,6 +111,7 @@ public ScheduledJobs(
         this.benfordAnalysisService = benfordAnalysisService;
         this.communicationService = communicationService;
         this.xgBoostModelService = xgBoostModelService;
+                                                                                                
     }
-    }
+}
 

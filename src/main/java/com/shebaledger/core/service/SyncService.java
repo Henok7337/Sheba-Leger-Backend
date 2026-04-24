@@ -120,9 +120,16 @@ public class SyncService {
 
         // NEW: Trigger Advanced AI Analysis asynchronously on a Virtual Thread!
         if (!savedTransactions.isEmpty()) {
+            // Extract payloads before virtual thread to avoid lazy loading issues
+            List<Map<String, Object>> payloads = savedTransactions.stream()
+                .map(fraudService::mapTransactionToPayload)
+                .collect(Collectors.toList());
+            
             Thread.startVirtualThread(() -> {
-                for (Transaction t : savedTransactions) {
-                    fraudService.runAdvancedAnalysis(t);
+                for (int i = 0; i < payloads.size(); i++) {
+                    Map<String, Object> txPayload = payloads.get(i);
+                    Transaction transaction = savedTransactions.get(i);
+                    fraudService.runAdvancedAnalysisOnPayload(txPayload, transaction);
                 }
             });
         }

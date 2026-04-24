@@ -20,6 +20,7 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
 
     // ACTIVE LEARNING: Find alerts awaiting feedback
     List<FraudAlert> findByConfirmedFraudIsNullAndIsActiveTrue();
+    Page<FraudAlert> findByConfirmedFraudIsNullAndIsActiveTrue(Pageable pageable);
 
     // PREVENT DOUBLE PERSISTENCE: Check for existing alerts
     boolean existsByTransaction_IdAndRuleId(UUID transactionId, UUID ruleId);

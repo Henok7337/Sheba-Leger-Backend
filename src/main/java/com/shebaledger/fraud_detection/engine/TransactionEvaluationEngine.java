@@ -4,8 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.ShadowEvaluationResult;
+import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.repository.FraudAlertRepository;
 import com.shebaledger.core.repository.FraudRuleRepository;
+import com.shebaledger.core.repository.ShadowEvaluationResultRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,12 +30,13 @@ public class TransactionEvaluationEngine {
     private final List<RuleFilter> registeredFilters;
     private final FraudRuleRepository ruleRepository;
     private final FraudAlertRepository alertRepository;
+    private final ShadowEvaluationResultRepository shadowResultRepository;
     private final ObjectMapper objectMapper;
 
     // SHADOW MODE: Experimental filters that run alongside production but don't create alerts
     private final List<RuleFilter> shadowFilters = List.of(); // Can be configured via properties
 
-    public void evaluate(Map<String, Object> transactionData) {
+    public void evaluate(Map<String, Object> transactionData, Transaction transaction) {
         try {
             UUID tenantId = UUID.fromString(transactionData.get("tenantId").toString());
             UUID memberId = UUID.fromString(transactionData.get("memberId").toString());
@@ -75,7 +79,7 @@ public class TransactionEvaluationEngine {
             }
 
             // SHADOW MODE: Run experimental filters for A/B testing (no alerts created)
-            runShadowEvaluation(transactionData, tenantId, memberId);
+            runShadowEvaluation(transactionData, tenantId, memberId, transaction);
 
         } catch (Exception e) {
             log.error("Engine Evaluation Failure: {}", e.getMessage());
@@ -84,9 +88,9 @@ public class TransactionEvaluationEngine {
 
     /**
      * SHADOW MODE: Runs experimental filters alongside production for testing.
-     * Results are logged but no alerts are created.
+     * Results are logged and persisted for A/B testing analytics.
      */
-    private void runShadowEvaluation(Map<String, Object> transactionData, UUID tenantId, UUID memberId) {
+    private void runShadowEvaluation(Map<String, Object> transactionData, UUID tenantId, UUID memberId, Transaction transaction) {
         if (shadowFilters.isEmpty()) {
             return;
         }
@@ -95,17 +99,54 @@ public class TransactionEvaluationEngine {
 
         for (RuleFilter shadowFilter : shadowFilters) {
             try {
+                long startTime = System.currentTimeMillis();
+
                 // Use a copy of the data for shadow testing
                 Map<String, Object> shadowData = new HashMap<>(transactionData);
                 shadowData.put("threshold", 0.5); // Default threshold for shadow testing
 
                 double shadowRisk = shadowFilter.calculateRisk(shadowData);
+                long processingTime = System.currentTimeMillis() - startTime;
 
-                log.info("SHADOW RESULT: Filter={}, Member={}, Tenant={}, Risk={:.3f}, Reason={}",
-                    shadowFilter.getFilterName(), memberId, tenantId, shadowRisk, shadowFilter.getReason());
+                // Determine if this would trigger an alert
+                boolean wouldAlert = shadowRisk >= 0.5; // Using 0.5 as default threshold
+                FraudAlert.Severity severity = null;
+                FraudAlert.AlertType alertType = null;
 
-                // TODO: Store shadow results in a separate table for analysis
-                // This could be used for A/B testing and gradual rollout
+                if (wouldAlert) {
+                    if (shadowRisk >= 0.8) {
+                        severity = FraudAlert.Severity.CRITICAL;
+                    } else if (shadowRisk >= 0.6) {
+                        severity = FraudAlert.Severity.HIGH;
+                    } else {
+                        severity = FraudAlert.Severity.MEDIUM;
+                    }
+                    alertType = FraudAlert.AlertType.AI_MODEL_DETECTION; // Default for shadow mode
+                }
+
+                log.info("SHADOW RESULT: Filter={}, Member={}, Tenant={}, Risk={:.3f}, WouldAlert={}, ProcessingTime={}ms",
+                    shadowFilter.getFilterName(), memberId, tenantId, shadowRisk, wouldAlert, processingTime);
+
+                // Persist shadow evaluation result for analytics
+                ShadowEvaluationResult result = ShadowEvaluationResult.builder()
+                    .transaction(transaction)
+                    .member(transaction.getMember())
+                    .group(transaction.getGroup())
+                    .modelVersion(shadowFilter.getFilterName()) // Use filter name as model version
+                    .riskScore(shadowRisk)
+                    .wouldAlert(wouldAlert)
+                    .severity(severity)
+                    .alertType(alertType)
+                    .processingTimeMs(processingTime)
+                    .isExperimental(true)
+                    .evaluationDetails(objectMapper.valueToTree(Map.of(
+                        "filterName", shadowFilter.getFilterName(),
+                        "reason", shadowFilter.getReason(),
+                        "threshold", 0.5
+                    )))
+                    .build();
+
+                shadowResultRepository.save(result);
 
             } catch (Exception e) {
                 log.warn("Shadow filter {} failed for member {}: {}", shadowFilter.getFilterName(), memberId, e.getMessage());
