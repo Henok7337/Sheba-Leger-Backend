@@ -1,27 +1,25 @@
 {
-  "name": "AI Agent Workspace",
+  "name": "Java 21 Workspace",
   "features": {
     "ghcr.io/devcontainers/features/java:1": {
-      "version": "21",
-      "installMaven": "true",
-      "installGradle": "true"
+      "version": "21"
     }
+  },
+  "containerEnv": {
+    "JAVA_HOME": "/usr/local/sdkman/candidates/java/current",
+    "DISABLE_JAVA_BUILD": "true" 
   },
   "customizations": {
     "vscode": {
-      "extensions": [
-        "continuedev.continue",
-        "codeium.codeium",
-        "eamodio.gitlens",
-        "christian-kohler.path-intellisense",
-        "vscjava.vscode-java-pack"
-      ],
       "settings": {
-        "continue.enableAutocomplete": true,
-        "codeium.enableConfig": true,
-        "editor.inlineSuggest.enabled": true
+        "java.configuration.runtimes": [
+          {
+            "name": "JavaSE-21",
+            "path": "/usr/local/sdkman/candidates/java/current",
+            "default": true
+          }
+        ]
       }
     }
-  },
-  "postCreateCommand": "echo 'AI Workspace Ready!'"
+  }
 }
