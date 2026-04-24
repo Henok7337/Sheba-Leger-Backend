@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.PostConstruct;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +23,19 @@ public class ChapaSignatureVerifier {
     @Value("${chapa.secret-key}")
     private String secretKey;
 
+    private SecretKeySpec secretKeySpec;
+    private Mac sha256Hmac;
+
+    @PostConstruct
+    public void init() throws NoSuchAlgorithmException, InvalidKeyException {
+        this.secretKeySpec = new SecretKeySpec(
+            secretKey.getBytes(StandardCharsets.UTF_8),
+            "HmacSHA256"
+        );
+        this.sha256Hmac = Mac.getInstance("HmacSHA256");
+        this.sha256Hmac.init(secretKeySpec);
+    }
+
     /**
      * Verifies if the provided signature matches the HMAC-SHA256 hash of the payload.
      * * @param payload The raw JSON body received in the webhook request.
@@ -34,19 +48,12 @@ public class ChapaSignatureVerifier {
         }
 
         try {
-            Mac sha256Hmac = Mac.getInstance("HmacSHA256");
-            SecretKeySpec secretKeySpec = new SecretKeySpec(
-                secretKey.getBytes(StandardCharsets.UTF_8), 
-                "HmacSHA256"
-            );
-            sha256Hmac.init(secretKeySpec);
-
             byte[] hashBytes = sha256Hmac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
             String calculatedSignature = HexFormat.of().formatHex(hashBytes);
 
             return calculatedSignature.equalsIgnoreCase(signature);
-            
-        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
+
+        } catch (Exception e) {
             log.error("Error verifying Chapa signature", e);
             return false;
         }

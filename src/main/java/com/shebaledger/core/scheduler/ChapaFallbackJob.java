@@ -6,12 +6,14 @@ import com.shebaledger.core.integration.payment.PaymentGateway;
 import com.shebaledger.core.service.PaymentProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Component
 @RequiredArgsConstructor
@@ -32,16 +34,26 @@ public class ChapaFallbackJob {
         List<Transaction> staleTransactions = transactionRepository
             .findStalePendingTransactions(Transaction.SyncStatus.PENDING, cutoff);
 
-        for (Transaction tx : staleTransactions) {
-            try {
-                boolean isSuccess = paymentGateway.verifyTransaction(tx.getId().toString());
-                if (isSuccess) {
-                    log.info("Fallback Job recovered missed successful payment: {}", tx.getId());
-                    paymentProcessingService.processSuccessfulPayment(tx.getId().toString());
-                }
-            } catch (Exception e) {
-                log.error("Failed to verify transaction {} with Chapa", tx.getId());
+        // Process transactions asynchronously using virtual threads
+        List<CompletableFuture<Void>> futures = staleTransactions.stream()
+            .map(tx -> CompletableFuture.runAsync(() -> processTransactionAsync(tx)))
+            .toList();
+
+        // Wait for all to complete
+        CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+        log.info("[SCHEDULER] Completed processing {} stale transactions", staleTransactions.size());
+    }
+
+    @Async
+    public void processTransactionAsync(Transaction tx) {
+        try {
+            boolean isSuccess = paymentGateway.verifyTransaction(tx.getId().toString());
+            if (isSuccess) {
+                log.info("Fallback Job recovered missed successful payment: {}", tx.getId());
+                paymentProcessingService.processSuccessfulPayment(tx.getId().toString());
             }
+        } catch (Exception e) {
+            log.error("Failed to verify transaction {} with Chapa", tx.getId(), e);
         }
     }
 }

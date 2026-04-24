@@ -39,9 +39,13 @@ public class ChapaWebhookController {
             ChapaWebhookPayload payload = objectMapper.readValue(rawBody, ChapaWebhookPayload.class);
             String txRef = payload.txRef();
             
-            log.info("Processing webhook for Transaction Reference: {} with status: {}", txRef, payload.status());
+            log.info("Processing webhook for Transaction Reference: {} with status: {} and event: {}", txRef, payload.status(), payload.event());
 
-            if ("success".equalsIgnoreCase(payload.status())) {
+            // Check for success in either status field or event field
+            boolean isSuccess = "success".equalsIgnoreCase(payload.status()) ||
+                               "charge.success".equalsIgnoreCase(payload.event());
+
+            if (isSuccess) {
                 // Use the PaymentProcessingService for idempotent processing
                 paymentProcessingService.processSuccessfulPayment(txRef);
                 return ResponseEntity.ok("Transaction Processed Successfully");
@@ -53,7 +57,8 @@ public class ChapaWebhookController {
 
         } catch (Exception e) {
             log.error("Error processing Chapa webhook payload", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Processing Error");
+            // Return 200 OK to avoid Chapa retries - processing errors are usually not recoverable
+            return ResponseEntity.ok("Webhook Acknowledged - Processing Error");
         }
     }
 }

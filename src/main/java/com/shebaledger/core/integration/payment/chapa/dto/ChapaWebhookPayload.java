@@ -13,6 +13,7 @@ public record ChapaWebhookPayload(
     BigDecimal amount,
     String currency,
     @JsonProperty("status") String status, // "success" or "failed"
+    @JsonProperty("event") String event, // Alternative: "charge.success" or "charge.failed"
     @JsonProperty("tx_ref") String txRef,
     @JsonProperty("reference") String chapaReference,
     @JsonProperty("email") String email,

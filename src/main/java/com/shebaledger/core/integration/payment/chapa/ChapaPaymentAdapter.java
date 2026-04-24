@@ -24,6 +24,9 @@ public class ChapaPaymentAdapter implements PaymentGateway {
     @Value("${chapa.base-url:https://api.chapa.co/v1}")
     private String baseUrl;
 
+    @Value("${chapa.currency:ETB}")
+    private String currency;
+
     @Value("${sheba.core.webhook-base-url}")
     private String webhookBaseUrl;
 
@@ -37,7 +40,7 @@ public class ChapaPaymentAdapter implements PaymentGateway {
 
         ChapaInitRequest requestPayload = new ChapaInitRequest(
                 amount,
-                "ETB",
+                currency,
                 email != null ? email : "member_" + memberId + "@shebaledger.local",
                 firstName,
                 lastName,
@@ -72,17 +75,18 @@ public class ChapaPaymentAdapter implements PaymentGateway {
         String url = baseUrl + "/transfers";
         
         ChapaTransferRequest requestPayload = new ChapaTransferRequest(
-                accountName, accountNumber, amount, "ETB", txRef, bankCode
+                accountName, accountNumber, amount, currency, txRef, bankCode
         );
 
         try {
-            String response = restClient.post()
+            ChapaTransferResponse response = restClient.post()
                     .uri(url)
                     .header("Authorization", "Bearer " + secretKey)
                     .body(requestPayload)
                     .retrieve()
-                    .body(String.class);
-            return response != null;
+                    .body(ChapaTransferResponse.class);
+
+            return response != null && "success".equalsIgnoreCase(response.status());
         } catch (Exception e) {
             log.error("Chapa Transfer Failed for txRef: {}", txRef, e);
             return false;
