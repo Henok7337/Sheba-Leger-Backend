@@ -8,8 +8,6 @@ import javax.annotation.PostConstruct;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 /**
@@ -24,16 +22,14 @@ public class ChapaSignatureVerifier {
     private String secretKey;
 
     private SecretKeySpec secretKeySpec;
-    private Mac sha256Hmac;
 
     @PostConstruct
-    public void init() throws NoSuchAlgorithmException, InvalidKeyException {
+    public void init() {
+        // Cache the key spec (thread-safe)
         this.secretKeySpec = new SecretKeySpec(
             secretKey.getBytes(StandardCharsets.UTF_8),
             "HmacSHA256"
         );
-        this.sha256Hmac = Mac.getInstance("HmacSHA256");
-        this.sha256Hmac.init(secretKeySpec);
     }
 
     /**
@@ -48,11 +44,14 @@ public class ChapaSignatureVerifier {
         }
 
         try {
-            byte[] hashBytes = sha256Hmac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
+            // Instantiate a new Mac per thread (Mac is not thread-safe)
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(secretKeySpec);
+
+            byte[] hashBytes = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
             String calculatedSignature = HexFormat.of().formatHex(hashBytes);
 
             return calculatedSignature.equalsIgnoreCase(signature);
-
         } catch (Exception e) {
             log.error("Error verifying Chapa signature", e);
             return false;

@@ -6,7 +6,6 @@ import com.shebaledger.core.integration.payment.PaymentGateway;
 import com.shebaledger.core.service.PaymentProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -44,7 +43,6 @@ public class ChapaFallbackJob {
         log.info("[SCHEDULER] Completed processing {} stale transactions", staleTransactions.size());
     }
 
-    @Async
     public void processTransactionAsync(Transaction tx) {
         try {
             boolean isSuccess = paymentGateway.verifyTransaction(tx.getId().toString());
