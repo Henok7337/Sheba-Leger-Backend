@@ -52,10 +52,21 @@ public class TransactionEvaluationEngine {
                     .filter(f -> f.supports(rule.getCategory()))
                     .forEach(filter -> {
                         double riskScore = filter.calculateRisk(enrichedData);
+                        double requiredThreshold;
 
-                        // 3. AI-Specific Threshold logic
-                        // We use the 0.8 threshold we agreed on for AI to reduce false alarms
-                        double requiredThreshold = (filter instanceof XGBoostFilter) ? 0.8 : 0.6;
+                        // ACTIVE LEARNING: Check if AI is uncertain and prioritize for human review
+                        boolean isUncertain = enrichedData.containsKey("ai_uncertain") &&
+                                             (Boolean) enrichedData.get("ai_uncertain");
+
+                        if (isUncertain) {
+                            // Reduce threshold for uncertain predictions to ensure human review
+                            requiredThreshold = 0.3;
+                            log.info("AI uncertainty detected for member {} - prioritizing for human review", memberId);
+                        } else {
+                            // 3. AI-Specific Threshold logic
+                            // We use the 0.8 threshold we agreed on for AI to reduce false alarms
+                            requiredThreshold = (filter instanceof XGBoostFilter) ? 0.8 : 0.6;
+                        }
 
                         if (riskScore >= requiredThreshold) {
                             createAlert(tenantId, memberId, rule, riskScore, filter.getReason(), enrichedData, filter instanceof XGBoostFilter);

@@ -40,6 +40,7 @@ com/shebaledger/core/dto/request/CreateLocationRequest.class
 com/shebaledger/core/dto/response/FraudDashboardResponse.class
 com/shebaledger/core/entity/Transaction.class
 com/shebaledger/core/service/ReportService$ExportFormat.class
+com/shebaledger/core/service/XGBoostModelService$TrainingExample.class
 com/shebaledger/core/dto/response/MeetingResponseModels$MeetingLifecycleResponse.class
 com/shebaledger/core/entity/FraudRule.class
 com/shebaledger/core/dto/response/NotificationLandingResponse.class

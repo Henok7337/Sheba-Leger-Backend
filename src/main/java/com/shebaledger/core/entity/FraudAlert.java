@@ -514,6 +514,10 @@ public class FraudAlert {
         this.feedbackNote = feedbackNote;
     }
 
+    public JsonNode getEvidenceData() {
+        return this.evidenceData;
+    }
+
     public Boolean getIsShadowMode() {
         return this.isShadowMode;
     }

@@ -2,6 +2,7 @@ package com.shebaledger.core.service;
 
 import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.repository.FraudAlertRepository;
+import com.shebaledger.core.service.XGBoostModelService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import java.util.UUID;
 public class FraudFeedbackService {
 
     private final FraudAlertRepository fraudAlertRepository;
+    private final XGBoostModelService xgBoostModelService;
 
     /**
      * Records feedback on a fraud alert's accuracy.
@@ -52,10 +54,37 @@ public class FraudFeedbackService {
 
         log.info("Feedback recorded for alert {}: confirmedFraud={}, by={}", alertId, isConfirmedFraud, userId);
 
-        // TODO: Trigger model retraining with this feedback
-        // This could queue a job to update XGBoost model or adjust rule thresholds
+        if (alert.getEvidenceData() != null) {
+            float[] features = extractFeaturesFromEvidence(alert.getEvidenceData());
+            if (features != null) {
+                xgBoostModelService.addTrainingExample(features, isConfirmedFraud);
+                log.debug("Added verified alert {} as training example to active learning buffer", alertId);
+            }
+        }
 
         return true;
+    }
+
+    private float[] extractFeaturesFromEvidence(com.fasterxml.jackson.databind.JsonNode evidenceData) {
+        if (!evidenceData.has("ai_features")) {
+            return null;
+        }
+
+        try {
+            com.fasterxml.jackson.databind.JsonNode featuresNode = evidenceData.get("ai_features");
+            if (!featuresNode.isArray()) {
+                return null;
+            }
+
+            float[] features = new float[featuresNode.size()];
+            for (int i = 0; i < featuresNode.size(); i++) {
+                features[i] = (float) featuresNode.get(i).asDouble(0.0);
+            }
+            return features;
+        } catch (Exception e) {
+            log.warn("Unable to extract AI features from evidence data: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**

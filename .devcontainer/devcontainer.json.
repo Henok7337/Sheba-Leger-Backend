@@ -1,0 +1,19 @@
+{
+  "name": "AI Agent Workspace",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "continuedev.continue",
+        "codeium.codeium",
+        "eamodio.gitlens",
+        "christian-kohler.path-intellisense"
+      ],
+      "settings": {
+        "continue.enableAutocomplete": true,
+        "codeium.enableConfig": true,
+        "editor.inlineSuggest.enabled": true
+      }
+    }
+  },
+  "postCreateCommand": "echo 'AI Workspace Ready!'"
+}
