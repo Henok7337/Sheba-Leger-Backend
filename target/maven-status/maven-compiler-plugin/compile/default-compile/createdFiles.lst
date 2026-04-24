@@ -25,16 +25,19 @@ com/shebaledger/core/entity/Member.class
 com/shebaledger/core/entity/Member$Language.class
 com/shebaledger/core/dto/response/SyncRecordResponse.class
 com/shebaledger/core/entity/MeetingAttendance.class
+com/shebaledger/core/scheduler/ChapaFallbackJob.class
 com/shebaledger/core/repository/MeetingAttendanceRepository.class
 com/shebaledger/core/dto/response/LocationResponse$LocationResponseBuilder.class
 com/shebaledger/core/dto/response/ProfileImageResponse.class
 com/shebaledger/core/entity/SmsSendRecord.class
 com/shebaledger/core/dto/response/GroupPerformanceResponse$GroupPerformanceResponseBuilder.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaTransferResponse$Data.class
 com/shebaledger/core/entity/SyncRecord.class
 com/shebaledger/core/dto/response/MemberInsightsResponse$MemberInsightsResponseBuilder.class
 com/shebaledger/core/entity/VSLAGroup$GroupStatus.class
 com/shebaledger/core/entity/MeetingAttendance$AttendanceStatus.class
 com/shebaledger/core/entity/MemberProfileImage.class
+com/shebaledger/core/integration/payment/chapa/ChapaSignatureVerifier.class
 com/shebaledger/core/entity/Loan$LoanBuilder.class
 com/shebaledger/core/dto/request/CreateLocationRequest.class
 com/shebaledger/core/dto/response/FraudDashboardResponse.class
@@ -42,6 +45,7 @@ com/shebaledger/core/entity/Transaction.class
 com/shebaledger/core/service/ReportService$ExportFormat.class
 com/shebaledger/core/service/XGBoostModelService$TrainingExample.class
 com/shebaledger/core/dto/response/MeetingResponseModels$MeetingLifecycleResponse.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaVerifyResponse$Data.class
 com/shebaledger/core/entity/FraudRule.class
 com/shebaledger/core/dto/response/NotificationLandingResponse.class
 com/shebaledger/core/entity/VSLAGroup.class
@@ -59,6 +63,7 @@ com/shebaledger/core/dto/response/ComplianceReportResponse$ComplianceReportRespo
 com/shebaledger/core/dto/response/NotificationPreferencesCatalogResponse.class
 com/shebaledger/core/controller/AuthController.class
 com/shebaledger/core/entity/FraudAlert$AlertType.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaInitResponse.class
 com/shebaledger/core/dto/request/RestoreBackupRequest$RestoreBackupRequestBuilder.class
 com/shebaledger/core/config/DataSourceConfig.class
 com/shebaledger/core/entity/VSLAGroup$VSLAGroupBuilder.class
@@ -84,6 +89,7 @@ com/shebaledger/core/entity/Meeting.class
 com/shebaledger/core/entity/SyncRecord$SyncRecordBuilder.class
 com/shebaledger/core/entity/FraudRule$RuleCategory.class
 com/shebaledger/fraud_detection/engine/FraudDataMapper.class
+com/shebaledger/core/integration/payment/PaymentGateway.class
 com/shebaledger/core/repository/MemberProfileImageRepository.class
 com/shebaledger/core/controller/SyncController.class
 com/shebaledger/core/service/CommunicationService$DefaultSmsTemplate.class
@@ -100,6 +106,7 @@ com/shebaledger/core/dto/response/MeetingResponseModels$MeetingShareoutResponse.
 com/shebaledger/core/entity/AuditLog.class
 com/shebaledger/core/service/LocationService.class
 com/shebaledger/core/dto/request/StartMeetingRequest.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaWebhookPayload.class
 com/shebaledger/core/dto/response/SecurityEventResponse.class
 com/shebaledger/core/dto/request/RevokeSessionRequest.class
 com/shebaledger/core/repository/SmsTemplateRepository.class
@@ -112,6 +119,7 @@ com/shebaledger/core/security/IdentityOpaqueTokenIntrospector.class
 com/shebaledger/core/repository/MeetingContributionRepository.class
 com/shebaledger/fraud_detection/engine/EvaluationContext.class
 com/shebaledger/core/service/ReportService$ReportWindow.class
+com/shebaledger/core/integration/payment/chapa/ChapaPaymentAdapter.class
 com/shebaledger/core/security/IdentityBearerAuthenticationFilter.class
 com/shebaledger/core/config/RedisConfig.class
 com/shebaledger/core/entity/Meeting$MeetingStatus.class
@@ -137,6 +145,7 @@ com/shebaledger/fraud_detection/service/XGBoostModelService.class
 com/shebaledger/core/entity/MeetingContribution.class
 com/shebaledger/core/entity/FraudRule$FraudRuleBuilder.class
 com/shebaledger/core/entity/Member$MemberBuilder.class
+com/shebaledger/core/service/PaymentProcessingService.class
 com/shebaledger/core/repository/TransactionRepository.class
 com/shebaledger/core/controller/FraudController.class
 com/shebaledger/core/dto/response/AuditLogResponse.class
@@ -158,6 +167,7 @@ com/shebaledger/core/dto/response/LocationResponse.class
 com/shebaledger/core/dto/request/MeetingAttendanceRequest.class
 com/shebaledger/core/dto/response/FraudAlertResponse$FraudAlertResponseBuilder.class
 com/shebaledger/core/entity/NotificationPreference$NotificationPreferenceBuilder.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaInitResponse$Data.class
 com/shebaledger/core/entity/Transaction$TransactionType.class
 com/shebaledger/core/dto/request/MeetingContributionRequest.class
 com/shebaledger/core/dto/request/UssdResponseRequest.class
@@ -194,6 +204,7 @@ com/shebaledger/fraud_detection/engine/RuleFilter.class
 com/shebaledger/core/security/IdentityServerClient.class
 com/shebaledger/core/controller/BackupController.class
 com/shebaledger/core/service/FraudFeedbackService$FeedbackStats.class
+com/shebaledger/core/integration/payment/chapa/ChapaWebhookController.class
 com/shebaledger/core/entity/ShadowEvaluationResult$ShadowEvaluationResultBuilder.class
 com/shebaledger/core/model/FraudAssessment$FraudAssessmentBuilder.class
 com/shebaledger/core/entity/FraudAlert$FraudAlertBuilder.class
@@ -207,9 +218,13 @@ com/shebaledger/core/service/ProfileImageService.class
 com/shebaledger/core/dto/response/MemberInsightsResponse$MemberStat$MemberStatBuilder.class
 com/shebaledger/core/service/SyncIntegrityService.class
 com/shebaledger/core/dto/response/MeetingResponseModels$MeetingAttendanceResponse.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaVerifyResponse.class
 com/shebaledger/core/dto/response/MemberInsightsResponse$MemberStat.class
 com/shebaledger/core/config/FraudDetectionConfig$ModelConfig.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaTransferResponse.class
 com/shebaledger/core/dto/response/MemberInsightsResponse.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaInitRequest.class
+com/shebaledger/core/integration/payment/chapa/dto/ChapaTransferRequest.class
 com/shebaledger/core/dto/response/MeetingResponseModels$AvailableMeetingResponse.class
 com/shebaledger/core/dto/response/MeetingResponseModels$MemberShareoutResponse.class
 com/shebaledger/core/dto/response/MeetingResponseModels.class

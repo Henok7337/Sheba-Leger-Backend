@@ -1,7 +1,11 @@
 package com.shebaledger.core.repository;
 
 import com.shebaledger.core.entity.Transaction;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 import jakarta.persistence.LockModeType;
 
 import java.math.BigDecimal;

@@ -49,6 +49,10 @@ africas-talking:
   username: sandbox
   sender-id: TEST
 
+sheba:
+  core:
+    webhook-base-url: http://localhost:8080
+
 backup:
   storage:
     local-path: /tmp/sheba-test-backup
@@ -73,6 +77,9 @@ identity-server:
 profile-image:
   storage:
     local-path: ${PROFILE_IMAGE_LOCAL_PATH:${java.io.tmpdir}/sheba-profile-images-test}
+
+chapa:
+  secret-key: CHASECK_TEST-j8OGWGYJRrV1tmB4CljkG9GXyNTZgabY
 
 logging:
   level:

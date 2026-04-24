@@ -76,6 +76,16 @@
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/Transaction.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/UssdMenu.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/entity/VSLAGroup.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/PaymentGateway.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/ChapaPaymentAdapter.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/ChapaSignatureVerifier.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/ChapaWebhookController.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/dto/ChapaInitRequest.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/dto/ChapaInitResponse.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/dto/ChapaTransferRequest.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/dto/ChapaTransferResponse.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/dto/ChapaVerifyResponse.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/integration/payment/chapa/dto/ChapaWebhookPayload.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/model/FraudAssessment.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/AuditLogRepository.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/BackupRecordRepository.java
@@ -97,6 +107,7 @@
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/TransactionRepository.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/UssdMenuRepository.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/repository/VSLAGroupRepository.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/scheduler/ChapaFallbackJob.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/scheduler/ScheduledJobs.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/IdentityBearerAuthenticationFilter.java
@@ -112,6 +123,7 @@
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/LocationService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/MeetingManagementService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/NotificationPreferenceService.java
+/workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/PaymentProcessingService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ProfileImageService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java
 /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/SecurityService.java

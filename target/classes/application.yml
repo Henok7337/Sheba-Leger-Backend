@@ -9,10 +9,17 @@ spring:
   profiles:
     active: local
     default: local
+  threads:
+    virtual:
+      enabled: true
   servlet:
     multipart:
       max-file-size: 5MB
       max-request-size: 5MB
+
+  # ── Chapa Payment Configuration ────────────────────────────────────────
+  chapa:
+    currency: ETB
 
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
