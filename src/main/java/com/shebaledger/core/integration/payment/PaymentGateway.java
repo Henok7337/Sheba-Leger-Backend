@@ -14,7 +14,7 @@ public interface PaymentGateway {
      * Cash-In: Initializes a deposit link for a member.
      * @return The URL where the member completes the payment.
      */
-    String initializeDeposit(UUID memberId, BigDecimal amount, String txRef, String email, String fullName);
+    String initializeDeposit(UUID memberId, BigDecimal amount, String txRef, String email, String fullName, String returnUrl);
 
     /**
      * Cash-Out: Disburses a loan from the VSLA account to a member's wallet/bank.

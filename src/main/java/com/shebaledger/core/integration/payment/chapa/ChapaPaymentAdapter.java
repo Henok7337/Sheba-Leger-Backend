@@ -5,12 +5,8 @@ import com.shebaledger.core.integration.payment.chapa.dto.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -20,7 +16,7 @@ import java.util.UUID;
 @Slf4j
 public class ChapaPaymentAdapter implements PaymentGateway {
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
 
     @Value("${chapa.secret-key}")
     private String secretKey;
@@ -32,7 +28,7 @@ public class ChapaPaymentAdapter implements PaymentGateway {
     private String webhookBaseUrl;
 
     @Override
-    public String initializeDeposit(UUID memberId, BigDecimal amount, String txRef, String email, String fullName) {
+    public String initializeDeposit(UUID memberId, BigDecimal amount, String txRef, String email, String fullName, String returnUrl) {
         String url = baseUrl + "/transaction/initialize";
         
         String[] names = fullName.split(" ", 2);
@@ -47,13 +43,20 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                 lastName,
                 txRef,
                 webhookBaseUrl + "/v1/integration/chapa/webhook",
-                webhookBaseUrl + "/payment-success",
+                returnUrl,
                 "Sheba Ledger Deposit",
                 "VSLA Contribution for Member: " + fullName
         );
 
         try {
-            ChapaInitResponse response = restTemplate.postForObject(url, createEntity(requestPayload), ChapaInitResponse.class);
+            // Modern RestClient fluent API
+            ChapaInitResponse response = restClient.post()
+                    .uri(url)
+                    .header("Authorization", "Bearer " + secretKey)
+                    .body(requestPayload)
+                    .retrieve()
+                    .body(ChapaInitResponse.class);
+
             if (response != null && "success".equalsIgnoreCase(response.status())) {
                 return response.data().checkoutUrl();
             }
@@ -73,8 +76,13 @@ public class ChapaPaymentAdapter implements PaymentGateway {
         );
 
         try {
-            ResponseEntity<String> response = restTemplate.postForEntity(url, createEntity(requestPayload), String.class);
-            return response.getStatusCode().is2xxSuccessful();
+            String response = restClient.post()
+                    .uri(url)
+                    .header("Authorization", "Bearer " + secretKey)
+                    .body(requestPayload)
+                    .retrieve()
+                    .body(String.class);
+            return response != null;
         } catch (Exception e) {
             log.error("Chapa Transfer Failed for txRef: {}", txRef, e);
             return false;
@@ -86,24 +94,17 @@ public class ChapaPaymentAdapter implements PaymentGateway {
         String url = baseUrl + "/transaction/verify/" + txRef;
         
         try {
-            ResponseEntity<ChapaVerifyResponse> response = restTemplate.exchange(
-                    url, HttpMethod.GET, new HttpEntity<>(getHeaders()), ChapaVerifyResponse.class);
+            ChapaVerifyResponse response = restClient.get()
+                    .uri(url)
+                    .header("Authorization", "Bearer " + secretKey)
+                    .retrieve()
+                    .body(ChapaVerifyResponse.class);
             
-            return response.getBody() != null && "success".equalsIgnoreCase(response.getBody().data().transactionStatus());
+            return response != null && response.data() != null && "success".equalsIgnoreCase(response.data().transactionStatus());
         } catch (Exception e) {
             log.error("Manual verification failed for txRef: {}", txRef, e);
             return false;
         }
     }
 
-    private HttpHeaders getHeaders() {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(secretKey);
-        headers.set("Content-Type", "application/json");
-        return headers;
-    }
-
-    private <T> HttpEntity<T> createEntity(T payload) {
-        return new HttpEntity<>(payload, getHeaders());
-    }
 }

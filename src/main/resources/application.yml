@@ -9,6 +9,9 @@ spring:
   profiles:
     active: local
     default: local
+  threads:
+    virtual:
+      enabled: true
   servlet:
     multipart:
       max-file-size: 5MB

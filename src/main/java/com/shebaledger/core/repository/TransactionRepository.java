@@ -1,10 +1,8 @@
 package com.shebaledger.core.repository;
 
 import com.shebaledger.core.entity.Transaction;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -51,4 +49,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     long countByMember_IdAndGroup_IdAndCreatedAtAfter(UUID memberId, UUID groupId, java.time.Instant since);
     
     long countByMember_IdAndCreatedAtAfter(UUID memberId, java.time.Instant since);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Transaction t WHERE t.id = :id")
+    java.util.Optional<Transaction> findByIdForUpdate(@Param("id") UUID id);
+
+    @Query("SELECT t FROM Transaction t WHERE t.syncStatus = :status AND t.createdAt < :cutoff")
+    List<Transaction> findStalePendingTransactions(@Param("status") Transaction.SyncStatus status, @Param("cutoff") Instant cutoff);
 }

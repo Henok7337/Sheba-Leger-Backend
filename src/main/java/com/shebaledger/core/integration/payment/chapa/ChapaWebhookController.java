@@ -1,12 +1,9 @@
 package com.shebaledger.core.integration.payment.chapa;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.shebaledger.core.integration.payment.chapa.dto.ChapaWebhookPayload;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import com.shebaledger.core.service.PaymentProcessingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import java.nio.charset.StandardCharsets;
 
 /**
  * REST Controller to handle asynchronous notifications from Chapa.
@@ -20,15 +17,14 @@ public class ChapaWebhookController {
 
     private final ChapaSignatureVerifier signatureVerifier;
     private final ObjectMapper objectMapper;
-    
-    // TODO: Inject your actual services here
-    // private final TransactionService transactionService;
-    // private final MeetingContributionService contributionService;
+    private final PaymentProcessingService paymentProcessingService;
 
     @PostMapping("/webhook")
     public ResponseEntity<String> handleChapaWebhook(
             @RequestHeader(value = "x-chapa-signature", required = false) String signature,
-            @RequestBody String rawBody) {
+            @RequestBody byte[] rawBodyBytes) {
+
+        String rawBody = new String(rawBodyBytes, StandardCharsets.UTF_8);
 
         log.info("Incoming Chapa Webhook detected.");
 
@@ -46,14 +42,11 @@ public class ChapaWebhookController {
             log.info("Processing webhook for Transaction Reference: {} with status: {}", txRef, payload.status());
 
             if ("success".equalsIgnoreCase(payload.status())) {
-                // 3. Update the Ledger
-                // Example Logic:
-                // transactionService.confirmPayment(txRef, payload.chapaReference());
-                // log.info("Ledger updated for transaction {}", txRef);
-                
+                // Use the PaymentProcessingService for idempotent processing
+                paymentProcessingService.processSuccessfulPayment(txRef);
                 return ResponseEntity.ok("Transaction Processed Successfully");
             } else {
-                // transactionService.markAsFailed(txRef);
+                // TODO: Handle failed transactions
                 log.warn("Transaction {} marked as failed by Chapa.", txRef);
                 return ResponseEntity.ok("Failure Acknowledged");
             }
