@@ -40,7 +40,7 @@ public class DataSourceConfig {
                                      env.getProperty("SPRING_DATASOURCE_USERNAME"), "sa");
             String p = firstNonBlank(env.getProperty("spring.datasource.password"),
                                      env.getProperty("SPRING_DATASOURCE_PASSWORD"), "");
-            log.info("Using H2 in-memory datasource (local/test profile)");
+            log.info("Using H2 datasource for local/test profile");
             managedDataSource = buildPool(url, u, p);
             return managedDataSource;
         }
@@ -68,7 +68,7 @@ public class DataSourceConfig {
 
         // ── Local fallback: use in-memory H2 so the app can still boot when
         // PostgreSQL is unavailable during development.
-        String h2Url = "jdbc:h2:mem:sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1";
+        String h2Url = "jdbc:h2:mem:sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS public";
         log.warn("Falling back to in-memory H2 datasource because PostgreSQL could not be reached.");
         managedDataSource = buildPool(h2Url, "sa", "");
         return managedDataSource;
