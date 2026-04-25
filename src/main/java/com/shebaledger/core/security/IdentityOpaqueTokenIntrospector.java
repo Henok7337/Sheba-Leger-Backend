@@ -1,7 +1,6 @@
 package com.shebaledger.core.security;
 
 import com.nimbusds.jwt.SignedJWT;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.core.ParameterizedTypeReference;
@@ -11,9 +10,6 @@ import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrinci
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -33,7 +29,6 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
             new ParameterizedTypeReference<>() {};
 
     private final RestTemplate restTemplate;
-    private final JwtDecoder jwtDecoder;
     private final ConcurrentMap<String, Instant> latestIssuedAtByPrincipal = new ConcurrentHashMap<>();
 
     @Value("${identity-server.base-url:http://localhost:9000}")
@@ -48,9 +43,6 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Value("${identity-server.swagger-url:http://localhost:9000/api/v1/swagger-ui/index.html}")
     private String identitySwaggerUrl;
 
-    @Value("${identity-server.allow-unverified-jwt-fallback:false}")
-    private boolean allowUnverifiedJwtFallback;
-
     @Value("${identity-server.enforce-latest-token:false}")
     private boolean enforceLatestToken;
 
@@ -60,21 +52,13 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Value("${spring.security.oauth2.client.registration.core-client.client-secret}")
     private String clientSecret;
 
-    public IdentityOpaqueTokenIntrospector(RestTemplate restTemplate, ObjectProvider<JwtDecoder> jwtDecoderProvider) {
+    public IdentityOpaqueTokenIntrospector(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
-        this.jwtDecoder = jwtDecoderProvider.getIfAvailable();
     }
 
     @Override
     public OAuth2AuthenticatedPrincipal introspect(String token) {
         try {
-            if (isLikelyJwt(token)) {
-                OAuth2AuthenticatedPrincipal localJwtPrincipal = tryValidateJwtLocally(token);
-                if (localJwtPrincipal != null) {
-                    return localJwtPrincipal;
-                }
-            }
-
             Map<String, Object> introspection;
             try {
                 introspection = introspectTokenAtIdentityServer(token);
@@ -112,7 +96,7 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         } catch (OAuth2AuthenticationException ex) {
             throw ex;
         } catch (RestClientException ex) {
-            return validateLocallyWhenIdentityUnavailable(token);
+            throw identityUnavailable(identityUnavailableMessage());
         } catch (Exception ex) {
             throw invalidToken("Failed to validate token against Identity Server");
         }
@@ -164,56 +148,6 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         }
 
         throw new RestClientException("Identity Server validation endpoint is unavailable");
-    }
-
-    private OAuth2AuthenticatedPrincipal validateLocallyWhenIdentityUnavailable(String token) {
-        if (!isLikelyJwt(token)) {
-            throw identityUnavailable(identityUnavailableMessage());
-        }
-
-        OAuth2AuthenticatedPrincipal localJwtPrincipal = tryValidateJwtLocally(token);
-        if (localJwtPrincipal != null) {
-            return localJwtPrincipal;
-        }
-
-        return validateJwtWithoutSignatureWhenAllowed(token);
-    }
-
-    private OAuth2AuthenticatedPrincipal tryValidateJwtLocally(String token) {
-        if (jwtDecoder == null) {
-            return null;
-        }
-
-        try {
-            Jwt jwt = jwtDecoder.decode(token);
-            Map<String, Object> claims = new LinkedHashMap<>(jwt.getClaims());
-            if (isExpired(claims)) {
-                throw invalidToken("Token is inactive or expired");
-            }
-            Date issuedAt = jwt.getIssuedAt() != null ? Date.from(jwt.getIssuedAt()) : null;
-            return buildPrincipal(claims, issuedAt);
-        } catch (JwtException ex) {
-            return null;
-        }
-    }
-
-    private OAuth2AuthenticatedPrincipal validateJwtWithoutSignatureWhenAllowed(String token) {
-        if (!allowUnverifiedJwtFallback) {
-            throw identityUnavailable(identityUnavailableMessage());
-        }
-
-        try {
-            SignedJWT signedJwt = SignedJWT.parse(token);
-            Map<String, Object> claims = new LinkedHashMap<>(signedJwt.getJWTClaimsSet().getClaims());
-            if (isExpired(claims)) {
-                throw invalidToken("Token is inactive or expired");
-            }
-            return buildPrincipal(claims, signedJwt.getJWTClaimsSet().getIssueTime());
-        } catch (OAuth2AuthenticationException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw identityUnavailable(identityUnavailableMessage());
-        }
     }
 
     private Map<String, Object> introspectTokenAtIdentityServer(String token) {
