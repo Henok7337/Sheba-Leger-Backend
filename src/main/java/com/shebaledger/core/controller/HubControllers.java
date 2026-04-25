@@ -28,6 +28,28 @@ class CommunicationController {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.sendSms(req, jwt.getSubject())));
     }
 
+    @GetMapping("/sms/inbox")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<SmsInboxResponse>> getSmsInbox(@RequestParam(required = false, defaultValue = "0") String lastReceivedId) {
+        return ResponseEntity.ok(ApiResponse.ok(communicationService.fetchInboxMessages(lastReceivedId)));
+    }
+
+    @GetMapping("/sms/history")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<Page<SmsSendRecordResponse>>> getSmsHistory(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(communicationService.getSmsHistory(page, size)));
+    }
+
+    @DeleteMapping("/sms/history/{id}")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> deleteSmsHistory(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        communicationService.deleteSmsHistory(id, jwt.getSubject());
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
     @PostMapping("/sms/broadcast/{groupId}")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> broadcastToGroup(@PathVariable UUID groupId, @RequestParam UUID templateId, @RequestBody(required = false) Map<String, String> variables, @AuthenticationPrincipal Jwt jwt) {

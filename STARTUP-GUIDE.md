@@ -157,9 +157,9 @@ redis-server
 spring.data.redis.host: localhost   # ensure Redis is running
 ```
 
-### "Could not resolve dependencies" for `com.africastalking:core:1.2.0`
+### "Could not resolve dependencies" for `africastalking-java`
 
-This usually means Maven cached an old Africa's Talking artifact from a previous build.
+This usually means Maven cached an old Africa's Talking artifact or there's a connectivity issue with JitPack.
 
 ```bash
 # Force Maven to refresh dependencies and use the JitPack SDK configured in pom.xml

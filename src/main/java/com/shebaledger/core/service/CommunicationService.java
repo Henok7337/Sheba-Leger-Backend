@@ -5,16 +5,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shebaledger.core.dto.request.CreateSmsTemplateRequest;
 import com.shebaledger.core.dto.request.SendSmsRequest;
 import com.shebaledger.core.dto.request.UssdResponseRequest;
+import com.shebaledger.core.dto.response.SmsInboxResponse;
+import com.shebaledger.core.dto.response.SmsSendRecordResponse;
 import com.shebaledger.core.dto.response.SmsTemplateResponse;
 import com.shebaledger.core.dto.response.UssdMenuResponse;
 import com.shebaledger.core.entity.*;
 import com.shebaledger.core.repository.*;
+import jakarta.persistence.EntityNotFoundException;
 import com.africastalking.AfricasTalking;
 import com.africastalking.SmsService;
 import jakarta.annotation.PostConstruct;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.net.URI;
@@ -24,6 +29,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Locale;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -428,6 +436,52 @@ public class CommunicationService {
 
     public List<UssdMenuResponse> getUssdMenus() {
         return ussdMenuRepo.findByActiveTrue().stream().map(this::toMenuResponse).collect(Collectors.toList());
+    }
+
+    public Page<SmsSendRecordResponse> getSmsHistory(int page, int size) {
+        return smsSendRecordRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size)).map(this::toSmsRecordResponse);
+    }
+
+    /**
+     * Fetch messages from Africa's Talking inbox.
+     *
+     * @param lastReceivedId The id of the message that you last processed. Default is 0.
+     * @return SmsInboxResponse containing the messages.
+     */
+    public SmsInboxResponse fetchInboxMessages(String lastReceivedId) {
+        String lastId = (lastReceivedId == null || lastReceivedId.isEmpty()) ? "0" : lastReceivedId;
+        String baseUrl = hostOverride.startsWith("http") ? hostOverride : "https://" + hostOverride;
+        String url = baseUrl + "/version1/messaging?username=" + atUsername + "&lastReceivedId=" + lastId;
+        log.info("Fetching SMS inbox from Africa's Talking: {}", url);
+        try {
+            HttpClient client = HttpClient.newHttpClient();
+            HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).header("Accept", "application/json").header("apiKey", atApiKey).GET().build();
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.error("Failed to fetch messages from Africa's Talking. Status: {}, Body: {}", response.statusCode(), response.body());
+                throw new RuntimeException("Failed to fetch messages from Africa's Talking. Status: " + response.statusCode());
+            }
+            return objectMapper.readValue(response.body(), SmsInboxResponse.class);
+        } catch (IOException | InterruptedException e) {
+            log.error("Error communicating with Africa's Talking API", e);
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new RuntimeException("Error communicating with Africa's Talking API", e);
+        }
+    }
+
+    @Transactional
+    public void deleteSmsHistory(UUID id, String actorId) {
+        SmsSendRecord record = smsSendRecordRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("SMS Record not found with id: " + id));
+        smsSendRecordRepository.delete(record);
+        auditService.log(actorId, "DELETE_SMS_RECORD", "SMS_SEND_RECORD", id,
+                record.getRecipientNumbersJson(), null);
+    }
+
+    private SmsSendRecordResponse toSmsRecordResponse(SmsSendRecord r) {
+        return SmsSendRecordResponse.builder().id(r.getId()).actorId(r.getActorId()).templateId(r.getTemplateId()).templateName(r.getTemplateName()).templateType(r.getTemplateType()).status(r.getStatus()).recipientCount(r.getRecipientCount()).renderedMessage(r.getRenderedMessage()).provider(r.getProvider()).startedAt(r.getStartedAt()).completedAt(r.getCompletedAt()).createdAt(r.getCreatedAt()).build();
     }
 
     @Transactional

@@ -55,6 +55,8 @@ com\shebaledger\core\controller\MeetingManagementController.class
 com\shebaledger\core\dto\request\ResolveAlertRequest.class
 com\shebaledger\fraud_detection\entity\RiskProfile$RiskProfileBuilder.class
 com\shebaledger\core\controller\SyncController.class
+com\shebaledger\core\dto\response\SmsInboxResponse$SmsMessageData.class
+com\shebaledger\core\dto\response\SmsInboxResponse$InboxMessage.class
 com\shebaledger\core\dto\request\SyncPayloadRequest.class
 com\shebaledger\core\dto\request\UpdateSmsMasterNotificationRequest.class
 com\shebaledger\core\dto\response\GroupPerformanceResponse$GroupPerformanceResponseBuilder.class
@@ -122,6 +124,7 @@ com\shebaledger\core\dto\response\MeetingResponseModels$MemberShareoutResponse.c
 com\shebaledger\core\entity\Meeting$MeetingStatus.class
 com\shebaledger\core\entity\Transaction.class
 com\shebaledger\core\dto\response\MemberInsightsResponse.class
+com\shebaledger\core\dto\response\SmsInboxResponse.class
 com\shebaledger\fraud_detection\entity\FraudRule$RuleCategory.class
 com\shebaledger\core\service\ReportService$DefaulterRow.class
 com\shebaledger\fraud_detection\repository\FraudRuleRepository.class
