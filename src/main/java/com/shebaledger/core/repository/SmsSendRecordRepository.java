@@ -1,6 +1,8 @@
 package com.shebaledger.core.repository;
 
 import com.shebaledger.core.entity.SmsSendRecord;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -12,5 +14,7 @@ public interface SmsSendRecordRepository extends JpaRepository<SmsSendRecord, UU
     Optional<SmsSendRecord> findTopByTemplateIdOrderByStartedAtDesc(UUID templateId);
 
     Optional<SmsSendRecord> findTopByActorIdOrderByStartedAtDesc(String actorId);
+
+    Page<SmsSendRecord> findAllByOrderByCreatedAtDesc(Pageable pageable);
 }
 
