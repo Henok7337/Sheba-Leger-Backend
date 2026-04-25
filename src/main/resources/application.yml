@@ -128,7 +128,7 @@ spring:
 
 # ── Africa's Talking (SMS / USSD) ──────────────────────────────────────────
 africas-talking:
-  api-key: ${AT_API_KEY:sandbox-api-key}
+  api-key: ${AT_API_KEY:atsk_42fa8dfd1f5c9fd12faa2c98890702144aeacc55b0a372222688394834ca1d28d3208ac6}
   username: ${AT_USERNAME:sandbox}
   sender-id: ${AT_SENDER_ID:ShebaLedger}
   host-override: ${AT_HOST_OVERRIDE:https://api.sandbox.africastalking.com}

@@ -94,9 +94,10 @@ export REPORT_TEMP_DIR=/tmp/sheba-reports
 mvn spring-boot:run
 ```
 
-By default the Core Server now boots with the `local` profile, which uses an
-in-memory H2 database and disables Flyway/Quartz so it starts quickly without
-PostgreSQL or Redis.
+By default the Core Server now boots with the `local` profile, which uses a
+file-based H2 database at `./data/sheba_core_local` so saved data, including
+locations, survives restarts. Flyway and Quartz remain disabled for fast
+startup without PostgreSQL or Redis.
 
 ### 4. Swagger UI
 

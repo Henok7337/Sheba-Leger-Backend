@@ -1,7 +1,6 @@
 package com.shebaledger.core.security;
 
 import com.nimbusds.jwt.SignedJWT;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.core.ParameterizedTypeReference;
@@ -11,9 +10,6 @@ import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrinci
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -49,9 +45,6 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Value("${identity-server.swagger-url:http://localhost:9000/api/v1/swagger-ui/index.html}")
     private String identitySwaggerUrl;
 
-    @Value("${identity-server.allow-unverified-jwt-fallback:false}")
-    private boolean allowUnverifiedJwtFallback;
-
     @Value("${identity-server.enforce-latest-token:false}")
     private boolean enforceLatestToken;
 
@@ -70,13 +63,6 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Override
     public OAuth2AuthenticatedPrincipal introspect(String token) {
         try {
-            if (isLikelyJwt(token)) {
-                OAuth2AuthenticatedPrincipal localJwtPrincipal = tryValidateJwtLocally(token);
-                if (localJwtPrincipal != null) {
-                    return localJwtPrincipal;
-                }
-            }
-
             Map<String, Object> introspection;
             try {
                 introspection = introspectTokenAtIdentityServer(token);
@@ -114,7 +100,7 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         } catch (OAuth2AuthenticationException ex) {
             throw ex;
         } catch (RestClientException ex) {
-            return validateLocallyWhenIdentityUnavailable(token);
+            throw identityUnavailable(identityUnavailableMessage());
         } catch (Exception ex) {
             throw invalidToken("Failed to validate token against Identity Server");
         }
@@ -366,7 +352,8 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         if (active instanceof String s) {
             return Boolean.parseBoolean(s);
         }
-        return true;
+        // Strict policy: if 'active' claim is missing, the token is not considered active.
+        return false;
     }
 
     private void enforceLatestToken(String principalName, Instant issuedAt) {

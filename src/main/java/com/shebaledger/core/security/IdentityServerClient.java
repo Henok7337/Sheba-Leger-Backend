@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * HTTP client used to communicate with the Identity Server on behalf of the
@@ -143,6 +144,34 @@ public class IdentityServerClient {
      */
     public ResponseEntity<Object[]> getAllGroups() {
         return get("/v1/admin/groups", Object[].class);
+    }
+
+    /**
+     * Returns a specific tenant's details from the Identity Server.
+     */
+    public Optional<Map<String, Object>> getTenantById(UUID tenantId) {
+        if (tenantId == null) return Optional.empty();
+        try {
+            ResponseEntity<Map<String, Object>> response = get("/api/v1/tenants/" + tenantId, mapType());
+            return Optional.ofNullable(response.getBody());
+        } catch (Exception ex) {
+            log.debug("Failed to fetch tenant {} from identity server: {}", tenantId, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Returns a specific group's details from the Identity Server.
+     */
+    public Optional<Map<String, Object>> getGroupById(UUID groupId) {
+        if (groupId == null) return Optional.empty();
+        try {
+            ResponseEntity<Map<String, Object>> response = get("/v1/admin/groups/" + groupId, mapType());
+            return Optional.ofNullable(response.getBody());
+        } catch (Exception ex) {
+            log.debug("Failed to fetch group {} from identity server: {}", groupId, ex.getMessage());
+            return Optional.empty();
+        }
     }
 
     /**
