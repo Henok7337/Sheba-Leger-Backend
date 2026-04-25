@@ -63,6 +63,19 @@ class IdentityOpaqueTokenIntrospectorTest {
     }
 
     @Test
+    void shouldFailWhenActiveClaimIsMissing() {
+        RestTemplate restTemplate = mock(RestTemplate.class);
+        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate);
+
+        when(restTemplate.exchange(anyString(), any(), any(), any(ParameterizedTypeReference.class)))
+                .thenReturn(ResponseEntity.ok(Map.of(
+                        "sub", "member-missing-active"
+                )));
+
+        assertThrows(OAuth2AuthenticationException.class, () -> introspector.introspect("opaque-token-missing-active"));
+    }
+
+    @Test
     void shouldReturnTemporarilyUnavailableWhenIdentityIsDownForOpaqueToken() {
         RestTemplate restTemplate = mock(RestTemplate.class);
         IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate);

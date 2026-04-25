@@ -302,7 +302,8 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         if (active instanceof String s) {
             return Boolean.parseBoolean(s);
         }
-        return true;
+        // Strict policy: if 'active' claim is missing, the token is not considered active.
+        return false;
     }
 
     private void enforceLatestToken(String principalName, Instant issuedAt) {

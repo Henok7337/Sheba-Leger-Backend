@@ -37,6 +37,7 @@ public class IdentityBearerAuthenticationFilter extends OncePerRequestFilter {
         String token = extractBearerToken(request);
 
         if (!StringUtils.hasText(token)) {
+            SecurityContextHolder.clearContext();
             filterChain.doFilter(request, response);
             return;
         }

@@ -44,7 +44,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/auth/token").permitAll()
                         .requestMatchers(HttpMethod.POST, "/communication/ussd/callback", "/v1/communication/ussd/callback").permitAll()
-                        // All other API endpoints are granted when authenticated by Identity Server
+                        // All other API endpoints MUST be authenticated via Identity Server
                         .anyRequest().authenticated())
                 .addFilterBefore(bearerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
