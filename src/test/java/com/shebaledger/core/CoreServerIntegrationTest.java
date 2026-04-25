@@ -5,6 +5,7 @@ import com.shebaledger.core.dto.request.*;
 import com.shebaledger.core.entity.*;
 import com.shebaledger.core.repository.*;
 import com.shebaledger.core.service.*;
+import com.shebaledger.core.security.IdentityOpaqueTokenIntrospector;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,13 +14,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.junit.jupiter.api.BeforeEach;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.util.FileSystemUtils;
 import java.io.IOException;
@@ -32,14 +33,16 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Map;
+import java.util.HashMap;
 
 import java.util.List;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -64,6 +67,7 @@ class CoreServerIntegrationTest {
     @Autowired LoanRepository loanRepository;
     @Autowired CommunicationService communicationService;
     @MockitoBean SmsService smsService;
+    @MockitoBean IdentityOpaqueTokenIntrospector introspector;
 
     @Value("${profile-image.storage.local-path}")
     String profileImageStoragePath;
@@ -80,6 +84,17 @@ class CoreServerIntegrationTest {
         FileSystemUtils.deleteRecursively(storageDir);
         Files.createDirectories(storageDir);
         seedRequiredSmsTemplates();
+
+        when(introspector.introspect(anyString())).thenAnswer(invocation -> {
+            Map<String, Object> claims = new HashMap<>();
+            claims.put("active", true);
+            claims.put("sub", "authenticated");
+            claims.put("iat", Instant.now().getEpochSecond());
+            claims.put("exp", Instant.now().plusSeconds(3600).getEpochSecond());
+
+            return new DefaultOAuth2AuthenticatedPrincipal("authenticated", claims,
+                    List.of(new SimpleGrantedAuthority("ROLE_AUTHENTICATED")));
+        });
     }
 
     /* ── JWT builder helpers ────────────────────────────────────────────── */
