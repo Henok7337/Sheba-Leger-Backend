@@ -17,10 +17,6 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
-  # ── Chapa Payment Configuration ────────────────────────────────────────
-  chapa:
-    currency: ETB
-
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
     # Core Server connects to sheba_core — NOT sheba_identity.
@@ -56,8 +52,7 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    # baseline-version=0 means V1 is treated as a new migration on a blank DB.
-    # baseline-on-migrate=true allows Flyway to run on a pre-existing (empty) schema.
+    # baseline-version=0 means V1 is treated as a new migration on a pre-existing, empty schema.
     baseline-on-migrate: true
     baseline-version: 0
     # Repair checksum mismatches automatically (safe during development).
@@ -87,151 +82,17 @@ spring:
             client-secret: vsla_slm
             authorization-grant-type: client_credentials
         provider:
-          core-client:
-            token-uri: ${identity-server.token-url}
 
-  # ── Quartz Scheduler ────────────────────────────────────────────────────
-  quartz:
-    job-store-type: memory
-    jdbc:
-      initialize-schema: always
-    # properties:
-    #   org:
-    #     quartz:
-    #       scheduler:
-    #         instanceName: ShebaLedgerCoreScheduler
-    #         instanceId: AUTO
-    #       threadPool:
-    #         threadCount: 10
-    #       jobStore:
-    #         class: org.quartz.impl.jdbcjobstore.JobStoreTX
-    #         driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
-    #         # tablePrefix: QRTZ_
-    #         # isClustered: false
-    #         dataSource: quartzDataSource
-    #   dataSource:
-    #     quartzDataSource:
-    #       URL: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:sheba_core}
-    #       user: ${DB_USER:postgres}
-    #       password: ${DB_PASS:postgres}
-    #       driver: org.postgresql.Driver
+# ── Chapa Payment Configuration ────────────────────────────────────────
+chapa:
+  currency: ETB
+  secret-key: ${CHAPA_SECRET_KEY:changeme}
 
-  # ── Jackson ─────────────────────────────────────────────────────────────
-  # jackson:
-  #   serialization:
-  #     write-dates-as-timestamps: false
-  #   # default-property-inclusion: non_null
-  web:
-    error:
-      include-message: always
-      include-binding-errors: always
-
-# ── Africa's Talking (SMS / USSD) ──────────────────────────────────────────
-africas-talking:
-  api-key: ${AT_API_KEY:atsk_42fa8dfd1f5c9fd12faa2c98890702144aeacc55b0a372222688394834ca1d28d3208ac6}
-  username: ${AT_USERNAME:sandbox}
-  sender-id: ${AT_SENDER_ID:ShebaLedger}
-  host-override: ${AT_HOST_OVERRIDE:https://api.sandbox.africastalking.com}
-  ussd:
-    service-code: ${AT_USSD_CODE:*384*12345#}
-
-# ── Backup Configuration ────────────────────────────────────────────────────
-backup:
-  storage:
-    local-path: ${BACKUP_LOCAL_PATH:/var/backups/sheba-ledger}
-    max-retention-days: 90
-    max-backups: 30
-  schedule:
-    auto-enabled: true
-    cron: "0 0 2 * * *"          # daily at 02:00 UTC
-  pg-dump:
-    executable: ${PGDUMP_PATH:pg_dump}
-
-# ── Profile Image Storage ────────────────────────────────────────────────────
-profile-image:
-  storage:
-    local-path: ${PROFILE_IMAGE_LOCAL_PATH:/var/lib/sheba-ledger/profile-images}
-
-# ── Sync Configuration ──────────────────────────────────────────────────────
-sync:
-  batch-size: 50
-  max-retry: 3
-  auto:
-    enabled: true
-    cron: "0 */15 * * * *"       # every 15 minutes
-  delta:
-    compression: true
-
-# ── Fraud Detection ─────────────────────────────────────────────────────────
-# ── Fraud Detection & AI Model Configuration ──────────────────────────
 fraud:
   velocity-limit: 10
   round-number-threshold: 0.20
   auto-block-score: 80
 
-
-
-sheba:
-  fraud-detection:
-    auto-suspension-threshold: 0.85
-    velocity-limit: 10
-    benford-deviation-limit: 0.15
-    round-number-threshold: 0.20
-    alert-cooldown-minutes: 30
-    model:
-      path: models/sheba_fraud_model.json
-      threshold: 0.80
-      weight-multiplier: 1.5
-    xgboost:
-      enabled: true
-# ── Reports ─────────────────────────────────────────────────────────────────
 reports:
   export:
-    temp-dir: ${REPORT_TEMP_DIR:/tmp/sheba-reports}
-  retention-days: 365
-
-# ── Actuator ─────────────────────────────────────────────────────────────────
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics,prometheus
-  endpoint:
-    health:
-      show-details: when-authorized
-
-# ── OpenAPI / Swagger ────────────────────────────────────────────────────────
-springdoc:
-  api-docs:
-    path: /v1/api-docs
-  swagger-ui:
-    path: /v1/swagger-ui.html
-    oauth:
-      client-id: ${spring.security.oauth2.client.registration.core-client.client-id}
-      client-secret: ${spring.security.oauth2.client.registration.core-client.client-secret}
-  show-actuator: false
-
-# ── Logging ──────────────────────────────────────────────────────────────────
-logging:
-  level:
-    root: INFO
-    com.shebaledger: DEBUG
-    org.springframework.security: INFO
-    org.hibernate.SQL: WARN
-
-# ── Identity Server base URL (used by SharedApiClient) ───────────────────────
-identity-server:
-  base-url: ${IDENTITY_SERVER_URL:http://localhost:9000}
-  token-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/token
-  introspection-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/introspect
-  validation-probe-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/validate
-  swagger-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/swagger-ui/index.html
-  enforce-latest-token: false
-
-# ── Jasypt encryption ────────────────────────────────────────────────────────
-jasypt:
-  encryptor:
-    password: ${JASYPT_PASSWORD:sheba-ledger-encryption-key-2025}
-    algorithm: PBEWithMD5AndDES
-
-
+    temp-dir: ${REPORTS_EXPORT_TEMP_DIR:${java.io.tmpdir}}

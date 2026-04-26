@@ -1,6 +1,7 @@
 package com.shebaledger.core.security;
 
 import com.nimbusds.jwt.SignedJWT;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.core.ParameterizedTypeReference;
@@ -10,6 +11,9 @@ import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrinci
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -47,6 +51,9 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
 
     @Value("${identity-server.enforce-latest-token:false}")
     private boolean enforceLatestToken;
+
+    @Value("${identity-server.allow-unverified-jwt-fallback:false}")
+    private boolean allowUnverifiedJwtFallback;
 
     @Value("${spring.security.oauth2.client.registration.core-client.client-id}")
     private String clientId;

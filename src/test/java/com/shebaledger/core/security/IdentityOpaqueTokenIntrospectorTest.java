@@ -59,48 +59,12 @@ class IdentityOpaqueTokenIntrospectorTest {
     }
 
     @Test
-<<<<<<< HEAD
     @SuppressWarnings("unchecked")
     void shouldReturnTemporarilyUnavailableWhenIdentityIsDownForOpaqueToken() {
         RestClient restClient = mock(RestClient.class);
         RestClient.RequestBodyUriSpec uriSpec = mock(RestClient.RequestBodyUriSpec.class);
         RestClient.RequestBodySpec bodySpec = mock(RestClient.RequestBodySpec.class);
         RestClient.ResponseSpec responseSpec = mock(RestClient.ResponseSpec.class);
-=======
-    void shouldAcceptActiveOpaqueTokenWithoutExpClaim() {
-        RestTemplate restTemplate = mock(RestTemplate.class);
-        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate);
-
-        when(restTemplate.exchange(anyString(), any(), any(), any(ParameterizedTypeReference.class)))
-                .thenReturn(ResponseEntity.ok(Map.of(
-                        "active", true,
-                        "sub", "member-no-exp"
-                )));
-
-        OAuth2AuthenticatedPrincipal principal = introspector.introspect("opaque-token-no-exp");
-
-        assertNotNull(principal);
-        assertEquals("member-no-exp", principal.getName());
-    }
-
-    @Test
-    void shouldFailWhenActiveClaimIsMissing() {
-        RestTemplate restTemplate = mock(RestTemplate.class);
-        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate);
-
-        when(restTemplate.exchange(anyString(), any(), any(), any(ParameterizedTypeReference.class)))
-                .thenReturn(ResponseEntity.ok(Map.of(
-                        "sub", "member-missing-active"
-                )));
-
-        assertThrows(OAuth2AuthenticationException.class, () -> introspector.introspect("opaque-token-missing-active"));
-    }
-
-    @Test
-    void shouldReturnTemporarilyUnavailableWhenIdentityIsDownForOpaqueToken() {
-        RestTemplate restTemplate = mock(RestTemplate.class);
-        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate);
->>>>>>> 8e0f030adf0df63c0a863fdd9bc5669805316e5b
 
         when(restClient.post()).thenReturn(uriSpec);
         when(uriSpec.uri(anyString())).thenReturn(bodySpec);
@@ -123,20 +87,13 @@ class IdentityOpaqueTokenIntrospectorTest {
         assertEquals("temporarily_unavailable", ex.getError().getErrorCode());
     }
 
-
     @Test
-<<<<<<< HEAD
     @SuppressWarnings("unchecked")
     void shouldFallbackToLocalJwtWhenIdentityIsDownForJwtToken() {
         RestClient restClient = mock(RestClient.class);
         RestClient.RequestBodyUriSpec uriSpec = mock(RestClient.RequestBodyUriSpec.class);
         RestClient.RequestBodySpec bodySpec = mock(RestClient.RequestBodySpec.class);
         RestClient.ResponseSpec responseSpec = mock(RestClient.ResponseSpec.class);
-=======
-    void shouldFailWhenIdentityIsDownForJwtToken() {
-        RestTemplate restTemplate = mock(RestTemplate.class);
-        IdentityOpaqueTokenIntrospector introspector = introspector(restTemplate);
->>>>>>> 8e0f030adf0df63c0a863fdd9bc5669805316e5b
 
         when(restClient.post()).thenReturn(uriSpec);
         when(uriSpec.uri(anyString())).thenReturn(bodySpec);
@@ -151,7 +108,6 @@ class IdentityOpaqueTokenIntrospectorTest {
         when(responseSpec.toEntity(any(ParameterizedTypeReference.class)))
                 .thenThrow(new RestClientException("identity down"));
 
-<<<<<<< HEAD
         Instant now = Instant.now();
         Jwt jwt = Jwt.withTokenValue("header.payload.signature")
                 .header("alg", "RS256")
@@ -161,37 +117,26 @@ class IdentityOpaqueTokenIntrospectorTest {
                 .build();
 
         when(jwtDecoder.decode("header.payload.signature")).thenReturn(jwt);
-=======
+
         OAuth2AuthenticationException ex = assertThrows(
                 OAuth2AuthenticationException.class,
                 () -> introspector.introspect("header.payload.signature")
         );
->>>>>>> 8e0f030adf0df63c0a863fdd9bc5669805316e5b
 
         assertEquals("temporarily_unavailable", ex.getError().getErrorCode());
     }
 
-
-<<<<<<< HEAD
     private IdentityOpaqueTokenIntrospector introspector(RestClient restClient, JwtDecoder jwtDecoder) {
         @SuppressWarnings("unchecked")
         ObjectProvider<JwtDecoder> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(jwtDecoder);
 
         IdentityOpaqueTokenIntrospector introspector = new IdentityOpaqueTokenIntrospector(restClient, provider);
-=======
-    private IdentityOpaqueTokenIntrospector introspector(RestTemplate restTemplate) {
-        IdentityOpaqueTokenIntrospector introspector = new IdentityOpaqueTokenIntrospector(restTemplate);
->>>>>>> 8e0f030adf0df63c0a863fdd9bc5669805316e5b
         ReflectionTestUtils.setField(introspector, "identityBaseUrl", "http://localhost:9000");
         ReflectionTestUtils.setField(introspector, "introspectionUrl", "http://localhost:9000/api/v1/oauth2/introspect");
         ReflectionTestUtils.setField(introspector, "validationProbeUrl", "http://localhost:9000/api/v1/oauth2/validate");
         ReflectionTestUtils.setField(introspector, "identitySwaggerUrl", "http://localhost:9000/api/v1/swagger-ui/index.html");
-<<<<<<< HEAD
         ReflectionTestUtils.setField(introspector, "allowUnverifiedJwtFallback", true);
-=======
-        ReflectionTestUtils.setField(introspector, "enforceLatestToken", false);
->>>>>>> 8e0f030adf0df63c0a863fdd9bc5669805316e5b
         ReflectionTestUtils.setField(introspector, "clientId", "superuser");
         ReflectionTestUtils.setField(introspector, "clientSecret", "secret");
         return introspector;
