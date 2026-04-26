@@ -53,25 +53,45 @@ identity-server:
   validation-probe-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/validate
   swagger-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/swagger-ui/index.html
 
+africas-talking:
+  api-key: sandbox
+  username: sandbox
+  sender-id: TEST
+
+sheba:
+  core:
+    webhook-base-url: http://localhost:8080
+  fraud-detection:
+    xgboost:
+      enabled: false
+
 profile-image:
   storage:
     local-path: ${PROFILE_IMAGE_LOCAL_PATH:${java.io.tmpdir}/sheba-profile-images-local}
 
 backup:
+  storage:
+    local-path: ./backup
+    max-retention-days: 7
+    max-backups: 3
   schedule:
     auto-enabled: false
+  pg-dump:
+    executable: pg_dump
+
+reports:
+  export:
+    temp-dir: ${java.io.tmpdir}
+  retention-days: 30
 
 sync:
   auto:
     enabled: false
 
-reports:
-  retention-days: 30
-
-sheba:
-  fraud-detection:
-    xgboost:
-      enabled: false
+fraud:
+  velocity-limit: 10
+  round-number-threshold: 0.20
+  auto-block-score: 80
 
 management:
   health:

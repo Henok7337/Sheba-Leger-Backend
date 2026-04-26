@@ -1,6 +1,7 @@
 package com.shebaledger.core.security;
 
 import com.nimbusds.jwt.SignedJWT;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.core.ParameterizedTypeReference;
@@ -10,13 +11,16 @@ import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrinci
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.time.Instant;
 import java.util.*;
@@ -28,7 +32,9 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     private static final ParameterizedTypeReference<Map<String, Object>> MAP_RESPONSE_TYPE =
             new ParameterizedTypeReference<>() {};
 
-    private final RestTemplate restTemplate;
+    // 1. Swapped RestTemplate for RestClient
+    private final RestClient restClient;
+    private final JwtDecoder jwtDecoder;
     private final ConcurrentMap<String, Instant> latestIssuedAtByPrincipal = new ConcurrentHashMap<>();
 
     @Value("${identity-server.base-url:http://localhost:9000}")
@@ -46,14 +52,19 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     @Value("${identity-server.enforce-latest-token:false}")
     private boolean enforceLatestToken;
 
+    @Value("${identity-server.allow-unverified-jwt-fallback:false}")
+    private boolean allowUnverifiedJwtFallback;
+
     @Value("${spring.security.oauth2.client.registration.core-client.client-id}")
     private String clientId;
 
     @Value("${spring.security.oauth2.client.registration.core-client.client-secret}")
     private String clientSecret;
 
-    public IdentityOpaqueTokenIntrospector(RestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
+    // 2. Constructor injection updated
+    public IdentityOpaqueTokenIntrospector(RestClient restClient, ObjectProvider<JwtDecoder> jwtDecoderProvider) {
+        this.restClient = restClient;
+        this.jwtDecoder = jwtDecoderProvider.getIfAvailable();
     }
 
     @Override
@@ -102,23 +113,21 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         }
     }
 
+    // 3. Converted to RestClient fluent API
     private Map<String, Object> validateTokenAtIdentityServer(String token) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.setBasicAuth(clientId, clientSecret);
-
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("token", token);
 
         RestClientException lastError = null;
         for (String url : candidateValidationUrls()) {
             try {
-                ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                        url,
-                        HttpMethod.POST,
-                        new HttpEntity<>(body, headers),
-                        MAP_RESPONSE_TYPE
-                );
+                ResponseEntity<Map<String, Object>> response = restClient.post()
+                        .uri(url)
+                        .headers(headers -> headers.setBasicAuth(clientId, clientSecret))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .body(body)
+                        .retrieve()
+                        .toEntity(MAP_RESPONSE_TYPE);
 
                 Map<String, Object> result = new LinkedHashMap<>();
                 if (response.getBody() != null) {
@@ -150,23 +159,71 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         throw new RestClientException("Identity Server validation endpoint is unavailable");
     }
 
-    private Map<String, Object> introspectTokenAtIdentityServer(String token) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.setBasicAuth(clientId, clientSecret);
+    private OAuth2AuthenticatedPrincipal validateLocallyWhenIdentityUnavailable(String token) {
+        if (!isLikelyJwt(token)) {
+            throw identityUnavailable(identityUnavailableMessage());
+        }
 
+        OAuth2AuthenticatedPrincipal localJwtPrincipal = tryValidateJwtLocally(token);
+        if (localJwtPrincipal != null) {
+            return localJwtPrincipal;
+        }
+
+        return validateJwtWithoutSignatureWhenAllowed(token);
+    }
+
+    private OAuth2AuthenticatedPrincipal tryValidateJwtLocally(String token) {
+        if (jwtDecoder == null) {
+            return null;
+        }
+
+        try {
+            Jwt jwt = jwtDecoder.decode(token);
+            Map<String, Object> claims = new LinkedHashMap<>(jwt.getClaims());
+            if (isExpired(claims)) {
+                throw invalidToken("Token is inactive or expired");
+            }
+            Date issuedAt = jwt.getIssuedAt() != null ? Date.from(jwt.getIssuedAt()) : null;
+            return buildPrincipal(claims, issuedAt);
+        } catch (JwtException ex) {
+            return null;
+        }
+    }
+
+    private OAuth2AuthenticatedPrincipal validateJwtWithoutSignatureWhenAllowed(String token) {
+        if (!allowUnverifiedJwtFallback) {
+            throw identityUnavailable(identityUnavailableMessage());
+        }
+
+        try {
+            SignedJWT signedJwt = SignedJWT.parse(token);
+            Map<String, Object> claims = new LinkedHashMap<>(signedJwt.getJWTClaimsSet().getClaims());
+            if (isExpired(claims)) {
+                throw invalidToken("Token is inactive or expired");
+            }
+            return buildPrincipal(claims, signedJwt.getJWTClaimsSet().getIssueTime());
+        } catch (OAuth2AuthenticationException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw identityUnavailable(identityUnavailableMessage());
+        }
+    }
+
+    // 4. Converted to RestClient fluent API
+    private Map<String, Object> introspectTokenAtIdentityServer(String token) {
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("token", token);
 
         RestClientException lastError = null;
         for (String url : candidateIntrospectionUrls()) {
             try {
-                ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                        url,
-                        HttpMethod.POST,
-                        new HttpEntity<>(body, headers),
-                        MAP_RESPONSE_TYPE
-                );
+                ResponseEntity<Map<String, Object>> response = restClient.post()
+                        .uri(url)
+                        .headers(headers -> headers.setBasicAuth(clientId, clientSecret))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .body(body)
+                        .retrieve()
+                        .toEntity(MAP_RESPONSE_TYPE);
 
                 Map<String, Object> result = new LinkedHashMap<>();
                 if (response.getBody() != null) {

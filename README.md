@@ -1,6 +1,6 @@
 # Sheba Ledger — Core Server
 
-Spring Boot 3.4.3 · Java 21 · PostgreSQL 18 · Redis 8.6
+Spring Boot 4.0.3 · Java 21 · PostgreSQL 18 · Redis 8.6
 
 The **Core Server** runs on **port 8080** and acts as an OAuth 2.1
 **Resource Server**, delegating all token issuance and user management to the

@@ -11,5 +11,6 @@ public interface MeetingAttendanceRepository extends JpaRepository<MeetingAttend
     Optional<MeetingAttendance> findByMeeting_IdAndMember_Id(UUID meetingId, UUID memberId);
     List<MeetingAttendance> findByMeeting_Id(UUID meetingId);
     long countByMeeting_Id(UUID meetingId);
+    boolean existsByMember_IdAndMeeting_IdAndStatus(UUID memberId, UUID meetingId, MeetingAttendance.AttendanceStatus status);
 }
 

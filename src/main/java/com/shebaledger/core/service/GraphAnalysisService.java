@@ -1,11 +1,15 @@
-package com.shebaledger.fraud_detection.service;
+package com.shebaledger.core.service;
 
+import com.shebaledger.core.dto.response.CliqueProjection;
 import com.shebaledger.core.entity.FraudAlert;
+import com.shebaledger.core.entity.Member;
+import com.shebaledger.core.entity.VSLAGroup;
 import com.shebaledger.core.repository.FraudAlertRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -20,19 +24,45 @@ public class GraphAnalysisService {
 
     private final FraudAlertRepository alertRepository;
 
-    public void performCliqueAnalysis(UUID tenantId) {
-        // Minimal compile-safe implementation until dedicated graph projections are added.
-        log.info("Running graph analysis placeholder for tenant {}", tenantId);
+    public void performCliqueAnalysis(UUID groupId) {
+        log.info("Running Technical Clique & Temporal Analysis for VSLA group {}", groupId);
+        
+        // 1. Detect Device Sharing
+        // FIX: Now using type-safe CliqueProjection interface
+        List<CliqueProjection> sharedDevices = alertRepository.findDeviceSharingCliques(groupId);
+
+        for (CliqueProjection projection : sharedDevices) {
+            String deviceId = projection.getDeviceId();
+            long uniqueUsers = projection.getHitCount();
+            
+            triggerCliqueAlert(groupId, deviceId, uniqueUsers);
+        }
+
+        // 2. Detect Temporal Anomalies
+        // FIX: Now using type-safe CliqueProjection interface
+        List<CliqueProjection> velocityAnomalies = alertRepository.findVelocityAnomalies(groupId);
+        
+        for (CliqueProjection projection : velocityAnomalies) {
+            UUID userId = projection.getUserId();
+            long alertCount = projection.getHitCount();
+            
+            triggerVelocityAnomalyAlert(groupId, userId, alertCount);
+        }
     }
 
-    private void triggerCliqueAlert(UUID tenantId, String deviceId, long userCount) {
-        log.warn("CLIQUE DETECTED: Device {} shared by {} users in tenant {}", deviceId, userCount, tenantId);
+    private void triggerCliqueAlert(UUID groupId, String deviceId, long userCount) {
+        log.warn("CLIQUE DETECTED: Device {} shared by {} users in group {}", deviceId, userCount, groupId);
+        
+        VSLAGroup group = new VSLAGroup();
+        group.setId(groupId);
 
         FraudAlert alert = FraudAlert.builder()
-                .alertType(FraudAlert.AlertType.ACCOUNT_TAKEOVER_RISK)
+                .group(group)
+                .alertType(FraudAlert.AlertType.INSIDER_FRAUD)
                 .severity(FraudAlert.Severity.CRITICAL)
+                .riskScore(1.0)
                 .description(String.format(
-                    "Technical clique suspected: device [%s] was used by %d users.",
+                    "Technical Clique: Device ID [%s] was used by %d different users in a short window.", 
                     deviceId, userCount))
                 .isActive(true)
                 .build();
@@ -40,14 +70,22 @@ public class GraphAnalysisService {
         alertRepository.save(alert);
     }
 
-    private void triggerVelocityAnomalyAlert(UUID tenantId, UUID userId, long count) {
-        log.warn("TEMPORAL ANOMALY: User {} generated {} alerts in tenant {}", userId, count, tenantId);
+    private void triggerVelocityAnomalyAlert(UUID groupId, UUID userId, long count) {
+        log.warn("TEMPORAL ANOMALY: User {} generated {} alerts in group {}", userId, count, groupId);
+
+        Member member = new Member();
+        member.setId(userId);
+        VSLAGroup group = new VSLAGroup();
+        group.setId(groupId);
 
         FraudAlert alert = FraudAlert.builder()
+                .group(group)
+                .member(member)
                 .alertType(FraudAlert.AlertType.VELOCITY_VIOLATION)
                 .severity(FraudAlert.Severity.HIGH)
+                .riskScore(0.85)
                 .description(String.format(
-                    "Rapid-fire security events detected. User generated %d alerts in under 1 minute.",
+                    "Rapid-fire security events detected. User generated %d alerts in under 1 minute.", 
                     count))
                 .isActive(true)
                 .build();

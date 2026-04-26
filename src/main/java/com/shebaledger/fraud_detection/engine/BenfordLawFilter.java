@@ -1,12 +1,17 @@
 package com.shebaledger.fraud_detection.engine;
 
-import com.shebaledger.fraud_detection.entity.FraudRule;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.model.FraudAssessment;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
+
 @Component
 @RequiredArgsConstructor
 public class BenfordLawFilter implements RuleFilter {
@@ -19,7 +24,7 @@ public class BenfordLawFilter implements RuleFilter {
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
+    public double calculateRisk(Map<String, Object> transactionData) {
         // This filter typically processes a batch of transaction amounts
         @SuppressWarnings("unchecked")
         List<Double> amounts = (List<Double>) transactionData.get("batchAmounts");
@@ -44,7 +49,7 @@ public class BenfordLawFilter implements RuleFilter {
         }
 
         double averageMad = totalMad / 9;
-        double threshold = rule.getThresholdValue().doubleValue();
+        double threshold = (Double) transactionData.getOrDefault("threshold", 0.1);
 
         if (averageMad > threshold) {
             this.lastReason = String.format(
@@ -55,6 +60,27 @@ public class BenfordLawFilter implements RuleFilter {
         }
 
         return 0.0;
+    }
+
+    @Override
+    public FraudAssessment evaluateDataset(List<Transaction> transactions, FraudRule rule) {
+        List<Double> amounts = transactions.stream()
+                .map(Transaction::getAmount)
+                .filter(Objects::nonNull)
+                .map(BigDecimal::doubleValue)
+                .toList();
+
+        Map<String, Object> payload = Map.of(
+            "batchAmounts", amounts,
+            "threshold", rule.getThresholdValue().doubleValue()
+        );
+        double risk = calculateRisk(payload);
+
+        return FraudAssessment.builder()
+                .riskScore(risk)
+                .reason(lastReason)
+                .filterName(getFilterName())
+                .build();
     }
 
     private int getFirstDigit(Double amount) {

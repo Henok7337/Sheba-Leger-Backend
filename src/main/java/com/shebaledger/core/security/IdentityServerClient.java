@@ -6,10 +6,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,7 +43,7 @@ public class IdentityServerClient {
     private String introspectionUrl;
     @Value("${identity-server.credit-score-path-template:/v1/members/%s/credit-score}")
     private String creditScorePathTemplate;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final TokenCacheService tokenCache;
 
     /* ------------------------------------------------------------------ */
@@ -74,24 +77,21 @@ public class IdentityServerClient {
     }
 
     private Map<String, Object> requestClientCredentialsToken(boolean basicAuth) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("grant_type", "client_credentials");
         body.add("client_id", clientId);
         body.add("client_secret", clientSecret);
 
+        RestClient.RequestBodySpec spec = restClient.post()
+                .uri(identityTokenUrl)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(body);
+
         if (basicAuth) {
-            headers.setBasicAuth(clientId, clientSecret);
+            spec = spec.header(HttpHeaders.AUTHORIZATION, "Basic " + Base64.getEncoder().encodeToString((clientId + ":" + clientSecret).getBytes()));
         }
 
-        ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                identityTokenUrl,
-                HttpMethod.POST,
-                new HttpEntity<>(body, headers),
-                mapType()
-        );
+        ResponseEntity<Map<String, Object>> response = spec.retrieve().toEntity(mapType());
 
         if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
             String token = (String) response.getBody().get("access_token");
@@ -109,19 +109,24 @@ public class IdentityServerClient {
     /*  Generic GET helper                                                  */
     /* ------------------------------------------------------------------ */
     public <T> ResponseEntity<T> get(String path, Class<T> responseType) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(getClientCredentialsToken());
-        return restTemplate.exchange(identityBaseUrl + path, HttpMethod.GET, new HttpEntity<>(headers), responseType);
+        return restClient.get()
+                .uri(identityBaseUrl + path)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + getClientCredentialsToken())
+                .retrieve()
+                .toEntity(responseType);
     }
 
     /* ------------------------------------------------------------------ */
     /*  Generic POST helper                                                 */
     /* ------------------------------------------------------------------ */
     public <T> ResponseEntity<T> post(String path, Object requestBody, Class<T> responseType) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(getClientCredentialsToken());
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        return restTemplate.exchange(identityBaseUrl + path, HttpMethod.POST, new HttpEntity<>(requestBody, headers), responseType);
+        return restClient.post()
+                .uri(identityBaseUrl + path)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + getClientCredentialsToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestBody)
+                .retrieve()
+                .toEntity(responseType);
     }
 
     /* ------------------------------------------------------------------ */
@@ -180,14 +185,16 @@ public class IdentityServerClient {
      * Introspects a token — used to validate tokens from other clients.
      */
     public ResponseEntity<Map<String, Object>> introspectToken(String token) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.setBasicAuth(clientId, clientSecret);
-
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("token", token);
 
-        return restTemplate.exchange(introspectionUrl, HttpMethod.POST, new HttpEntity<>(body, headers), mapType());
+        return restClient.post()
+                .uri(introspectionUrl)
+                .headers(headers -> headers.setBasicAuth(clientId, clientSecret))
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(body)
+                .retrieve()
+                .toEntity(mapType());
     }
 
     public Optional<Integer> fetchMemberCreditScore(String identityUserId) {
@@ -225,6 +232,55 @@ public class IdentityServerClient {
         }
     }
 
+    /**
+     * BATCH OPTIMIZATION: Fetch credit scores for multiple members in a single HTTP request.
+     * 
+     * Expected endpoint: GET /v1/members/credit-scores?ids=userId1,userId2,...
+     * Returns: {"userId1": 750, "userId2": 820, ...}
+     * 
+     * This avoids 50 sequential HTTP calls when processing a meeting with 50 members.
+     */
+    public Map<String, Integer> fetchMemberCreditScoresBatch(List<String> identityUserIds) {
+        if (identityUserIds == null || identityUserIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        try {
+            // Build comma-separated list of IDs
+            String idsList = String.join(",", identityUserIds);
+            String path = "/v1/members/credit-scores?ids=" + UriUtils.encodeQueryParam(idsList, StandardCharsets.UTF_8);
+            
+            ResponseEntity<Map<String, Object>> response = get(path, mapType());
+            Map<String, Object> body = response.getBody();
+            
+            if (body == null || body.isEmpty()) {
+                return new HashMap<>();
+            }
+
+            // Convert response to Map<userId, creditScore>
+            Map<String, Integer> scores = new HashMap<>();
+            for (Map.Entry<String, Object> entry : body.entrySet()) {
+                try {
+                    int score;
+                    if (entry.getValue() instanceof Number n) {
+                        score = n.intValue();
+                    } else if (entry.getValue() instanceof String s) {
+                        score = Integer.parseInt(s);
+                    } else {
+                        continue;
+                    }
+                    scores.put(entry.getKey(), score);
+                } catch (Exception ignored) {
+                    // Skip entries that can't be converted
+                }
+            }
+            return scores;
+        } catch (Exception ex) {
+            log.debug("Batch credit score fetch failed: {}", ex.getMessage());
+            return new HashMap<>();
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private static Class<Map<String, Object>> mapType() {
         return (Class<Map<String, Object>>) (Class<?>) Map.class;
@@ -240,8 +296,8 @@ public class IdentityServerClient {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public IdentityServerClient(final RestTemplate restTemplate, final TokenCacheService tokenCache) {
-        this.restTemplate = restTemplate;
+    public IdentityServerClient(final RestClient restClient, final TokenCacheService tokenCache) {
+        this.restClient = restClient;
         this.tokenCache = tokenCache;
     }
 }

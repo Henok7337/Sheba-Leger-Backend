@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public interface MeetingContributionRepository extends JpaRepository<MeetingContribution, UUID> {
@@ -27,5 +28,9 @@ public interface MeetingContributionRepository extends JpaRepository<MeetingCont
 
     @Query("select coalesce(sum(c.amount), 0) from MeetingContribution c where c.meeting.id = :meetingId and c.member.id = :memberId")
     BigDecimal sumAmountByMeetingAndMember(@Param("meetingId") UUID meetingId, @Param("memberId") UUID memberId);
+
+    @Query("select new map(c.member.id as memberId, coalesce(sum(c.amount), 0) as totalAmount) " +
+           "from MeetingContribution c where c.meeting.id = :meetingId group by c.member.id")
+    List<Map<String, Object>> sumAmountByMeetingGroupedByMember(@Param("meetingId") UUID meetingId);
 }
 

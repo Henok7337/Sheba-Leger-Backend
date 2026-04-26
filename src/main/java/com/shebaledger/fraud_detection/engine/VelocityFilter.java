@@ -1,7 +1,7 @@
 package com.shebaledger.fraud_detection.engine;
 
 import com.shebaledger.fraud_detection.client.FinancialCoreClient;
-import com.shebaledger.fraud_detection.entity.FraudRule;
+import com.shebaledger.core.entity.FraudRule;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -42,7 +42,7 @@ public class VelocityFilter implements RuleFilter {
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
+    public double calculateRisk(Map<String, Object> transactionData) {
         // Extracting IDs from the incoming sync payload
         UUID userId = parseUuid(transactionData.get("memberId"), "memberId");
         UUID tenantId = parseUuid(transactionData.get("tenantId"), "tenantId");
@@ -54,10 +54,10 @@ public class VelocityFilter implements RuleFilter {
         // We do not trust 'recentTxCount' in the payload, nor just local alerts.
         int actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
 
-        int limit = rule.getThresholdValue().intValue();
+        int limit = ((Number) transactionData.getOrDefault("threshold", 10)).intValue();
 
         if (limit <= 0) {
-            log.warn("Velocity rule '{}' has a misconfigured threshold of {}; skipping evaluation.", rule.getRuleName(), limit);
+            log.warn("Velocity rule has a misconfigured threshold of {}; skipping evaluation.", limit);
             return 0.0;
         }
 

@@ -37,6 +37,7 @@ public class SyncService {
     private final VSLAGroupRepository groupRepo;
     private final AuditService auditService;
     private final FraudService fraudService;
+    private final SyncWorkerService syncWorkerService;
 
     /* ------------------------------------------------------------------ */
     /*  Manual Sync (triggered by Secretary from Settings)                  */
@@ -51,7 +52,7 @@ public class SyncService {
         record = syncRepo.save(record);
         // Perform sync in background thread; response returns immediately
         final UUID syncId = record.getSyncId();
-        Thread.startVirtualThread(() -> performSync(syncId, req));
+        Thread.startVirtualThread(() -> syncWorkerService.performSync(syncId, req));
         auditService.log(initiatorId, "MANUAL_SYNC_TRIGGERED", "SyncRecord", record.getSyncId(), null, null);
         return toResponse(record);
     }
@@ -70,6 +71,8 @@ public class SyncService {
         int accepted = 0;
         int conflicts = 0;
         int errors = 0;
+        List<Transaction> savedTransactions = new ArrayList<>(); // NEW: Track saved TXs for AI
+        
         for (SyncPayloadRequest.TransactionEntry entry : payload.getTransactions()) {
             try {
                 // 1. Checksum verification
@@ -89,12 +92,16 @@ public class SyncService {
                         continue;
                     }
                 }
-                // 3. Fraud check before commit
+                // 3. Lightweight fraud check (avoid heavy queries during sync)
+                // NOTE: BenfordLawFilter is intentionally skipped during real-time sync
+                // because it's a statistical model. It runs once per night in ScheduledJobs.
+                // This prevents N+1 database query explosion (4+ queries per transaction × batch size).
                 fraudService.analyzeIncomingTransaction(entry);
                 // 4. Persist
                 Transaction tx = mapEntryToTransaction(entry, deviceId);
                 tx.setSyncStatus(Transaction.SyncStatus.SYNCED);
-                txRepo.save(tx);
+                tx = txRepo.save(tx);
+                savedTransactions.add(tx); // NEW: Add to list
                 accepted++;
             } catch (Exception ex) {
                 log.error("Error processing tx {}: {}", entry.getTxId(), ex.getMessage());
@@ -110,6 +117,23 @@ public class SyncService {
         record.setErrorsEncountered(errors);
         record.setStatus(errors > 0 || conflicts > 0 ? SyncRecord.SyncStatus.PARTIAL : SyncRecord.SyncStatus.COMPLETED);
         syncRepo.save(record);
+
+        // NEW: Trigger Advanced AI Analysis asynchronously on a Virtual Thread!
+        if (!savedTransactions.isEmpty()) {
+            // Extract payloads before virtual thread to avoid lazy loading issues
+            List<Map<String, Object>> payloads = savedTransactions.stream()
+                .map(fraudService::mapTransactionToPayload)
+                .collect(Collectors.toList());
+            
+            Thread.startVirtualThread(() -> {
+                for (int i = 0; i < payloads.size(); i++) {
+                    Map<String, Object> txPayload = payloads.get(i);
+                    Transaction transaction = savedTransactions.get(i);
+                    fraudService.runAdvancedAnalysisOnPayload(txPayload, transaction);
+                }
+            });
+        }
+
         return toResponse(record);
     }
 
@@ -163,24 +187,6 @@ public class SyncService {
     /* ------------------------------------------------------------------ */
     /*  Internal helpers                                                    */
     /* ------------------------------------------------------------------ */
-    private void performSync(UUID syncId, ManualSyncRequest req) {
-        try {
-            Thread.sleep(500); // simulate processing
-            syncRepo.findById(syncId).ifPresent(r -> {
-                Instant now = Instant.now();
-                r.setCompletedAt(now);
-                r.setDurationMs(now.toEpochMilli() - r.getStartedAt().toEpochMilli());
-                r.setStatus(SyncRecord.SyncStatus.COMPLETED);
-                syncRepo.save(r);
-            });
-        } catch (Exception ex) {
-            syncRepo.findById(syncId).ifPresent(r -> {
-                r.setStatus(SyncRecord.SyncStatus.FAILED);
-                r.setErrorDetail(ex.getMessage());
-                syncRepo.save(r);
-            });
-        }
-    }
 
     private boolean verifyChecksum(SyncPayloadRequest.TransactionEntry entry) {
         if (entry.getChecksum() == null) return true; // optional field
@@ -219,11 +225,12 @@ public class SyncService {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public SyncService(final SyncRecordRepository syncRepo, final TransactionRepository txRepo, final VSLAGroupRepository groupRepo, final AuditService auditService, final FraudService fraudService) {
+    public SyncService(final SyncRecordRepository syncRepo, final TransactionRepository txRepo, final VSLAGroupRepository groupRepo, final AuditService auditService, final FraudService fraudService, final SyncWorkerService syncWorkerService) {
         this.syncRepo = syncRepo;
         this.txRepo = txRepo;
         this.groupRepo = groupRepo;
         this.auditService = auditService;
         this.fraudService = fraudService;
+        this.syncWorkerService = syncWorkerService;
     }
 }

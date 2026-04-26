@@ -1,4 +1,7 @@
 package com.shebaledger.core.entity;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -38,6 +41,39 @@ public class FraudAlert {
     @CreationTimestamp
     private Instant createdAt;
 
+    // Tracks which specific heuristic or AI rule fired
+    @Column(name = "rule_id")
+    private UUID ruleId; 
+
+    // Stores the 0.0 to 1.0 probability from the engine
+    @Column(name = "risk_score")
+    private Double riskScore; 
+
+    // Stores the 'Reason' string (e.g., "Velocity limit reached")
+    @Column(columnDefinition = "TEXT")
+    private String justification; 
+
+    // A permanent JSON snapshot of the transaction for audit
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "evidence_data", columnDefinition = "jsonb")
+    private JsonNode evidenceData;
+
+    // ACTIVE LEARNING: Feedback on alert accuracy
+    @Column(name = "confirmed_fraud")
+    private Boolean confirmedFraud; // null = unconfirmed, true = confirmed fraud, false = false positive
+
+    @Column(name = "feedback_provided_by")
+    private String feedbackProvidedBy;
+
+    @Column(name = "feedback_provided_at")
+    private Instant feedbackProvidedAt;
+
+    @Column(name = "feedback_note", length = 1000)
+    private String feedbackNote;
+
+    // SHADOW MODE: Indicates if this alert was from shadow testing
+    @Column(name = "is_shadow_mode")
+    private Boolean isShadowMode = false;
 
     public enum Severity {
         LOW, MEDIUM, HIGH, CRITICAL;
@@ -45,7 +81,7 @@ public class FraudAlert {
 
 
     public enum AlertType {
-        VELOCITY_VIOLATION, ROUND_NUMBER_ANOMALY, UNUSUAL_WITHDRAWAL, DUPLICATE_TRANSACTION, ACCOUNT_TAKEOVER_RISK, INSIDER_FRAUD;
+        VELOCITY_VIOLATION, ROUND_NUMBER_ANOMALY, UNUSUAL_WITHDRAWAL, DUPLICATE_TRANSACTION, ACCOUNT_TAKEOVER_RISK, INSIDER_FRAUD, AI_MODEL_DETECTION;
     }
 
     @java.lang.SuppressWarnings("all")
@@ -97,6 +133,33 @@ public class FraudAlert {
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         private Instant createdAt;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private UUID ruleId;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private Double riskScore;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String justification;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private JsonNode evidenceData;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private Boolean confirmedFraud;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String feedbackProvidedBy;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private Instant feedbackProvidedAt;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String feedbackNote;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private Boolean isShadowMode;
 
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
@@ -193,8 +256,62 @@ public class FraudAlert {
 
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
+        public FraudAlert.FraudAlertBuilder ruleId(final UUID ruleId) {
+            this.ruleId = ruleId;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public FraudAlert.FraudAlertBuilder riskScore(final Double riskScore) {
+            this.riskScore = riskScore;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public FraudAlert.FraudAlertBuilder justification(final String justification) {
+            this.justification = justification;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public FraudAlert.FraudAlertBuilder evidenceData(final JsonNode evidenceData) {
+            this.evidenceData = evidenceData;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
         public FraudAlert.FraudAlertBuilder createdAt(final Instant createdAt) {
             this.createdAt = createdAt;
+            return this;
+        }
+
+        // ACTIVE LEARNING builder methods
+        public FraudAlert.FraudAlertBuilder confirmedFraud(Boolean confirmedFraud) {
+            this.confirmedFraud = confirmedFraud;
+            return this;
+        }
+
+        public FraudAlert.FraudAlertBuilder feedbackProvidedBy(String feedbackProvidedBy) {
+            this.feedbackProvidedBy = feedbackProvidedBy;
+            return this;
+        }
+
+        public FraudAlert.FraudAlertBuilder feedbackProvidedAt(Instant feedbackProvidedAt) {
+            this.feedbackProvidedAt = feedbackProvidedAt;
+            return this;
+        }
+
+        public FraudAlert.FraudAlertBuilder feedbackNote(String feedbackNote) {
+            this.feedbackNote = feedbackNote;
+            return this;
+        }
+
+        public FraudAlert.FraudAlertBuilder isShadowMode(Boolean isShadowMode) {
+            this.isShadowMode = isShadowMode;
             return this;
         }
 
@@ -203,7 +320,7 @@ public class FraudAlert {
         public FraudAlert build() {
             Boolean isActive$value = this.isActive$value;
             if (!this.isActive$set) isActive$value = FraudAlert.$default$isActive();
-            return new FraudAlert(this.alertId, this.member, this.group, this.transaction, this.severity, this.alertType, this.description, isActive$value, this.resolvedBy, this.resolvedAt, this.resolutionNote, this.createdAt);
+            return new FraudAlert(this.alertId, this.member, this.group, this.transaction, this.severity, this.alertType, this.description, isActive$value, this.resolvedBy, this.resolvedAt, this.resolutionNote, this.createdAt, this.ruleId, this.riskScore, this.justification, this.evidenceData, null, null, null, null, false);
         }
 
         @java.lang.Override
@@ -364,6 +481,51 @@ public class FraudAlert {
         this.createdAt = createdAt;
     }
 
+    // ACTIVE LEARNING getters and setters
+    public Boolean getConfirmedFraud() {
+        return this.confirmedFraud;
+    }
+
+    public void setConfirmedFraud(Boolean confirmedFraud) {
+        this.confirmedFraud = confirmedFraud;
+    }
+
+    public String getFeedbackProvidedBy() {
+        return this.feedbackProvidedBy;
+    }
+
+    public void setFeedbackProvidedBy(String feedbackProvidedBy) {
+        this.feedbackProvidedBy = feedbackProvidedBy;
+    }
+
+    public Instant getFeedbackProvidedAt() {
+        return this.feedbackProvidedAt;
+    }
+
+    public void setFeedbackProvidedAt(Instant feedbackProvidedAt) {
+        this.feedbackProvidedAt = feedbackProvidedAt;
+    }
+
+    public String getFeedbackNote() {
+        return this.feedbackNote;
+    }
+
+    public void setFeedbackNote(String feedbackNote) {
+        this.feedbackNote = feedbackNote;
+    }
+
+    public JsonNode getEvidenceData() {
+        return this.evidenceData;
+    }
+
+    public Boolean getIsShadowMode() {
+        return this.isShadowMode;
+    }
+
+    public void setIsShadowMode(Boolean isShadowMode) {
+        this.isShadowMode = isShadowMode;
+    }
+
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     public FraudAlert() {
@@ -372,7 +534,7 @@ public class FraudAlert {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public FraudAlert(final UUID alertId, final Member member, final VSLAGroup group, final Transaction transaction, final Severity severity, final AlertType alertType, final String description, final Boolean isActive, final String resolvedBy, final Instant resolvedAt, final String resolutionNote, final Instant createdAt) {
+    public FraudAlert(final UUID alertId, final Member member, final VSLAGroup group, final Transaction transaction, final Severity severity, final AlertType alertType, final String description, final Boolean isActive, final String resolvedBy, final Instant resolvedAt, final String resolutionNote, final Instant createdAt, final UUID ruleId, final Double riskScore, final String justification, final JsonNode evidenceData, final Boolean confirmedFraud, final String feedbackProvidedBy, final Instant feedbackProvidedAt, final String feedbackNote, final Boolean isShadowMode) {
         this.alertId = alertId;
         this.member = member;
         this.group = group;
@@ -385,5 +547,14 @@ public class FraudAlert {
         this.resolvedAt = resolvedAt;
         this.resolutionNote = resolutionNote;
         this.createdAt = createdAt;
+        this.ruleId = ruleId;
+        this.riskScore = riskScore;
+        this.justification = justification;
+        this.evidenceData = evidenceData;
+        this.confirmedFraud = confirmedFraud;
+        this.feedbackProvidedBy = feedbackProvidedBy;
+        this.feedbackProvidedAt = feedbackProvidedAt;
+        this.feedbackNote = feedbackNote;
+        this.isShadowMode = isShadowMode;
     }
 }
