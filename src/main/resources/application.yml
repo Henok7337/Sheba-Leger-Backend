@@ -7,7 +7,11 @@ spring:
   application:
     name: sheba-ledger-core-server
   profiles:
+    active: local
     default: local
+  threads:
+    virtual:
+      enabled: true
   servlet:
     multipart:
       max-file-size: 5MB
@@ -48,8 +52,7 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    # baseline-version=0 means V1 is treated as a new migration on a blank DB.
-    # baseline-on-migrate=true allows Flyway to run on a pre-existing (empty) schema.
+    # baseline-version=0 means V1 is treated as a new migration on a pre-existing, empty schema.
     baseline-on-migrate: true
     baseline-version: 0
     # Repair checksum mismatches automatically (safe during development).
@@ -79,34 +82,11 @@ spring:
             client-secret: vsla_slm
             authorization-grant-type: client_credentials
         provider:
-          core-client:
-            token-uri: ${identity-server.token-url}
 
-  # ── Quartz Scheduler ────────────────────────────────────────────────────
-  quartz:
-    job-store-type: memory
-    jdbc:
-      initialize-schema: always
-    # properties:
-    #   org:
-    #     quartz:
-    #       scheduler:
-    #         instanceName: ShebaLedgerCoreScheduler
-    #         instanceId: AUTO
-    #       threadPool:
-    #         threadCount: 10
-    #       jobStore:
-    #         class: org.quartz.impl.jdbcjobstore.JobStoreTX
-    #         driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
-    #         # tablePrefix: QRTZ_
-    #         # isClustered: false
-    #         dataSource: quartzDataSource
-    #   dataSource:
-    #     quartzDataSource:
-    #       URL: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:sheba_core}
-    #       user: ${DB_USER:postgres}
-    #       password: ${DB_PASS:postgres}
-    #       driver: org.postgresql.Driver
+# ── Chapa Payment Configuration ────────────────────────────────────────
+chapa:
+  currency: ETB
+  secret-key: ${CHAPA_SECRET_KEY:changeme}
 
   # ── Jackson ─────────────────────────────────────────────────────────────
   # jackson:
@@ -156,62 +136,10 @@ sync:
 
 # ── Fraud Detection ─────────────────────────────────────────────────────────
 fraud:
-  velocity-limit: 10             # max transactions per hour
-  round-number-threshold: 0.20   # 20 % deviation triggers review
-  auto-block-score: 85
-  alert-cooldown-minutes: 30
+  velocity-limit: 10
+  round-number-threshold: 0.20
+  auto-block-score: 80
 
-sheba:
-  fraud-detection:
-    xgboost:
-      enabled: true
-
-# ── Reports ─────────────────────────────────────────────────────────────────
 reports:
   export:
-    temp-dir: ${REPORT_TEMP_DIR:/tmp/sheba-reports}
-  retention-days: 365
-
-# ── Actuator ─────────────────────────────────────────────────────────────────
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics,prometheus
-  endpoint:
-    health:
-      show-details: when-authorized
-
-# ── OpenAPI / Swagger ────────────────────────────────────────────────────────
-springdoc:
-  api-docs:
-    path: /v1/api-docs
-  swagger-ui:
-    path: /v1/swagger-ui.html
-    oauth:
-      client-id: ${spring.security.oauth2.client.registration.core-client.client-id}
-      client-secret: ${spring.security.oauth2.client.registration.core-client.client-secret}
-  show-actuator: false
-
-# ── Logging ──────────────────────────────────────────────────────────────────
-logging:
-  level:
-    root: INFO
-    com.shebaledger: DEBUG
-    org.springframework.security: INFO
-    org.hibernate.SQL: WARN
-
-# ── Identity Server base URL (used by SharedApiClient) ───────────────────────
-identity-server:
-  base-url: ${IDENTITY_SERVER_URL:http://localhost:9000}
-  token-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/token
-  introspection-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/introspect
-  validation-probe-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/validate
-  swagger-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/swagger-ui/index.html
-  enforce-latest-token: false
-
-# ── Jasypt encryption ────────────────────────────────────────────────────────
-jasypt:
-  encryptor:
-    password: ${JASYPT_PASSWORD:sheba-ledger-encryption-key-2025}
-    algorithm: PBEWithMD5AndDES
+    temp-dir: ${REPORTS_EXPORT_TEMP_DIR:${java.io.tmpdir}}

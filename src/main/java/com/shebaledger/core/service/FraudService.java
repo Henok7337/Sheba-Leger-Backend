@@ -6,6 +6,7 @@ import com.shebaledger.core.dto.response.FraudAlertResponse;
 import com.shebaledger.core.dto.response.FraudDashboardResponse;
 import com.shebaledger.core.entity.*;
 import com.shebaledger.core.repository.*;
+  
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
+import com.shebaledger.core.service.CommunicationService;
+import com.shebaledger.fraud_detection.engine.TransactionEvaluationEngine;
+import com.shebaledger.fraud_detection.engine.FraudDataMapper;
 
 /**
  * Real-time fraud detection and risk monitoring.
@@ -41,7 +45,9 @@ public class FraudService {
     private final TransactionRepository txRepo;
     private final VSLAGroupRepository groupRepo;
     private final AuditService auditService;
-    private final CommunicationService communicationService;
+private final CommunicationService communicationService;
+    private final TransactionEvaluationEngine transactionEvaluationEngine;
+    private final FraudDataMapper fraudDataMapper;
     @Value("${fraud.velocity-limit}")
     private int velocityLimit;
     @Value("${fraud.round-number-threshold}")
@@ -56,15 +62,57 @@ public class FraudService {
     public void analyzeIncomingTransaction(SyncPayloadRequest.TransactionEntry entry) {
         if (entry.getMemberId() == null) return;
         UUID memberId = UUID.fromString(entry.getMemberId());
+        
+        // Run lightweight heuristic checks first
         checkVelocity(memberId, entry);
         checkRoundNumber(memberId, entry);
         checkDuplicate(entry);
         checkUnusualWithdrawal(memberId, entry);
+        
+        // NOTE: Advanced AI model analysis (XGBoost, Benford, etc.) runs separately.
+        // During real-time sync, we skip the sophisticated FraudEngineService.runAdvancedAnalysis()
+        // because it would trigger heavy database queries. Instead, comprehensive analysis
+        // is deferred to ScheduledJobs (nightly Benford) and async background processors.
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Dashboard                                                           */
-    /* ------------------------------------------------------------------ */
+    /**
+     * Run full advanced fraud engine analysis (called from scheduler or background jobs).
+     * This includes XGBoost, graph analysis, and other CPU-intensive models.
+     */
+    @Transactional
+    public void runAdvancedAnalysis(Transaction transaction) {
+        try {
+            // Use FraudDataMapper for consistent payload building
+            Map<String, Object> payload = fraudDataMapper.mapTransaction(transaction);
+
+            // Pass the flat map and transaction entity to the new engine
+            transactionEvaluationEngine.evaluate(payload, transaction);
+            
+        } catch (Exception ex) {
+            log.error("Advanced fraud analysis failed for tx {}: {}", transaction.getId(), ex.getMessage());
+        }
+    }
+
+    /**
+     * Runs advanced fraud analysis on a pre-mapped transaction payload.
+     * Safe to call from virtual threads after entity data extraction.
+     */
+    public void runAdvancedAnalysisOnPayload(Map<String, Object> payload, Transaction transaction) {
+        try {
+            // Pass the flat map directly to the engine
+            transactionEvaluationEngine.evaluate(payload, transaction);
+        } catch (Exception ex) {
+            log.error("Advanced fraud analysis failed for tx {}: {}", payload.get("txId"), ex.getMessage());
+        }
+    }
+
+    /**
+     * Maps a Transaction entity to a fraud detection payload.
+     * Public utility method for extracting data before virtual thread execution.
+     */
+    public Map<String, Object> mapTransactionToPayload(Transaction transaction) {
+        return fraudDataMapper.mapTransaction(transaction);
+    }
     public FraudDashboardResponse getDashboard() {
         long totalActive = alertRepo.countActiveAlertsSince(Instant.EPOCH);
         long last24hAlerts = alertRepo.countActiveAlertsSince(Instant.now().minus(24, ChronoUnit.HOURS));
@@ -210,12 +258,24 @@ public class FraudService {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public FraudService(final FraudAlertRepository alertRepo, final MemberRepository memberRepo, final TransactionRepository txRepo, final VSLAGroupRepository groupRepo, final AuditService auditService, final CommunicationService communicationService) {
+
+   public FraudService(
+        final FraudAlertRepository alertRepo, 
+        final MemberRepository memberRepo, 
+        final TransactionRepository txRepo, 
+        final VSLAGroupRepository groupRepo, 
+        final AuditService auditService, 
+        final CommunicationService communicationService,
+        final TransactionEvaluationEngine transactionEvaluationEngine, // Use the decoupled engine
+        final FraudDataMapper fraudDataMapper
+    ) {
         this.alertRepo = alertRepo;
         this.memberRepo = memberRepo;
         this.txRepo = txRepo;
         this.groupRepo = groupRepo;
         this.auditService = auditService;
         this.communicationService = communicationService;
+        this.transactionEvaluationEngine = transactionEvaluationEngine;
+        this.fraudDataMapper = fraudDataMapper;
     }
 }

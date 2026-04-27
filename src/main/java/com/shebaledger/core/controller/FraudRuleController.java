@@ -1,9 +1,12 @@
-package com.shebaledger.fraud_detection.controller;
+package com.shebaledger.core.controller;
 
-import com.shebaledger.fraud_detection.entity.FraudRule;
-import com.shebaledger.fraud_detection.repository.FraudRuleRepository;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.repository.FraudRuleRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,38 +14,35 @@ import java.util.UUID;
 
 /**
  * FraudRuleController
- * REST endpoints for NGO Admins to dynamically update fraud_rules criteria.
- * This ensures the system stays flexible as local transaction patterns evolve.
+ * INTEGRATED: Moved to Core Server.
+ * Provides endpoints for NGO Admins to dynamically update heuristic criteria.
  */
 @RestController
 @RequestMapping("/api/v1/fraud-rules")
 @RequiredArgsConstructor
+@Tag(name = "Fraud Configuration", description = "Manage detection thresholds and active rules")
 public class FraudRuleController {
 
     private final FraudRuleRepository ruleRepository;
 
-    /**
-     * Retrieves all active and inactive fraud detection rules.
-     */
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'COMPLIANCE')")
+    @Operation(summary = "List all rules", description = "Retrieves all active and inactive fraud detection rules.")
     public ResponseEntity<List<FraudRule>> getAllRules() {
         return ResponseEntity.ok(ruleRepository.findAll());
     }
 
-    /**
-     * Fetches a specific rule by its unique ID.
-     */
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'COMPLIANCE')")
     public ResponseEntity<FraudRule> getRuleById(@PathVariable UUID id) {
         return ruleRepository.findById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /**
-     * Updates rule parameters (e.g., changing a threshold or risk level).
-     */
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Update rule", description = "Change thresholds or risk levels for a specific rule.")
     public ResponseEntity<FraudRule> updateRule(@PathVariable UUID id, @RequestBody FraudRule updatedRule) {
         return ruleRepository.findById(id)
                 .map(rule -> {
@@ -55,10 +55,9 @@ public class FraudRuleController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /**
-     * Quick toggle to enable or disable a rule (e.g., disabling Benford check for a specific pilot).
-     */
     @PatchMapping("/{id}/toggle")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Toggle rule status", description = "Quickly enable or disable a heuristic check.")
     public ResponseEntity<Void> toggleRule(@PathVariable UUID id) {
         return ruleRepository.findById(id)
                 .map(rule -> {

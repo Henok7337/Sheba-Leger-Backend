@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 
-@Service
+@Service("fraudDetectionXGBoostModelService")
 @ConditionalOnProperty(prefix = "sheba.fraud-detection.xgboost", name = "enabled", havingValue = "true", matchIfMissing = false)
 @Slf4j
 public class XGBoostModelService {

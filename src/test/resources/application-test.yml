@@ -49,6 +49,10 @@ africas-talking:
   username: sandbox
   sender-id: TEST
 
+sheba:
+  core:
+    webhook-base-url: http://localhost:8080
+
 backup:
   storage:
     local-path: /tmp/sheba-test-backup
@@ -70,9 +74,21 @@ identity-server:
   validation-probe-url: http://localhost:9000/api/v1/oauth2/validate
   swagger-url: http://localhost:9000/api/v1/swagger-ui/index.html
 
+fraud:
+  velocity-limit: 10
+  round-number-threshold: 0.20
+  auto-block-score: 80
+
 profile-image:
   storage:
     local-path: ${PROFILE_IMAGE_LOCAL_PATH:${java.io.tmpdir}/sheba-profile-images-test}
+
+chapa:
+  secret-key: CHASECK_TEST-j8OGWGYJRrV1tmB4CljkG9GXyNTZgabY
+
+reports:
+  export:
+    temp-dir: ${java.io.tmpdir}
 
 logging:
   level:

@@ -18,6 +18,13 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
     List<FraudAlert> findByMember_Id(UUID memberId);
     List<FraudAlert> findBySeverity(FraudAlert.Severity severity);
 
+    // ACTIVE LEARNING: Find alerts awaiting feedback
+    List<FraudAlert> findByConfirmedFraudIsNullAndIsActiveTrue();
+    Page<FraudAlert> findByConfirmedFraudIsNullAndIsActiveTrue(Pageable pageable);
+
+    // PREVENT DOUBLE PERSISTENCE: Check for existing alerts
+    boolean existsByTransaction_IdAndRuleId(UUID transactionId, UUID ruleId);
+
     @Query("SELECT f FROM FraudAlert f WHERE f.group.id = :gid ORDER BY f.createdAt DESC")
     Page<FraudAlert> findByGroupId(@Param("gid") UUID groupId, Pageable pageable);
 
@@ -27,4 +34,18 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
     @Query("SELECT f FROM FraudAlert f WHERE f.member.id = :mid AND f.createdAt > :since")
     List<FraudAlert> findRecentByMember(@Param("mid") UUID memberId,
                                         @Param("since") Instant since);
+
+    @Query(value = "SELECT f.member_id AS userId, f.evidence_data->>'deviceId' AS deviceId, COUNT(DISTINCT f.member_id) AS hitCount " +
+                   "FROM fraud_alerts f " +
+                   "WHERE f.group_id = :groupId AND f.evidence_data->>'deviceId' IS NOT NULL " +
+                   "GROUP BY f.evidence_data->>'deviceId' " +
+                   "HAVING COUNT(DISTINCT f.member_id) > 1", nativeQuery = true)
+    List<com.shebaledger.core.dto.response.CliqueProjection> findDeviceSharingCliques(@Param("groupId") UUID groupId);
+
+    @Query(value = "SELECT f.member_id AS userId, NULL AS deviceId, COUNT(*) AS hitCount " +
+                   "FROM fraud_alerts f " +
+                   "WHERE f.group_id = :groupId AND f.created_at > now() - interval '1 minute' " +
+                   "GROUP BY f.member_id " +
+                   "HAVING COUNT(*) > 5", nativeQuery = true)
+    List<com.shebaledger.core.dto.response.CliqueProjection> findVelocityAnomalies(@Param("groupId") UUID groupId);
 }

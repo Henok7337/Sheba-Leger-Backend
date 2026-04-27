@@ -1,4 +1,4 @@
-package com.shebaledger.fraud_detection.entity;
+package com.shebaledger.core.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -12,10 +12,9 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * FraudRule Entity
- * UPDATED: Completely self-contained (no BaseEntity extension).
- * Defines specific heuristic criteria (BEHAVIORAL, LIMIT, VELOCITY, BENFORD).
- * Aligned with the standalone V5__Risk_Management.sql schema.
+ * FraudRule
+ * INTEGRATED: Defines the thresholds and AI parameters for fraud detection.
+ * Preserves JSONB logic parameters and optimistic locking from the standalone build.
  */
 @Entity
 @Table(name = "fraud_rules")
@@ -34,7 +33,7 @@ public class FraudRule {
     private UUID tenantId;
 
     @Column(name = "rule_name", nullable = false, length = 100)
-    private String ruleName; // e.g., "BENFORD_LAW_CHECK", "VELOCITY_LIMIT"
+    private String ruleName;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
@@ -54,14 +53,13 @@ public class FraudRule {
     private boolean isActive = true;
 
     /**
-     * Optional JSON field for complex rule logic parameters 
-     * (e.g., specific time windows for velocity calculations).
+     * Logic Parameters: Holds JSON configurations (e.g., custom time windows).
+     * RUTHLESS: Uses Core Server's JSONB support for high-performance parsing.
      */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "logic_parameters", columnDefinition = "jsonb")
     private String logicParameters;
 
-    // Auditing fields incorporated directly (BaseEntity Flattening)
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
     private LocalDateTime createdAt;
@@ -74,11 +72,12 @@ public class FraudRule {
     private Long version;
 
     public enum RuleCategory {
-        BEHAVIORAL,
-        LIMIT,
-        VELOCITY,
-        CLIQUE,
-        BENFORD,
-        INTEGRITY
+        BEHAVIORAL, // XGBoost & AI
+        LIMIT,      // Hard cap amounts
+        VELOCITY,   // Frequency checks
+        CLIQUE,     // Device sharing
+        BENFORD,    // Statistical distribution
+        INTEGRITY,  // Attendance & Hash chains
+        AI_MODEL    // Dedicated XGBoost mapping
     }
 }

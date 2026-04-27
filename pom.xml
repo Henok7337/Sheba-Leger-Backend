@@ -29,6 +29,9 @@
 
     <itext.version>8.0.5</itext.version>
     <testcontainers.version>1.20.4</testcontainers.version>
+
+     <xgboost.version>1.7.6</xgboost.version>
+    <commons-math.version>3.6.1</commons-math.version>
   </properties>
 
   <dependencies>
@@ -173,6 +176,18 @@
       <artifactId>jackson-datatype-jsr310</artifactId>
     </dependency>
 
+     <!-- ── Fraud detection ────────────────────────────────────────────── -->    
+<dependency>
+      <groupId>ml.dmlc</groupId>
+      <artifactId>xgboost4j_2.12</artifactId>
+      <version>${xgboost.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-math3</artifactId>
+      <version>${commons-math.version}</version>
+    </dependency>
+
     <!-- ── Test ──────────────────────────────────────────────────────── -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -203,6 +218,27 @@
 
   <build>
     <plugins>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>enforce-java</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireJavaVersion>
+                  <version>21</version>
+                </requireJavaVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
 
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -272,4 +308,42 @@
       <url>https://jitpack.io</url>
     </repository>
   </repositories>
+
+  <profiles>
+    <profile>
+      <id>java21</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
+      <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.release>21</maven.compiler.release>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <version>3.5.0</version>
+            <executions>
+              <execution>
+                <id>enforce-java</id>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <rules>
+                    <requireJavaVersion>
+                      <version>21</version>
+                    </requireJavaVersion>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

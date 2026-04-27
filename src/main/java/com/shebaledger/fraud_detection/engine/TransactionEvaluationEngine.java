@@ -3,13 +3,17 @@ package com.shebaledger.fraud_detection.engine;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shebaledger.core.entity.FraudAlert;
-import com.shebaledger.fraud_detection.entity.FraudRule;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.ShadowEvaluationResult;
+import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.repository.FraudAlertRepository;
-import com.shebaledger.fraud_detection.repository.FraudRuleRepository;
+import com.shebaledger.core.repository.FraudRuleRepository;
+import com.shebaledger.core.repository.ShadowEvaluationResultRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,9 +30,13 @@ public class TransactionEvaluationEngine {
     private final List<RuleFilter> registeredFilters;
     private final FraudRuleRepository ruleRepository;
     private final FraudAlertRepository alertRepository;
+    private final ShadowEvaluationResultRepository shadowResultRepository;
     private final ObjectMapper objectMapper;
 
-    public void evaluate(Map<String, Object> transactionData) {
+    // SHADOW MODE: Experimental filters that run alongside production but don't create alerts
+    private final List<RuleFilter> shadowFilters = List.of(); // Can be configured via properties
+
+    public void evaluate(Map<String, Object> transactionData, Transaction transaction) {
         try {
             UUID tenantId = UUID.fromString(transactionData.get("tenantId").toString());
             UUID memberId = UUID.fromString(transactionData.get("memberId").toString());
@@ -39,29 +47,126 @@ public class TransactionEvaluationEngine {
             List<FraudRule> activeRules = ruleRepository.findByTenantIdAndIsActiveTrue(tenantId);
 
             for (FraudRule rule : activeRules) {
+                // Add rule-specific data to the payload
+                Map<String, Object> enrichedData = new HashMap<>(transactionData);
+                enrichedData.put("threshold", rule.getThresholdValue().doubleValue());
+                
                 // 2. Execute filters matching the rule category
                 registeredFilters.stream()
                     .filter(f -> f.supports(rule.getCategory()))
                     .forEach(filter -> {
-                        double riskScore = filter.calculateRisk(transactionData, rule);
+                        double riskScore = filter.calculateRisk(enrichedData);
+                        double requiredThreshold;
 
-                        // 3. AI-Specific Threshold logic
-                        // We use the 0.8 threshold we agreed on for AI to reduce false alarms
-                        double requiredThreshold = (filter instanceof XGBoostFilter) ? 0.8 : 0.6;
+                        // ACTIVE LEARNING: Check if AI is uncertain and prioritize for human review
+                        boolean isUncertain = enrichedData.containsKey("ai_uncertain") &&
+                                             (Boolean) enrichedData.get("ai_uncertain");
+
+                        if (isUncertain) {
+                            // Reduce threshold for uncertain predictions to ensure human review
+                            requiredThreshold = 0.3;
+                            log.info("AI uncertainty detected for member {} - prioritizing for human review", memberId);
+                        } else {
+                            // 3. AI-Specific Threshold logic
+                            // We use the 0.8 threshold we agreed on for AI to reduce false alarms
+                            requiredThreshold = (filter instanceof XGBoostFilter) ? 0.8 : 0.6;
+                        }
 
                         if (riskScore >= requiredThreshold) {
-                            createAlert(tenantId, memberId, rule, riskScore, filter.getReason(), transactionData, filter instanceof XGBoostFilter);
+                            createAlert(tenantId, memberId, rule, riskScore, filter.getReason(), enrichedData, filter instanceof XGBoostFilter);
                         }
                     });
             }
+
+            // SHADOW MODE: Run experimental filters for A/B testing (no alerts created)
+            runShadowEvaluation(transactionData, tenantId, memberId, transaction);
+
         } catch (Exception e) {
             log.error("Engine Evaluation Failure: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * SHADOW MODE: Runs experimental filters alongside production for testing.
+     * Results are logged and persisted for A/B testing analytics.
+     */
+    private void runShadowEvaluation(Map<String, Object> transactionData, UUID tenantId, UUID memberId, Transaction transaction) {
+        if (shadowFilters.isEmpty()) {
+            return;
+        }
+
+        log.debug("Running shadow evaluation for member {} in tenant {}", memberId, tenantId);
+
+        for (RuleFilter shadowFilter : shadowFilters) {
+            try {
+                long startTime = System.currentTimeMillis();
+
+                // Use a copy of the data for shadow testing
+                Map<String, Object> shadowData = new HashMap<>(transactionData);
+                shadowData.put("threshold", 0.5); // Default threshold for shadow testing
+
+                double shadowRisk = shadowFilter.calculateRisk(shadowData);
+                long processingTime = System.currentTimeMillis() - startTime;
+
+                // Determine if this would trigger an alert
+                boolean wouldAlert = shadowRisk >= 0.5; // Using 0.5 as default threshold
+                FraudAlert.Severity severity = null;
+                FraudAlert.AlertType alertType = null;
+
+                if (wouldAlert) {
+                    if (shadowRisk >= 0.8) {
+                        severity = FraudAlert.Severity.CRITICAL;
+                    } else if (shadowRisk >= 0.6) {
+                        severity = FraudAlert.Severity.HIGH;
+                    } else {
+                        severity = FraudAlert.Severity.MEDIUM;
+                    }
+                    alertType = FraudAlert.AlertType.AI_MODEL_DETECTION; // Default for shadow mode
+                }
+
+                log.info("SHADOW RESULT: Filter={}, Member={}, Tenant={}, Risk={:.3f}, WouldAlert={}, ProcessingTime={}ms",
+                    shadowFilter.getFilterName(), memberId, tenantId, shadowRisk, wouldAlert, processingTime);
+
+                // Persist shadow evaluation result for analytics
+                ShadowEvaluationResult result = ShadowEvaluationResult.builder()
+                    .transaction(transaction)
+                    .member(transaction.getMember())
+                    .group(transaction.getGroup())
+                    .modelVersion(shadowFilter.getFilterName()) // Use filter name as model version
+                    .riskScore(shadowRisk)
+                    .wouldAlert(wouldAlert)
+                    .severity(severity)
+                    .alertType(alertType)
+                    .processingTimeMs(processingTime)
+                    .isExperimental(true)
+                    .evaluationDetails(objectMapper.valueToTree(Map.of(
+                        "filterName", shadowFilter.getFilterName(),
+                        "reason", shadowFilter.getReason(),
+                        "threshold", 0.5
+                    )))
+                    .build();
+
+                shadowResultRepository.save(result);
+
+            } catch (Exception e) {
+                log.warn("Shadow filter {} failed for member {}: {}", shadowFilter.getFilterName(), memberId, e.getMessage());
+            }
         }
     }
 
     private void createAlert(UUID tenantId, UUID userId, FraudRule rule,
                              double score, String reason, Map<String, Object> data, boolean isAiTriggered) {
         try {
+            // PREVENT DOUBLE DB PERSISTENCE: Check for existing alert for same rule/transaction
+            String txId = data.get("txId") != null ? data.get("txId").toString() : null;
+            if (txId != null) {
+                boolean alertExists = alertRepository.existsByTransaction_IdAndRuleId(UUID.fromString(txId), rule.getId());
+                if (alertExists) {
+                    log.debug("Skipping duplicate alert for transaction {} and rule {}", txId, rule.getRuleName());
+                    return;
+                }
+            }
+
             JsonNode secureEvidence = objectMapper.valueToTree(data);
 
             // If AI triggered it, we bump severity to CRITICAL automatically if score is high

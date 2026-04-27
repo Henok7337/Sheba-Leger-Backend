@@ -2,7 +2,9 @@ package com.shebaledger.core.scheduler;
 
 import com.shebaledger.core.service.BackupService;
 import com.shebaledger.core.service.SyncService;
+import com.shebaledger.fraud_detection.service.BenfordAnalysisService;
 import com.shebaledger.core.service.CommunicationService;
+import com.shebaledger.core.service.XGBoostModelService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -24,7 +26,9 @@ public class ScheduledJobs {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ScheduledJobs.class);
     private final BackupService backupService;
     private final SyncService syncService;
+    private final BenfordAnalysisService benfordAnalysisService;
     private final CommunicationService communicationService;
+    private final XGBoostModelService xgBoostModelService;
 
     /* ------------------------------------------------------------------ */
     /*  Automatic daily backup — 02:00 UTC                                 */
@@ -68,11 +72,46 @@ public class ScheduledJobs {
         }
     }
 
+    /* ------------------------------------------------------------------ */
+    /*  Nightly Benford's Law analysis — once per night at 05:00 UTC       */
+    /* ------------------------------------------------------------------ */
+    @Scheduled(cron = "0 0 5 * * *")
+    @ConditionalOnProperty(name = "fraud.benford.nightly-enabled", havingValue = "true", matchIfMissing = true)
+    public void runNightlyBenfordAnalysis() {
+        log.info("[SCHEDULER] Running nightly Benford's Law fraud analysis");
+        try {
+            benfordAnalysisService.runNightlyBenfordAnalysis();
+        } catch (Exception ex) {
+            log.error("[SCHEDULER] Benford analysis failed: {}", ex.getMessage(), ex);
+        }
+    }
+
+    @Scheduled(cron = "0 30 3 * * *")
+    @ConditionalOnProperty(name = "fraud.model.periodic-training-enabled", havingValue = "true", matchIfMissing = true)
+    public void runPeriodicModelRetraining() {
+        log.info("[SCHEDULER] Running periodic XGBoost model retraining");
+        try {
+            xgBoostModelService.performPeriodicRetraining();
+        } catch (Exception ex) {
+            log.error("[SCHEDULER] Periodic model retraining failed: {}", ex.getMessage(), ex);
+        }
+    }
+
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public ScheduledJobs(final BackupService backupService, final SyncService syncService, final CommunicationService communicationService) {
+public ScheduledJobs(
+        final BackupService backupService, 
+        final SyncService syncService, 
+        final BenfordAnalysisService benfordAnalysisService, 
+        final CommunicationService communicationService,
+        final XGBoostModelService xgBoostModelService
+    ) {
         this.backupService = backupService;
         this.syncService = syncService;
+        this.benfordAnalysisService = benfordAnalysisService;
         this.communicationService = communicationService;
+        this.xgBoostModelService = xgBoostModelService;
+                                                                                                
     }
 }
+

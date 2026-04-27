@@ -1,7 +1,7 @@
 package com.shebaledger.fraud_detection.engine;
 
-import com.shebaledger.fraud_detection.entity.FraudRule;
-import com.shebaledger.fraud_detection.service.XGBoostModelService;
+import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.service.XGBoostModelService;
 import org.springframework.beans.factory.ObjectProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +29,7 @@ public class XGBoostFilter implements RuleFilter {
     }
 
     @Override
-    public double calculateRisk(Map<String, Object> transactionData, FraudRule rule) {
+    public double calculateRisk(Map<String, Object> transactionData) {
         try {
             XGBoostModelService modelService = modelServiceProvider.getIfAvailable();
             if (modelService == null) {
@@ -49,11 +49,25 @@ public class XGBoostFilter implements RuleFilter {
             features[5] = Float.parseFloat(transactionData.getOrDefault("type_numeric", "0").toString());
             features[6] = Float.parseFloat(transactionData.getOrDefault("time_delta", "0").toString());
 
-            boolean isFraud = modelService.isFraudulent(features);
+            // ACTIVE LEARNING: Get probability instead of binary decision
+            float probability = modelService.predict(features);
 
-            if (isFraud) {
-                this.lastReason = "AI_MODEL_DETECTION: Transaction pattern matches known fraud profiles with >80% confidence.";
-                return 1.0; // High risk trigger
+            // QUERY-BASED LEARNING: Check if prediction is uncertain
+            boolean isUncertain = modelService.isUncertain(features);
+            if (isUncertain) {
+                transactionData.put("ai_uncertain", true);
+                transactionData.put("ai_probability", probability);
+                this.lastReason = String.format("AI_UNCERTAIN: Model confidence is borderline (%.1f%%). Requires human review.", probability * 100);
+                return 0.5; // Medium risk to flag for review
+            }
+
+            // Store features for potential active learning feedback
+            transactionData.put("ai_features", features);
+            transactionData.put("ai_probability", probability);
+
+            if (probability >= 0.8f) {
+                this.lastReason = String.format("AI_MODEL_DETECTION: Transaction pattern matches known fraud profiles with %.1f%% confidence.", probability * 100);
+                return probability; // Return actual probability as risk score
             }
 
             return 0.0;

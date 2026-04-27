@@ -62,7 +62,7 @@ public class DataSourceConfig {
                 return managedDataSource;
             } catch (SQLException ex) {
                 ds.close();
-                log.warn("Failed to connect with configured credentials, falling back to H2");
+                throw new IllegalStateException("PostgreSQL datasource is unreachable with configured credentials", ex);
             }
         }
 
