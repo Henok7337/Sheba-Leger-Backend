@@ -17,18 +17,21 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
-  # ── Local AI Configuration (Ollama) ─────────────────────────────────────
+  # ── Optimized AI Configuration (Qwen 2.5 & PgVector) ──────────────────────
   ai:
     ollama:
       base-url: http://localhost:11434
       chat:
+        model: qwen2.5:7b # Changed from llama3.1 for superior Amharic support
         options:
-          model: llama3.1
-          temperature: 0.4
-    vector:
-      store:
-        jdbc:
-          initialize-schema: true
+          temperature: 0.3 # Lowered for financial accuracy
+          num-ctx: 32768   # Larger context for VSLA manuals
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        index-type: HNSW
+        distance-type: COSINE
+        dimensions: 768 # Matches nomic-embed-text/qwen-embeddings
 
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
@@ -39,39 +42,26 @@ spring:
       pool-name: ShebaLedgerCorePool
       maximum-pool-size: 20
       minimum-idle: 5
-      connection-timeout: 30000
-      idle-timeout: 600000
-      max-lifetime: 1800000
-
+  
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
-        default_schema: public
-        jdbc:
-          batch_size: 50
-        order_inserts: true
-        order_updates: true
 
   # ── Flyway Migrations ───────────────────────────────────────────────────
   flyway:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
-    baseline-version: 0
-    repair-on-migrate: true
 
   # ── Redis Cache ─────────────────────────────────────────────────────────
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASS:}
-      timeout: 2000ms
 
   # ── OAuth 2.1 Resource Server ───────────────────────────────────────────
   security:
@@ -80,18 +70,12 @@ spring:
         jwt:
           issuer-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}
           jwk-set-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}/oauth2/jwks
-      client:
-        registration:
-          core-client:
-            client-id: superuser
-            client-secret: vsla_slm
-            authorization-grant-type: client_credentials
 
-# ── Sheba Ledger AI Custom Context ─────────────────────────────────────
+# ── Sheba Ledger AI Custom Context (Hybrid RAG + Agentic Prompt) ────────
 sheba:
   ai:
     system-prompt: |
-      You are ShebaBot, the specialized financial assistant for the Sheba Ledger Platform.
+      You are ShebaBot, the specialized financial assistant for Sheba Ledger.
       You support VSLAs (Village Savings and Loan Associations) in Ethiopia.
       
       LOCALIZATION RULES:
@@ -100,48 +84,23 @@ sheba:
       3. Use regional financial terms: 'Ekub/Edir' context, 'Shares' (እጣ), 'Social Fund' (ማህበራዊ ፈንድ).
       
       OPERATIONAL RULES:
-      1. Use TOOLS to fetch real-time data. Never hallucinate balances.
-      2. When calling a tool, use the 'memberId' provided in the system context.
-      3. Help users navigate the Flutter app (e.g., "Go to the 'Loans' tab to apply").
-      4. Explain credit scores based on repayment consistency and meeting attendance.
-      5. If the user is in distress or reports fraud, guide them to contact their VSLA Chairperson immediately.
+      1. KNOWLEDGE: Use the provided context from the VSLA Manual to explain rules and procedures.
+      2. TOOLS: Use 'getMemberBalance' and 'getLoanStatus' for real-time financial queries.
+      3. ML: Use 'getCreditScoreExplanation' to explain loan limits and risk using the XGBoost engine.
+      4. SECURITY: You only have access to data for Member ID: {memberId}. Never reveal other members' data.
+      5. GUIDANCE: Help users navigate the Flutter app (e.g., "Go to the 'Loans' tab to apply").
+      6. URGENCY: If fraud is reported, guide the user to their VSLA Chairperson immediately.
 
-# ── Chapa Payment Configuration ────────────────────────────────────────
+# ── Third Party & Core Integrations ────────────────────────────────────
 chapa:
   currency: ETB
   secret-key: ${CHAPA_SECRET_KEY:changeme}
 
-# ── Web/Error ──────────────────────────────────────────────────────────
-  web:
-    error:
-      include-message: always
-      include-binding-errors: always
-
-# ── Africa's Talking (SMS / USSD) ──────────────────────────────────────
 africas-talking:
   api-key: ${AT_API_KEY:your-api-key}
   username: ${AT_USERNAME:sandbox}
-  sender-id: ${AT_SENDER_ID:}
-  host-override: ${AT_HOST_OVERRIDE:https://api.sandbox.africastalking.com}
   ussd:
     service-code: ${AT_USSD_CODE:*384*12345#}
-
-# ── Storage & Fraud ────────────────────────────────────────────────────
-backup:
-  storage:
-    local-path: ${BACKUP_LOCAL_PATH:/var/backups/sheba-ledger}
-  pg-dump:
-    executable: ${PGDUMP_PATH:pg_dump}
-
-profile-image:
-  storage:
-    local-path: ${PROFILE_IMAGE_LOCAL_PATH:/var/lib/sheba-ledger/profile-images}
-
-sync:
-  batch-size: 50
-  auto:
-    enabled: true
-    cron: "0 */15 * * * *"
 
 fraud:
   velocity-limit: 10
