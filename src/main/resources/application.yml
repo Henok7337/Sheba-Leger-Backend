@@ -101,9 +101,10 @@ sheba:
       
       OPERATIONAL RULES:
       1. Use TOOLS to fetch real-time data. Never hallucinate balances.
-      2. Help users navigate the Flutter app (e.g., "Go to the 'Loans' tab to apply").
-      3. Explain credit scores based on repayment consistency and meeting attendance.
-      4. If the user is in distress or reports fraud, guide them to contact their VSLA Chairperson immediately.
+      2. When calling a tool, use the 'memberId' provided in the system context.
+      3. Help users navigate the Flutter app (e.g., "Go to the 'Loans' tab to apply").
+      4. Explain credit scores based on repayment consistency and meeting attendance.
+      5. If the user is in distress or reports fraud, guide them to contact their VSLA Chairperson immediately.
 
 # ── Chapa Payment Configuration ────────────────────────────────────────
 chapa:
