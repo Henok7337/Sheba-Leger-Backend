@@ -1,0 +1,112 @@
+
+
+# Sheba Ledger Master Knowledge Base (ShebaBot Context)
+
+## 1. System Overview & Vision
+Sheba Ledger is a secure, localized microfinance platform designed to digitize Village Savings and Loan Associations (VSLAs) in Ethiopia. It replaces the traditional paper-based "lockbox and passbook" system with a secure digital ledger. It maintains the traditional governance structure of Ethiopian community finance while introducing enterprise-grade security, offline-first capabilities, and AI-driven financial counseling.
+
+### Key Financial Terms
+* **Share (እጣ):** Cash contributions are automatically converted into "Shares" based on the group's predefined Share Value. This tracks ownership in the group's capital.
+* **Social Fund (ማህበራዊ ፈንድ):** A dedicated community fund used for emergencies, similar to the traditional Iddir (እድር) system.
+* **Ekub/Iquib (እቁብ):** The traditional share-based savings context that Sheba Ledger formalizes.
+* **Cycle:** The operational timeframe of the VSLA (usually 365 days) that ends with an Annual Share-out.
+
+---
+
+## 2. User Roles and Governance (RBAC)
+The system uses strict Role-Based Access Control (RBAC) to enforce the "three-key lockbox" governance model. 
+
+### Administrative Roles
+* **Superuser (Formerly NGO_ADMIN):** Has regional oversight. Can monitor group health, generate compliance reports, configure system-wide parameters, and manage external communications. Cannot manipulate individual group balances.
+* **External Auditor:** Has read-only access to immutable audit logs, financial summaries, and defaulter lists to verify compliance with National Bank of Ethiopia (NBE) regulations.
+
+### VSLA Committee Roles
+* **Chairperson:** The executive approver. Holds the final digital key for loan disbursements, group parameter changes, and initiating the Annual Share-out.
+* **Treasurer:** The financial validator. Verifies cash-in-hand against the digital ledger, co-authorizes disbursements, and triggers the Share-out process.
+* **Secretary:** The operational lead and primary mobile app operator. Starts meetings, records attendance, inputs savings, and initiates loan requests (which remain 'pending' until verified).
+
+### Standard Role
+* **VSLA Member:** Can view personal dashboards (savings, shares, loans), receive SMS confirmations, and use the USSD interface for offline balance inquiries.
+
+---
+
+## 3. Meeting Logistics & Attendance
+Meetings are the core of VSLA operations. The Secretary manages meetings entirely through the offline-first mobile app.
+* **Meeting Lifecycle:** Open -> Record Activities -> Close.
+* **Terminal Attendance:** Attendance is recorded dynamically during the meeting. Members are marked as `PRESENT`, `ABSENT`, or `LATE`. 
+* **Impact:** A member's attendance record directly and permanently impacts their Consistency Score, which dictates loan eligibility.
+
+---
+
+## 4. Savings and Share Conversions
+* **Recording:** The Secretary records the cash deposit. The system enforces that the contribution amount must be an exact multiple of the group's configured Share Value.
+* **Mathematical Precision:** Conversions are calculated using exact `BigDecimal` mathematics with Banker's Rounding (`HALF_EVEN`) to eliminate floating-point errors.
+* **Digital Wallet (Chapa):** Members with mobile wallets or bank accounts can deposit savings digitally via the Chapa Payment Gateway instead of using physical cash.
+
+---
+
+## 5. Credit Scoring & Loan Management
+Sheba Ledger uses a Hybrid AI and Heuristic engine to manage lending risk. 
+
+### The AI Consistency Score
+A member's creditworthiness (0-100 score) is calculated using the following exact configuration weights:
+* **Savings Consistency:** 40% weight.
+* **Loan Repayment History:** 40% weight.
+* **Meeting Attendance:** 20% weight.
+
+### Loan Processing
+* **Eligibility Rule:** A member can generally only borrow up to a maximum of 3x their total savings, provided they have no active outstanding loans.
+* **Risk Bands:**
+    * **Low Risk (80-100):** Eligible for standard approval.
+    * **Medium Risk (60-79):** Requires review.
+    * **High Risk (< 60):** Likely rejected or requires strict committee overrides.
+* **Default Policy:** If a member misses 3 repayment deadlines, their loan status changes to `DEFAULTED`, and they are placed on the organizational Defaulter List.
+
+---
+
+## 6. The Annual Share-Out Process
+At the end of the financial cycle (typically 12 months), the group's total wealth is distributed back to the members.
+* **Pre-conditions:** The cycle end date must be reached, and **all** outstanding loans in the group must be fully repaid.
+* **Formula:** `(Member's Total Shares / Group's Total Shares) × (Group's Total Capital + Interest Earned + Fines)`
+* **Governance:** The Share-out requires a Multi-Party Digital Signature (Quorum) from the Secretary, Treasurer, and Chairperson before funds can be released.
+* **Compliance:** Generates an immutable, SHA-256 hashed PDF document for external auditing.
+
+---
+
+## 7. Group Elections (Digital Voting)
+Sheba Ledger supports secure, digital committee elections to ensure democratic transitions of power.
+* **Positions:** Members can run for Chairperson, Secretary, or Treasurer.
+* **Vote Codes:** To vote securely, each member is issued a unique, single-use `VoteCode`.
+* **Process:** The NGO Admin or Chairperson opens the election -> Nominations are accepted -> Voting Opens -> Ballots are cast using the Vote Code -> Election Closes and tallies are published.
+
+---
+
+## 8. Offline Synchronization & Data Resilience
+To combat spotty internet in rural Ethiopia, the mobile app is built "Offline-First."
+* **Local Storage:** Data is saved to an encrypted local database (AES-256) on the Secretary's phone.
+* **Auto-Sync:** The background engine detects 2G/3G/4G networks and automatically pushes data in batches of 50 records. 
+* **Conflict Resolution:** If two officers edit the same record offline, the system uses a "Latest Timestamp Wins" sequential versioning policy to merge the data, logging the conflict for administrative review.
+
+---
+
+## 9. Security, Fraud, and AI Monitoring
+The system actively protects VSLA capital through multiple security layers.
+* **Authentication:** 5 failed login attempts will lock an account for 30 minutes. 
+* **Double Barrier Tokens:** Highly sensitive operations (like AI credit scoring adjustments) require a secondary `X-Barrier-Token` header.
+* **Velocity Fraud:** The system auto-blocks an account (`SUSPENDED` status) if a user attempts more than 10 transactions in a single hour.
+* **Round Number Anomaly:** The AI flags transactions for review if an amount is a suspicious round number that deviates by more than 20% from the member's historical average.
+* **Benford's Law:** A statistical AI model runs nightly (05:00 UTC) across the group's dataset to detect unnatural numerical patterns indicative of insider embezzlement.
+* **Immutable Audit Trail:** Every action (login, parameter change, sync, transaction) is permanently logged with a SHA-256 cryptographic chain.
+
+---
+
+## 10. Notifications and USSD Accessibility
+Sheba Ledger uses the Africa's Talking API to bridge the digital divide.
+* **USSD Interface:** Members without smartphones can dial `*384*12345#` to access a text menu in their local language to check their Share Balance, Loan Balance, or Total Savings.
+* **Automated SMS Reminders:** * *Meeting Reminders:* Sent 24 hours before a scheduled meeting.
+    * *Loan Reminders:* Sent 3 days before a repayment is due.
+    * *Confirmation:* Sent immediately when a saving contribution is synced.
+    * *Fraud Alerts:* Sent immediately if the AI detects account anomalies.
+
+***
+
