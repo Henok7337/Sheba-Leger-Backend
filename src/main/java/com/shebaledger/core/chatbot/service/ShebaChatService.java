@@ -6,8 +6,6 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
-
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY;
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_RETRIEVAL_SIZE_KEY;
 
@@ -20,10 +18,11 @@ public class ShebaChatService {
                             ChatMemory chatMemory,
                             @Value("${sheba.ai.system-prompt}") String systemPrompt) {
         
-        // We configure the ChatClient with a Memory Advisor.
-        // This ensures the bot remembers the last 10 messages for each user.
+        // Configuration with Memory and Function Calling registration
         this.chatClient = builder
                 .defaultSystem(systemPrompt)
+                // Register the Tool beans defined in MemberFinancialFunctions
+                .defaultFunctions("getMemberBalance", "getLoanStatus") 
                 .defaultAdvisors(
                         new MessageChatMemoryAdvisor(chatMemory)
                 )
@@ -32,13 +31,16 @@ public class ShebaChatService {
 
     /**
      * Processes the chat request.
-     * @param chatId A unique ID for the conversation (usually the Member ID or Session ID)
-     * @param userMessage The message from the user in Amharic, Oromo, Tigrinya, or English.
-     * @return The AI's response.
+     * The AI now uses localized Llama 3.1 logic to decide if it needs to call
+     * the financial tools based on the user's intent.
+     * * @param chatId The unique Member ID from the JWT
+     * @param userMessage Message in Amharic, Oromo, Tigrinya, or English
      */
     public String chat(String chatId, String userMessage) {
         return this.chatClient.prompt()
                 .user(userMessage)
+                // Pass the memberId into the AI context so the functions can access it
+                .system(s -> s.param("memberId", chatId))
                 .advisors(a -> a
                         .param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
                         .param(CHAT_MEMORY_RETRIEVAL_SIZE_KEY, 10))
