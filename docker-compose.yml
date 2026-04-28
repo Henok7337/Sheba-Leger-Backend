@@ -1,21 +1,10 @@
 version: "3.9"
 
-# ────────────────────────────────────────────────────────────────────────────
-# Sheba Ledger — Full Stack (Identity Server + Core Server)
-# ────────────────────────────────────────────────────────────────────────────
-# Usage:
-#   docker-compose up -d
-#   Identity Server: http://localhost:9000  (OAuth 2.1 / token issuer)
-#   Core Server:     http://localhost:8080/api/swagger-ui.html
-#
-# Default superuser: username=superuser  password=vsla_slm
-# ────────────────────────────────────────────────────────────────────────────
-
 services:
 
-  # ── PostgreSQL ─────────────────────────────────────────────────────────
+  # ── PostgreSQL (Vector Enabled) ────────────────────────────────────────
   postgres:
-    image: postgres:18.0-alpine
+    image: pgvector/pgvector:pg16 # Using the pgvector image to ensure vector support
     container_name: sheba-postgres
     restart: unless-stopped
     environment:
@@ -31,6 +20,20 @@ services:
       test: ["CMD-SHELL", "pg_isready -U sheba"]
       interval: 10s
       retries: 5
+
+  # ── AI Engine (Self-Bootstrapping Ollama) ──────────────────────────────
+  ai-engine:
+    image: ollama/ollama:latest
+    container_name: sheba-ai-engine
+    restart: unless-stopped
+    volumes:
+      - ai_models:/root/.ollama
+    # This entrypoint automatically pulls the models you need so it's ready for the Core Server
+    entrypoint: /bin/sh -c "ollama serve & sleep 10 && ollama pull qwen2.5:7b && ollama pull nomic-embed-text && wait"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 20s
+      retries: 10
 
   # ── Redis ──────────────────────────────────────────────────────────────
   redis:
@@ -67,11 +70,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/actuator/health"]
-      interval: 15s
-      retries: 10
-      start_period: 30s
 
   # ── Core Server (port 8080) ────────────────────────────────────────────
   core-server:
@@ -89,12 +87,12 @@ services:
       DB_USER: sheba
       DB_PASS: sheba_pass
       REDIS_HOST: redis
+      # Internal AI Connection
+      SPRING_AI_OLLAMA_BASE_URL: http://ai-engine:11434
       IDENTITY_SERVER_URL: http://identity-server:9000
       BACKUP_LOCAL_PATH: /var/backups/sheba-ledger
       PROFILE_IMAGE_LOCAL_PATH: /var/lib/sheba-ledger/profile-images
       REPORT_TEMP_DIR: /tmp/sheba-reports
-      AT_API_KEY: sandbox
-      AT_USERNAME: sandbox
     volumes:
       - backup_data:/var/backups/sheba-ledger
       - profile_image_data:/var/lib/sheba-ledger/profile-images
@@ -103,10 +101,13 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+      ai-engine:
+        condition: service_healthy # Wait for AI models to be ready
       redis:
         condition: service_healthy
 
 volumes:
   pg_data:
+  ai_models: # Persistent storage for the 5GB models
   backup_data:
   profile_image_data:
