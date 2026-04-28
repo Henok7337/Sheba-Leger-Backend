@@ -17,10 +17,21 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
+  # ── Local AI Configuration (Ollama) ─────────────────────────────────────
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: llama3.1
+          temperature: 0.4
+    vector:
+      store:
+        jdbc:
+          initialize-schema: true
+
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
-    # Core Server connects to sheba_core — NOT sheba_identity.
-    # Override any of these with environment variables or -D flags.
     url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://localhost:5432/sheba_core}}
     username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:sheba_core}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASS:BSIS_PWD}}
@@ -34,8 +45,6 @@ spring:
 
   jpa:
     hibernate:
-      # Use 'update' so Hibernate creates/alters tables on first boot.
-      # Switch to 'validate' after the schema is confirmed stable in production.
       ddl-auto: update
     show-sql: false
     properties:
@@ -52,10 +61,8 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    # baseline-version=0 means V1 is treated as a new migration on a pre-existing, empty schema.
     baseline-on-migrate: true
     baseline-version: 0
-    # Repair checksum mismatches automatically (safe during development).
     repair-on-migrate: true
 
   # ── Redis Cache ─────────────────────────────────────────────────────────
@@ -67,38 +74,49 @@ spring:
       timeout: 2000ms
 
   # ── OAuth 2.1 Resource Server ───────────────────────────────────────────
-  # The Core Server validates JWT tokens issued by the Identity Server
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}
           jwk-set-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}/oauth2/jwks
-      # Core server uses superuser credentials for client authorization
       client:
         registration:
           core-client:
             client-id: superuser
             client-secret: vsla_slm
             authorization-grant-type: client_credentials
-        provider:
+
+# ── Sheba Ledger AI Custom Context ─────────────────────────────────────
+sheba:
+  ai:
+    system-prompt: |
+      You are ShebaBot, the specialized financial assistant for the Sheba Ledger Platform.
+      You support VSLAs (Village Savings and Loan Associations) in Ethiopia.
+      
+      LOCALIZATION RULES:
+      1. Primary Languages: Amharic (አማርኛ), Afaan Oromo, Tigrinya, and English.
+      2. Always detect and respond in the language used by the user.
+      3. Use regional financial terms: 'Ekub/Edir' context, 'Shares' (እጣ), 'Social Fund' (ማህበራዊ ፈንድ).
+      
+      OPERATIONAL RULES:
+      1. Use TOOLS to fetch real-time data. Never hallucinate balances.
+      2. Help users navigate the Flutter app (e.g., "Go to the 'Loans' tab to apply").
+      3. Explain credit scores based on repayment consistency and meeting attendance.
+      4. If the user is in distress or reports fraud, guide them to contact their VSLA Chairperson immediately.
 
 # ── Chapa Payment Configuration ────────────────────────────────────────
 chapa:
   currency: ETB
   secret-key: ${CHAPA_SECRET_KEY:changeme}
 
-  # ── Jackson ─────────────────────────────────────────────────────────────
-  # jackson:
-  #   serialization:
-  #     write-dates-as-timestamps: false
-  #   # default-property-inclusion: non_null
+# ── Web/Error ──────────────────────────────────────────────────────────
   web:
     error:
       include-message: always
       include-binding-errors: always
 
-# ── Africa's Talking (SMS / USSD) ──────────────────────────────────────────
+# ── Africa's Talking (SMS / USSD) ──────────────────────────────────────
 africas-talking:
   api-key: ${AT_API_KEY:your-api-key}
   username: ${AT_USERNAME:sandbox}
@@ -107,34 +125,23 @@ africas-talking:
   ussd:
     service-code: ${AT_USSD_CODE:*384*12345#}
 
-# ── Backup Configuration ────────────────────────────────────────────────────
+# ── Storage & Fraud ────────────────────────────────────────────────────
 backup:
   storage:
     local-path: ${BACKUP_LOCAL_PATH:/var/backups/sheba-ledger}
-    max-retention-days: 90
-    max-backups: 30
-  schedule:
-    auto-enabled: true
-    cron: "0 0 2 * * *"          # daily at 02:00 UTC
   pg-dump:
     executable: ${PGDUMP_PATH:pg_dump}
 
-# ── Profile Image Storage ────────────────────────────────────────────────────
 profile-image:
   storage:
     local-path: ${PROFILE_IMAGE_LOCAL_PATH:/var/lib/sheba-ledger/profile-images}
 
-# ── Sync Configuration ──────────────────────────────────────────────────────
 sync:
   batch-size: 50
-  max-retry: 3
   auto:
     enabled: true
-    cron: "0 */15 * * * *"       # every 15 minutes
-  delta:
-    compression: true
+    cron: "0 */15 * * * *"
 
-# ── Fraud Detection ─────────────────────────────────────────────────────────
 fraud:
   velocity-limit: 10
   round-number-threshold: 0.20
