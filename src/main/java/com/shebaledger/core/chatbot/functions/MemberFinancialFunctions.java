@@ -49,10 +49,10 @@ public class MemberFinancialFunctions {
             String memberId = getSecureMemberId();
             var summary = financialService.getMemberSummary(memberId);
             return new MemberFinancialResponse(
-                summary.getTotalShares(),
-                summary.getSavingsBalance(),
-                summary.getSocialFundContribution(),
-                "ETB"
+                summary.totalShares(),
+                summary.savingsBalance(),
+                summary.socialFundContribution(),
+                summary.currency()
             );
         };
     }
@@ -72,7 +72,7 @@ public class MemberFinancialFunctions {
             return new LoanResponse(
                 loan.getRemainingBalance(),
                 loan.getNextDueDate(),
-                "Active"
+                loan.getStatus()
             );
         };
     }
@@ -89,10 +89,10 @@ public class MemberFinancialFunctions {
             String memberId = getSecureMemberId();
             var scoreResult = scoringService.evaluateMember(memberId);
             return new CreditScoreResponse(
-                scoreResult.getScore(), 
+                scoreResult.getScore(),
                 scoreResult.getRiskCategory(),
                 scoreResult.getEligibilityLimit(),
-                scoreResult.getRecommendationText() // Explains 'Why' (e.g., late attendance)
+                scoreResult.getRecommendationText()
             );
         };
     }
@@ -105,24 +105,36 @@ public class MemberFinancialFunctions {
      * This is the key security fix against prompt injection attacks.
      */
     public record EmptyRequest() {}
-    
+
+    /**
+     * MemberFinancialResponse: Returns member's current financial standing
+     * Used by getMemberBalance() tool
+     */
     public record MemberFinancialResponse(
-        double shares, 
-        double savings, 
-        double socialFund, 
+        Double totalShares,
+        Double savingsBalance,
+        Double socialFundContribution,
         String currency
     ) {}
-    
+
+    /**
+     * LoanResponse: Returns active loan details for the member
+     * Used by getLoanStatus() tool
+     */
     public record LoanResponse(
-        double remainingAmount, 
-        String dueDate, 
+        Double remainingBalance,
+        java.time.LocalDate nextDueDate,
         String status
     ) {}
-    
+
+    /**
+     * CreditScoreResponse: Returns credit score and eligibility information
+     * Used by getCreditScoreExplanation() tool
+     */
     public record CreditScoreResponse(
-        double score, 
-        String riskLevel, 
-        double maxLoanLimit, 
-        String explanation
+        Integer score,
+        String riskCategory,
+        Double eligibilityLimit,
+        String recommendationText
     ) {}
 }

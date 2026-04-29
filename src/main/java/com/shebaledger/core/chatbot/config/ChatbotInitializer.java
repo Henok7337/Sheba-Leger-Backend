@@ -6,10 +6,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * ChatbotInitializer ensures that the AI's "Static Knowledge" (Step 3) 
+ * ChatbotInitializer ensures that the AI's "Static Knowledge" (VSLA Manuals, SRS, SDS)
  * is synchronized with the PostgreSQL Vector Store on application startup.
+ * 
+ * OPTIMIZATION: Added idempotency check to prevent duplicate embedding generation
+ * on every restart. This is critical when using local Ollama instances.
  */
 @Slf4j
 @Configuration
@@ -17,22 +21,35 @@ import org.springframework.context.annotation.Configuration;
 public class ChatbotInitializer {
 
     private final KnowledgeIngestionService ingestionService;
+    private final JdbcTemplate jdbcTemplate;
 
     @Bean
     CommandLineRunner initializeAiKnowledge() {
         return args -> {
             log.info("--- AI BOOTSTRAP STARTING ---");
             
-            // This triggers the Step 3 Ingestion Pipeline:
-            // 1. Reads the PDF manual from resources.
-            // 2. Chunks it using TokenTextSplitter.
-            // 3. Generates embeddings via Ollama.
-            // 4. Saves to the 'vector_store' table created in Step 1.
+            // OPTIMIZATION: Prevent duplicate embedding generation on every restart
+            // Querying for existing vectors saves expensive compute cycles with local Ollama
             try {
+                Integer docCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM vector_store", 
+                    Integer.class
+                );
+                
+                if (docCount != null && docCount > 0) {
+                    log.info("--- AI KNOWLEDGE BASE ALREADY POPULATED ({} records). SKIPPING INGESTION. ---", docCount);
+                    return;
+                }
+            } catch (Exception e) {
+                log.debug("No existing vector store found, proceeding with ingestion: ", e);
+            }
+
+            try {
+                log.info("--- INGESTING DOCUMENTS INTO PGVECTOR ---");
                 ingestionService.ingestProjectDocs();
                 log.info("--- AI KNOWLEDGE BASE READY ---");
             } catch (Exception e) {
-                log.error("--- AI INITIALIZATION FAILED: {} ---", e.getMessage());
+                log.error("--- AI INITIALIZATION FAILED: {} ---", e.getMessage(), e);
             }
         };
     }
