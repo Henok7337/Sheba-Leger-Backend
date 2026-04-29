@@ -8,6 +8,7 @@ import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,25 +17,55 @@ import java.util.List;
  * KnowledgeIngestionService: Implements the RAG Document Ingestion Pipeline.
  * It scans the docs folder, chunks PDFs (SRS, SDS, Manuals), generates embeddings,
  * and saves them to the PostgreSQL Vector Store.
+ * 
+ * OPTIMIZATION: Added idempotency check to prevent duplicate embeddings on every startup.
  */
 @Service
 public class KnowledgeIngestionService {
 
     private static final Logger log = LoggerFactory.getLogger(KnowledgeIngestionService.class);
     private final VectorStore vectorStore;
+    private final JdbcTemplate jdbcTemplate;
 
-    public KnowledgeIngestionService(VectorStore vectorStore) {
+    public KnowledgeIngestionService(VectorStore vectorStore, JdbcTemplate jdbcTemplate) {
         this.vectorStore = vectorStore;
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    /**
+     * Checks if the vector store has already been populated.
+     * @return true if documents have already been ingested
+     */
+    private boolean isVectorStorePopulated() {
+        try {
+            Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM vector_store LIMIT 1",
+                Integer.class
+            );
+            return count != null && count > 0;
+        } catch (Exception e) {
+            // If table doesn't exist or query fails, assume not populated
+            log.debug("Vector store population check failed (may not exist yet): ", e);
+            return false;
+        }
     }
 
     /**
      * Scans classpath:docs/ for all PDF files and ingests them.
      * This fulfills the requirement for the AI to have "Static Knowledge" 
      * of the SRS, SDS, and VSLA rules.
+     * 
+     * IDEMPOTENCY: If vectors already exist, skips ingestion to avoid duplicates.
      */
     public void ingestProjectDocs() {
+        // IDEMPOTENCY CHECK: Prevent duplicate embeddings on every startup
+        if (isVectorStorePopulated()) {
+            log.info("--- AI KNOWLEDGE BASE ALREADY POPULATED. SKIPPING INGESTION. ---");
+            return;
+        }
+
         try {
-            log.info("Starting Multi-Document Knowledge Ingestion for Sheba Ledger...");
+            log.info("--- STARTING MULTI-DOCUMENT KNOWLEDGE INGESTION FOR SHEBA LEDGER ---");
 
             // 1. Locate all PDF files in the resources/docs folder
             PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
@@ -66,7 +97,7 @@ public class KnowledgeIngestionService {
                 log.info("Successfully ingested {} chunks from {}", chunks.size(), pdfResource.getFilename());
             }
 
-            log.info("Total Knowledge Base update complete.");
+            log.info("--- TOTAL KNOWLEDGE BASE UPDATE COMPLETE ---");
 
         } catch (Exception e) {
             log.error("Failed to execute knowledge ingestion pipeline: ", e);
