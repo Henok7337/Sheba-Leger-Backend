@@ -9,6 +9,7 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY;
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_RETRIEVAL_SIZE_KEY;
@@ -30,7 +31,7 @@ public class ShebaChatService {
     public ShebaChatService(ChatClient.Builder builder, 
                             ChatMemory chatMemory,
                             VectorStore vectorStore,
-                            @Value("${sheba.ai.system-prompt}") String systemPrompt) {
+                            @Value("${sheba.ai.system-prompt:You are ShebaBot, a helpful AI financial assistant for VSLA members. Keep answers concise and culturally respectful. Always be honest about limitations.}") String systemPrompt) {
         
         // Final Configuration: Glues Memory, RAG, and Functions together
         this.chatClient = builder
@@ -51,11 +52,10 @@ public class ShebaChatService {
     /**
      * Processes the conversational request with full RAG + Agentic context.
      * 
-     * Security: Tools automatically extract memberId from SecurityContextHolder,
-     * preventing LLM prompt injection or IDOR attacks.
+     * Security: userId is injected into prompt context so tools know which member to query.
+     * Tools still verify access via SecurityContextHolder to prevent hijacking.
      * 
      * @param chatId The authenticated Member ID from the JWT token.
-     *               This is passed to SecurityContextHolder during tool execution.
      * @param userMessage Query in Amharic, Oromo, Tigrinya, or English.
      * @return Localized AI response synthesized from DB state, vector knowledge base, and VSLA rules.
      */
@@ -65,6 +65,11 @@ public class ShebaChatService {
         try {
             String response = this.chatClient.prompt()
                     .user(userMessage)
+                    // SECURITY & LOGIC FIX: Inject userId into prompt context
+                    // so LLM knows which member to query without hallucinating
+                    .system(s -> s.text("The authenticated member ID for this session is: {memberId}. " +
+                                       "Use this ID when calling financial query functions.") 
+                                  .param("memberId", chatId))
                     // Memory and context parameters for the conversation
                     .advisors(a -> a
                             .param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
@@ -78,6 +83,42 @@ public class ShebaChatService {
         } catch (Exception e) {
             log.error("Error processing chat request for member {}: ", chatId, e);
             return "I apologize, but I encountered an error processing your request. Please try again later.";
+        }
+    }
+
+    /**
+     * Streams the AI response as Server-Sent Events (SSE) for real-time typing effect.
+     * 
+     * Each chunk is emitted individually as the LLM generates tokens. This dramatically
+     * improves perceived performance for local models like Qwen 2.5 that need 5-20 seconds
+     * to generate a full response.
+     * 
+     * @param chatId The authenticated Member ID from the JWT token.
+     * @param userMessage Query in Amharic, Oromo, Tigrinya, or English.
+     * @return Flux<String> emitting response chunks as SSE events
+     */
+    public Flux<String> streamChat(String chatId, String userMessage) {
+        log.debug("Processing streaming chat request for member: {}", chatId);
+        
+        try {
+            return this.chatClient.prompt()
+                    .user(userMessage)
+                    // SECURITY & LOGIC FIX: Inject userId into prompt context
+                    .system(s -> s.text("The authenticated member ID for this session is: {memberId}. " +
+                                       "Use this ID when calling financial query functions.")
+                                  .param("memberId", chatId))
+                    // Memory and context parameters for the conversation
+                    .advisors(a -> a
+                            .param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
+                            .param(CHAT_MEMORY_RETRIEVAL_SIZE_KEY, 10))
+                    .stream()
+                    .content()
+                    .doOnError(e -> log.error("Error in streaming chat for member {}: ", chatId, e))
+                    .onErrorResume(e -> Flux.just("I apologize, but I encountered an error processing your request. Please try again later."));
+            
+        } catch (Exception e) {
+            log.error("Error initializing streaming chat for member {}: ", chatId, e);
+            return Flux.just("I apologize, but I encountered an error processing your request. Please try again later.");
         }
     }
 }

@@ -107,10 +107,12 @@ public class ChatbotController {
         String userId = jwt.getSubject();
         log.debug("Streaming chat request received for user: {}", userId);
 
-        // Note: This requires ShebaChatService.streamChat() to be implemented
-        // For now, return the full response as a single chunk
-        // In production, implement ChatClient.stream() for true word-by-word streaming
-        return Flux.just(chatService.chat(userId, request.message()));
+        try {
+            return chatService.streamChat(userId, request.message());
+        } catch (Exception e) {
+            log.error("Error initializing streaming chat for user {}: ", userId, e);
+            return Flux.just("I apologize, but I encountered an error processing your request. Please try again later.");
+        }
     }
 
     /**
