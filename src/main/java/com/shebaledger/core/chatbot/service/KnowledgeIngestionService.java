@@ -6,10 +6,7 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Async;
 
 import java.util.List;
 
@@ -56,7 +53,9 @@ public class KnowledgeIngestionService {
      * of the SRS, SDS, and VSLA rules.
      * 
      * IDEMPOTENCY: If vectors already exist, skips ingestion to avoid duplicates.
+     * ASYNC: Runs in background to prevent blocking HTTP threads during large PDF processing.
      */
+    @Async
     public void ingestProjectDocs() {
         // IDEMPOTENCY CHECK: Prevent duplicate embeddings on every startup
         if (isVectorStorePopulated()) {

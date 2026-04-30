@@ -28,10 +28,19 @@ services:
     restart: unless-stopped
     volumes:
       - ai_models:/root/.ollama
-    # This entrypoint automatically pulls the models you need so it's ready for the Core Server
-    entrypoint: /bin/sh -c "ollama serve & sleep 10 && ollama pull qwen2.5:7b && ollama pull nomic-embed-text && wait"
+    # DELTA: Replaced sleep 10 with a robust curl polling mechanism
+    entrypoint: >
+      /bin/sh -c "
+        ollama serve &
+        echo 'Waiting for Ollama API...' &&
+        while ! curl -s http://localhost:11434/api/tags > /dev/null; do sleep 2; done &&
+        echo 'Ollama API is up! Pulling models...' &&
+        ollama pull qwen2.5:7b &&
+        ollama pull nomic-embed-text &&
+        wait
+      "
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
       interval: 20s
       retries: 10
 

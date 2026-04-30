@@ -14,24 +14,19 @@ import reactor.core.publisher.Flux;
 public class ShebaChatService {
 
     private final ChatClient chatClient;
+    private final VectorStore vectorStore;
 
-    public ShebaChatService(ChatClient.Builder builder, ChatMemory chatMemory, VectorStore vectorStore) {
-        // Configure the unified ChatClient with RAG and Memory Advisors
-        this.chatClient = builder
-                .defaultSystem("You are ShebaBot, an intelligent and empathetic financial assistant for VSLA members. " +
-                               "Always respond in the user's requested language. Keep answers concise and helpful.")
-                .defaultAdvisors(
-                        new MessageChatMemoryAdvisor(chatMemory),
-                        new QuestionAnswerAdvisor(vectorStore)
-                )
-                .build();
+    public ShebaChatService(ChatClient chatClient, VectorStore vectorStore) {
+        this.chatClient = chatClient;
+        this.vectorStore = vectorStore;
     }
 
     public String chat(String userId, String message, String language) {
         return chatClient.prompt()
                 .system(s -> s.param("language", language))
                 .user(message)
-                .advisors(a -> a.param(MessageChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY, userId))
+                .advisors(a -> a.param(MessageChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY, userId),
+                          new QuestionAnswerAdvisor(vectorStore))
                 .call()
                 .content();
     }
@@ -40,7 +35,8 @@ public class ShebaChatService {
         return chatClient.prompt()
                 .system(s -> s.param("language", language))
                 .user(message)
-                .advisors(a -> a.param(MessageChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY, userId))
+                .advisors(a -> a.param(MessageChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY, userId),
+                          new QuestionAnswerAdvisor(vectorStore))
                 .stream()
                 .content();
     }
