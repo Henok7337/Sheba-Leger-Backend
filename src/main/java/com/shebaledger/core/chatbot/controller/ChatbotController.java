@@ -130,8 +130,6 @@ public class ChatbotController {
         }
     }
 
-    public record ChatHistoryEntry(String role, String content, Map<String, Object> metadata) {}
-
     /**
      * Streaming endpoint: Send a message and receive Server-Sent Events (SSE).
      * 
@@ -159,7 +157,11 @@ public class ChatbotController {
         log.debug("Streaming chat request received for user: {}", userId);
 
         try {
-            return chatService.streamChat(userId, request.message(), lang);
+            return chatService.streamChat(userId, request.message(), lang)
+                    .onErrorResume(e -> {
+                        log.error("Stream chat failed for user {}: {}", userId, e.getMessage(), e);
+                        return Flux.just("I apologize, but I encountered an error processing your request. Please try again later.");
+                    });
         } catch (Exception e) {
             log.error("Error initializing streaming chat for user {}: ", userId, e);
             return Flux.just("I apologize, but I encountered an error processing your request. Please try again later.");
