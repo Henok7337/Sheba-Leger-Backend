@@ -58,6 +58,10 @@ public class ShebaChatService {
                 .onErrorResume(e -> Flux.just("I apologize, but I encountered an error. Please try again."));
     }
 
+    public Flux<String> streamResponse(String conversationId, Jwt jwt, String message) {
+        return streamChat(conversationId, jwt, message);
+    }
+
     private String buildSystemPrompt(Jwt jwt) {
         String name = jwt.getClaimAsString("name");
         if (name == null || name.isBlank()) {
@@ -70,7 +74,8 @@ public class ShebaChatService {
         String role = extractRole(jwt);
 
         return "You are ShebaBot, a financial assistant for Sheba Ledger VSLA groups. " +
-                "The current user is " + name + " with role " + role + ". " +
+                "The current authenticated user is " + name + " with role " + role + ". " +
+                "When calling member financial functions, always use the authenticated user's memberId and do not fetch data for any other member. " +
                 "Always use your functions to fetch real-time financial data before answering. " +
                 "Respond with empathy and in the member's preferred language.";
     }

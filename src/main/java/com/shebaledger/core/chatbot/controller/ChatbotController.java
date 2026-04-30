@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -67,29 +68,25 @@ public class ChatbotController {
      * @param jwt JWT token containing the member ID in the 'sub' claim
      * @return ChatResponse with the AI-generated response
      */
-    @PostMapping("/ask")
+    @PostMapping(value = "/ask", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(
-        summary = "Send a message to ShebaBot",
-        description = "Synchronous endpoint. Waits for full response before returning. " +
-                      "LLM responds in the language of the user's query or preferred language set in their profile."
+        summary = "Stream a message to ShebaBot",
+        description = "Streaming endpoint for mobile clients. Emits text chunks as SSE events while the model generates the response."
     )
-    public ChatResponse ask(
+    public Flux<String> ask(
         @Valid @RequestBody ChatRequest request,
-        @AuthenticationPrincipal Jwt jwt
+        Authentication authentication
     ) {
-        String conversationId = buildConversationId(jwt.getSubject(), request.sessionId());
-        log.debug("Chat request received for user: {} conversation: {}", jwt.getSubject(), conversationId);
+        String memberId = authentication.getName();
+        String conversationId = buildConversationId(memberId, request.sessionId());
+        Jwt jwt = (Jwt) authentication.getPrincipal();
+        log.debug("Streaming chat request received for conversation: {}", conversationId);
 
-        try {
-            String aiResponse = chatService.chat(conversationId, jwt, request.message());
-            return new ChatResponse(aiResponse, "success");
-        } catch (Exception e) {
-            log.error("Error processing chat request for conversation {}: ", conversationId, e);
-            return new ChatResponse(
-                "I apologize, but I encountered an error processing your request. Please try again later.",
-                "error"
-            );
-        }
+        return chatService.streamResponse(conversationId, jwt, request.message())
+                .onErrorResume(e -> {
+                    log.error("Error streaming chat response for conversation {}: {}", conversationId, e.getMessage(), e);
+                    return Flux.just("Error generating response.");
+                });
     }
 
     @GetMapping("/history")

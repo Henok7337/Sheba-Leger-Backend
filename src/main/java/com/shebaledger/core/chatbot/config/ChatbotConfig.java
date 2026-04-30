@@ -31,7 +31,7 @@ public class ChatbotConfig {
     public WebClient.Builder webClientBuilder() {
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 10_000)
-                .responseTimeout(Duration.ofMinutes(10));
+                .responseTimeout(Duration.ofSeconds(90));
 
         return WebClient.builder()
                 .clientConnector(new ReactorClientHttpConnector(httpClient));
