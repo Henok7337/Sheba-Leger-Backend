@@ -34,9 +34,19 @@ services:
         ollama serve &
         echo 'Waiting for Ollama API...' &&
         while ! curl -s http://localhost:11434/api/tags > /dev/null; do sleep 2; done &&
-        echo 'Ollama API is up! Pulling models...' &&
-        ollama pull qwen2.5:7b &&
-        ollama pull nomic-embed-text &&
+        echo 'Ollama API is up!' &&
+        if ! ollama list | grep -q 'qwen2.5:7b'; then
+          echo 'Pulling qwen2.5:7b...' &&
+          ollama pull qwen2.5:7b;
+        else
+          echo 'qwen2.5:7b already available.';
+        fi &&
+        if ! ollama list | grep -q 'nomic-embed-text'; then
+          echo 'Pulling nomic-embed-text...' &&
+          ollama pull nomic-embed-text;
+        else
+          echo 'nomic-embed-text already available.';
+        fi &&
         wait
       "
     healthcheck:

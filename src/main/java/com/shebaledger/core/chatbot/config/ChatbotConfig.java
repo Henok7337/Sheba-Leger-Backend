@@ -1,29 +1,27 @@
 package com.shebaledger.core.chatbot.config;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.InMemoryChatMemory;
+import org.springframework.ai.chat.memory.JdbcChatMemory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import javax.sql.DataSource;
 
 @Configuration
 public class ChatbotConfig {
 
-    // DELTA: Added persistent/in-memory conversation state for the agent
+    // DELTA: Switched to JdbcChatMemory for persistent chat history across server restarts
     @Bean
-    public ChatMemory chatMemory() {
-        return new InMemoryChatMemory();
+    public ChatMemory chatMemory(DataSource dataSource) {
+        return new JdbcChatMemory(dataSource, "chat_history");
     }
 
-    // DELTA: Configured the ChatClient builder with the Memory Advisor
+    // DELTA: Removed default advisors to allow per-user session management
     @Bean
-    public ChatClient shebaChatClient(ChatClient.Builder builder, ChatMemory chatMemory) {
+    public ChatClient shebaChatClient(ChatClient.Builder builder) {
         return builder
-                .defaultAdvisors(
-                        // Keeps the last 10 messages in context to save tokens
-                        new MessageChatMemoryAdvisor(chatMemory, "default_session", 10)
-                )
                 .defaultSystem("You are a financial assistant for Sheba Ledger. You analyze VSLA group data securely.")
                 .build();
     }

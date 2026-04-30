@@ -32,14 +32,23 @@ public class ChatbotInitializer {
             // OPTIMIZATION: Prevent duplicate embedding generation on every restart
             // Querying for existing vectors saves expensive compute cycles with local Ollama
             try {
-                Integer docCount = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM vector_store", 
-                    Integer.class
-                );
+                // First, check if the vector_store table exists to avoid SQL errors
+                boolean tableExists = jdbcTemplate.queryForList(
+                    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'vector_store'"
+                ).size() > 0;
                 
-                if (docCount != null && docCount > 0) {
-                    log.info("--- AI KNOWLEDGE BASE ALREADY POPULATED ({} records). SKIPPING INGESTION. ---", docCount);
-                    return;
+                if (tableExists) {
+                    Integer docCount = jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM vector_store", 
+                        Integer.class
+                    );
+                    
+                    if (docCount != null && docCount > 0) {
+                        log.info("--- AI KNOWLEDGE BASE ALREADY POPULATED ({} records). SKIPPING INGESTION. ---", docCount);
+                        return;
+                    }
+                } else {
+                    log.warn("Vector store table does not exist. Proceeding with ingestion.");
                 }
             } catch (DataAccessException e) {
                 // FIXED: Catch SQL exceptions if vector_store table is missing

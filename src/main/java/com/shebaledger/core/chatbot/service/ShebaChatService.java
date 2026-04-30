@@ -15,18 +15,19 @@ public class ShebaChatService {
 
     private final ChatClient chatClient;
     private final VectorStore vectorStore;
+    private final ChatMemory chatMemory;
 
-    public ShebaChatService(ChatClient chatClient, VectorStore vectorStore) {
+    public ShebaChatService(ChatClient chatClient, VectorStore vectorStore, ChatMemory chatMemory) {
         this.chatClient = chatClient;
         this.vectorStore = vectorStore;
+        this.chatMemory = chatMemory;
     }
 
     public String chat(String userId, String message, String language) {
         return chatClient.prompt()
                 .system(s -> s.param("language", language))
                 .user(message)
-                .advisors(a -> a.param(MessageChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY, userId),
-                          new QuestionAnswerAdvisor(vectorStore))
+                .advisors(new MessageChatMemoryAdvisor(chatMemory, userId, 10), new QuestionAnswerAdvisor(vectorStore))
                 .call()
                 .content();
     }
@@ -35,8 +36,7 @@ public class ShebaChatService {
         return chatClient.prompt()
                 .system(s -> s.param("language", language))
                 .user(message)
-                .advisors(a -> a.param(MessageChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY, userId),
-                          new QuestionAnswerAdvisor(vectorStore))
+                .advisors(new MessageChatMemoryAdvisor(chatMemory, userId, 10), new QuestionAnswerAdvisor(vectorStore))
                 .stream()
                 .content();
     }
