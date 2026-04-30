@@ -64,25 +64,23 @@ public class ChatbotController {
      * 
      * @param request ChatRequest containing the user message
      * @param jwt JWT token containing the member ID in the 'sub' claim
-     * @param lang Accept-Language header for localization (defaults to "Amharic")
      * @return ChatResponse with the AI-generated response
      */
     @PostMapping("/ask")
     @Operation(
         summary = "Send a message to ShebaBot",
-        description = "Synchronous endpoint. Supports Amharic, Oromo, Tigrinya, and English. " +
-                      "Waits for full response before returning."
+        description = "Synchronous endpoint. Waits for full response before returning. " +
+                      "LLM responds in the language of the user's query or preferred language set in their profile."
     )
     public ChatResponse ask(
         @Valid @RequestBody ChatRequest request,
-        @AuthenticationPrincipal Jwt jwt,
-        @RequestHeader(name = "Accept-Language", defaultValue = "Amharic") String lang
+        @AuthenticationPrincipal Jwt jwt
     ) {
         String userId = jwt.getSubject();
         log.debug("Chat request received for user: {}", userId);
 
         try {
-            String aiResponse = chatService.chat(userId, request.message(), lang);
+            String aiResponse = chatService.chat(userId, request.message());
             return new ChatResponse(aiResponse, "success");
         } catch (Exception e) {
             log.error("Error processing chat request for user {}: ", userId, e);
@@ -139,7 +137,6 @@ public class ChatbotController {
      * 
      * @param request ChatRequest containing the user message
      * @param jwt JWT token containing the member ID in the 'sub' claim
-     * @param lang Accept-Language header for localization (defaults to "Amharic")
      * @return Flux<String> emitting response chunks as SSE events
      */
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -149,15 +146,14 @@ public class ChatbotController {
     )
     public Flux<String> askStream(
         @Valid @RequestBody ChatRequest request,
-        @AuthenticationPrincipal Jwt jwt,
-        @RequestHeader(name = "Accept-Language", defaultValue = "Amharic") String lang
+        @AuthenticationPrincipal Jwt jwt
     ) {
         String userId = jwt.getSubject();
         log.debug("Streaming chat request received for user: {}", userId);
 
-        return chatService.streamChat(userId, request.message(), lang)
+        return chatService.streamChat(userId, request.message())
                 .onErrorResume(e -> {
-                    log.error("Error streaming chat response for user {}", userId, e);
+                    log.error("Error streaming chat response for user {}: {}", userId, e.getMessage(), e);
                     return Flux.just("Error generating response.");
                 });
     }
