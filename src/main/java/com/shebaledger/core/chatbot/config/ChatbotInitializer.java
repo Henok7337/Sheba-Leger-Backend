@@ -50,6 +50,7 @@ public class ChatbotInitializer {
                 log.info("--- AI KNOWLEDGE BASE READY ---");
             } catch (Exception e) {
                 log.error("--- AI INITIALIZATION FAILED: {} ---", e.getMessage(), e);
+                log.warn("Chatbot will start without populated vector knowledge. Use the /api/v1/chatbot/admin/ingest endpoint to recover without restarting.");
             }
         };
     }

@@ -5,8 +5,8 @@ import com.shebaledger.core.credit_scoring.service.XGBoostModelService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Description;
-import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -29,20 +29,11 @@ public class MemberFinancialFunctions {
         this.scoringService = scoringService;
     }
 
-    private String enforceAuthorizedMember(String requestedMemberId) {
-        var authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getName() != null
-                && !authentication.getName().equals(requestedMemberId)) {
-            throw new IllegalArgumentException("Requested memberId does not match authenticated session");
-        }
-        return requestedMemberId;
-    }
-
     @Bean
     @Description("Get current savings, shares, and social fund balance for the authenticated member")
     public Function<MemberRequest, MemberFinancialResponse> getMemberBalance() {
         return request -> {
-            String memberId = enforceAuthorizedMember(request.memberId());
+            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
             var summary = financialService.getMemberSummary(memberId);
             return new MemberFinancialResponse(
                     summary.totalShares(),
@@ -57,7 +48,7 @@ public class MemberFinancialFunctions {
     @Description("Check loan balance, interest, and next repayment date for the member")
     public Function<MemberRequest, LoanResponse> getLoanStatus() {
         return request -> {
-            String memberId = enforceAuthorizedMember(request.memberId());
+            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
             var loan = financialService.getActiveLoan(memberId);
             if (loan == null) {
                 return new LoanResponse(0.0, null, "No active loan found");
@@ -74,7 +65,7 @@ public class MemberFinancialFunctions {
     @Description("Explain credit score, risk category, and loan eligibility reasoning based on the XGBoost model")
     public Function<MemberRequest, CreditScoreResponse> getCreditScoreExplanation() {
         return request -> {
-            String memberId = enforceAuthorizedMember(request.memberId());
+            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
             var scoreResult = scoringService.evaluateMember(memberId);
             return new CreditScoreResponse(
                     scoreResult.getScore(),

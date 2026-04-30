@@ -1,5 +1,6 @@
 package com.shebaledger.core.chatbot.controller;
 
+import com.shebaledger.core.chatbot.service.KnowledgeIngestionService;
 import com.shebaledger.core.chatbot.service.ShebaChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -8,11 +9,16 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,6 +39,8 @@ import java.util.Map;
 public class ChatbotController {
 
     private final ShebaChatService chatService;
+    private final ChatMemory chatMemory;
+    private final KnowledgeIngestionService ingestionService;
 
     /**
      * Request DTO with validation annotations.
@@ -84,6 +92,45 @@ public class ChatbotController {
             );
         }
     }
+
+    @GetMapping("/history")
+    @Operation(summary = "Get chat history for the authenticated user")
+    public ResponseEntity<List<ChatHistoryEntry>> getHistory(
+        @AuthenticationPrincipal Jwt jwt
+    ) {
+        String userId = jwt.getSubject();
+        List<Message> messages = chatMemory.get(userId, 50);
+        List<ChatHistoryEntry> history = messages.stream()
+            .map(message -> new ChatHistoryEntry(
+                message.getMessageType().getValue(),
+                message.getContent()
+            ))
+            .toList();
+        return ResponseEntity.ok(history);
+    }
+
+    public record ChatHistoryEntry(String role, String content) {}
+
+    @PostMapping("/admin/ingest")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('NGO_ADMIN')")
+    @Operation(summary = "Admin: Trigger manual PGVector knowledge ingestion")
+    public ResponseEntity<Map<String, String>> triggerIngestion() {
+        try {
+            ingestionService.ingestProjectDocs();
+            return ResponseEntity.ok(Map.of(
+                "status", "success",
+                "message", "Knowledge base updated successfully"
+            ));
+        } catch (Exception e) {
+            log.error("Manual ingestion failed", e);
+            return ResponseEntity.internalServerError().body(Map.of(
+                "status", "error",
+                "message", "Ingestion failed"
+            ));
+        }
+    }
+
+    public record ChatHistoryEntry(String role, String content, Map<String, Object> metadata) {}
 
     /**
      * Streaming endpoint: Send a message and receive Server-Sent Events (SSE).

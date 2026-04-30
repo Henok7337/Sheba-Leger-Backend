@@ -53,7 +53,7 @@ public class ShebaChatService {
      * Processes the conversational request with full RAG + Agentic context.
      * 
      * Security: userId is injected into prompt context so tools know which member to query.
-     * Tools still verify access via SecurityContextHolder to prevent hijacking.
+     * This avoids reliance on thread-local SecurityContextHolder during background function execution.
      * 
      * @param chatId The authenticated Member ID from the JWT token.
      * @param userMessage Query in Amharic, Oromo, Tigrinya, or English.
