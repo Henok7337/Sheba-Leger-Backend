@@ -29,7 +29,7 @@ public class ChatbotConfig {
     private static class BoundedChatMemory implements ChatMemory {
 
         private final int maxMessages;
-        private final Map<String, Deque<Message>> store = new ConcurrentHashMap<>();
+        private final Map<String, ConcurrentLinkedDeque<Message>> store = new ConcurrentHashMap<>();
 
         BoundedChatMemory(int maxMessages) {
             this.maxMessages = maxMessages;
@@ -37,21 +37,22 @@ public class ChatbotConfig {
 
         @Override
         public void add(String conversationId, Message message) {
-            store.computeIfAbsent(conversationId, id -> new ArrayDeque<>())
+            // FIXED: Using ConcurrentLinkedDeque for thread-safe operations
+            store.computeIfAbsent(conversationId, id -> new ConcurrentLinkedDeque<>())
                     .addLast(message);
             trim(conversationId);
         }
 
         @Override
         public void add(String conversationId, List<Message> messages) {
-            store.computeIfAbsent(conversationId, id -> new ArrayDeque<>())
-                    .addAll(messages);
+            ConcurrentLinkedDeque<Message> deque = store.computeIfAbsent(conversationId, id -> new ConcurrentLinkedDeque<>());
+            messages.forEach(deque::addLast);
             trim(conversationId);
         }
 
         @Override
         public List<Message> get(String conversationId, int limit) {
-            Deque<Message> messages = store.get(conversationId);
+            ConcurrentLinkedDeque<Message> messages = store.get(conversationId);
             if (messages == null || messages.isEmpty()) {
                 return List.of();
             }
@@ -65,7 +66,7 @@ public class ChatbotConfig {
         }
 
         private void trim(String conversationId) {
-            Deque<Message> messages = store.get(conversationId);
+            ConcurrentLinkedDeque<Message> messages = store.get(conversationId);
             if (messages == null) {
                 return;
             }

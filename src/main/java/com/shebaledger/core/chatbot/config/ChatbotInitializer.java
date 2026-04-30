@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataAccessException;
 
 /**
  * ChatbotInitializer ensures that the AI's "Static Knowledge" (VSLA Manuals, SRS, SDS)
@@ -40,8 +40,9 @@ public class ChatbotInitializer {
                     log.info("--- AI KNOWLEDGE BASE ALREADY POPULATED ({} records). SKIPPING INGESTION. ---", docCount);
                     return;
                 }
-            } catch (Exception e) {
-                log.debug("No existing vector store found, proceeding with ingestion: ", e);
+            } catch (DataAccessException e) {
+                // FIXED: Catch SQL exceptions if vector_store table is missing
+                log.warn("Vector store table not found or empty. Proceeding with ingestion.");
             }
 
             try {

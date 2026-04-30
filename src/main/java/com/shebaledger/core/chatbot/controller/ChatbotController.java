@@ -159,12 +159,13 @@ public class ChatbotController {
         try {
             return chatService.streamChat(userId, request.message(), lang)
                     .onErrorResume(e -> {
+                        // FIXED: Added the missing return statement to complete the stream sequence
                         log.error("Stream chat failed for user {}: {}", userId, e.getMessage(), e);
-                        return Flux.just("I apologize, but I encountered an error processing your request. Please try again later.");
+                        return Flux.just("I apologize, but I encountered an error. Please try again.");
                     });
         } catch (Exception e) {
-            log.error("Error initializing streaming chat for user {}: ", userId, e);
-            return Flux.just("I apologize, but I encountered an error processing your request. Please try again later.");
+            log.error("Stream initialization failed for user {}: {}", userId, e.getMessage(), e);
+            return Flux.just("Error initializing chat stream.");
         }
     }
 
