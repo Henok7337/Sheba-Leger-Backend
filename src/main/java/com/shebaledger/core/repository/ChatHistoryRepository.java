@@ -1,13 +1,6 @@
 package com.shebaledger.core.repository;
 
-import com.shebaledger.core.entity.ChatHistory;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-
-import java.time.LocalDateTime;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 
 /**
@@ -22,6 +15,12 @@ public interface ChatHistoryRepository extends JpaRepository<ChatHistory, String
      * Used by PersistentChatMemory to retrieve conversation context.
      */
     List<ChatHistory> findByConversationIdOrderByCreatedAtAsc(String conversationId);
+    
+    /**
+     * Find the last N messages for a specific conversation, ordered by creation time descending.
+     * Used by PersistentChatMemory to limit context window.
+     */
+    List<ChatHistory> findByConversationIdOrderByCreatedAtDesc(String conversationId, Pageable pageable);
     
     /**
      * Delete all messages for a specific conversation.

@@ -57,7 +57,7 @@ public class ChatbotInitializer {
 
             try {
                 log.info("--- INGESTING DOCUMENTS INTO PGVECTOR ---");
-                ingestionService.ingestProjectDocs();
+                ingestionService.ingest();
                 log.info("--- AI KNOWLEDGE BASE READY ---");
             } catch (Exception e) {
                 log.error("--- AI INITIALIZATION FAILED: {} ---", e.getMessage(), e);

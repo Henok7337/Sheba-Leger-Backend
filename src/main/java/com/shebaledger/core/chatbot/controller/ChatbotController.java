@@ -113,7 +113,7 @@ public class ChatbotController {
     @Operation(summary = "Admin: Trigger manual PGVector knowledge ingestion")
     public ResponseEntity<Map<String, String>> triggerIngestion() {
         try {
-            ingestionService.ingestProjectDocs();
+            ingestionService.ingest();
             return ResponseEntity.ok(Map.of(
                 "status", "success",
                 "message", "Knowledge base updated successfully"

@@ -1,18 +1,7 @@
 package com.shebaledger.core.chatbot.service;
 
-import com.shebaledger.core.entity.ChatHistory;
-import com.shebaledger.core.repository.ChatHistoryRepository;
-import org.springframework.ai.chat.messages.AssistantMessage;
-import org.springframework.ai.chat.messages.Message;
-import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import lombok.extern.slf4j.Slf4j;
-
-import java.util.List;
-import java.util.stream.Collectors;
+import org.springframework.data.domain.PageRequest;
+import java.util.Collections;
 
 /**
  * PersistentChatMemory: Implements Spring AI's ChatMemory interface using PostgreSQL.
@@ -69,22 +58,20 @@ public class PersistentChatMemory implements ChatMemory {
     public List<Message> get(String conversationId, int limit) {
         log.debug("Retrieving last {} messages for conversation: {}", limit, conversationId);
         
-        List<ChatHistory> history = repository.findByConversationIdOrderByCreatedAtAsc(conversationId);
+        // OPTIMIZATION: Limit at database level to prevent loading full history
+        List<ChatHistory> history = repository.findByConversationIdOrderByCreatedAtDesc(conversationId, PageRequest.of(0, limit));
+        
+        // Reverse to get chronological order (oldest first)
+        Collections.reverse(history);
         
         // Convert entities back to Spring AI Messages
-        List<Message> allMessages = history.stream().map(h -> {
+        return history.stream().map(h -> {
             switch (h.getMessageType()) {
                 case "USER": return new UserMessage(h.getContent());
                 case "SYSTEM": return new SystemMessage(h.getContent());
                 default: return new AssistantMessage(h.getContent());
             }
         }).collect(Collectors.toList());
-
-        // Return only the last N messages to fit into the LLM context window
-        if (allMessages.size() <= limit) {
-            return allMessages;
-        }
-        return allMessages.subList(allMessages.size() - limit, allMessages.size());
     }
 
     @Override

@@ -1,5 +1,8 @@
 package com.shebaledger.core.chatbot.service;
 
+import com.shebaledger.core.entity.Member;
+import com.shebaledger.core.repository.MemberRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -8,9 +11,8 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
 import java.util.Collection;
+import java.util.UUID;
 import java.util.stream.Collectors;
-
-import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY;
 
 @Slf4j
 @Service
@@ -18,6 +20,7 @@ import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvis
 public class ShebaChatService {
 
     private final ChatClient shebaChatClient;
+    private final MemberRepository memberRepository;
 
     /**
      * Standard blocking request. Waits for the full response from Ollama.
@@ -62,7 +65,7 @@ public class ShebaChatService {
         return streamChat(conversationId, jwt, message);
     }
 
-    private String buildSystemPrompt(Jwt jwt) {
+    String buildSystemPrompt(Jwt jwt) {
         String name = jwt.getClaimAsString("name");
         if (name == null || name.isBlank()) {
             name = jwt.getClaimAsString("preferred_username");
@@ -73,11 +76,17 @@ public class ShebaChatService {
 
         String role = extractRole(jwt);
 
+        // Get member details
+        String memberIdStr = jwt.getSubject();
+        UUID memberId = UUID.fromString(memberIdStr);
+        Member member = memberRepository.findById(memberId).orElse(null);
+        String language = member != null ? member.getPreferredLanguage().name().toLowerCase() : "amharic";
+
         return "You are ShebaBot, a financial assistant for Sheba Ledger VSLA groups. " +
                 "The current authenticated user is " + name + " with role " + role + ". " +
                 "When calling member financial functions, always use the authenticated user's memberId and do not fetch data for any other member. " +
                 "Always use your functions to fetch real-time financial data before answering. " +
-                "Respond with empathy and in the member's preferred language.";
+                "Respond with empathy and in the member's preferred language: " + language + ".";
     }
 
     private String extractRole(Jwt jwt) {

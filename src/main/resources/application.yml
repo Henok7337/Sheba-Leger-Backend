@@ -22,7 +22,7 @@ spring:
     ollama:
       base-url: http://localhost:11434
       chat:
-        model: qwen2.5:7b # Changed from llama3.1 for superior Amharic support
+        model: llama3.1:8b # Updated to match devcontainer pull
         options:
           temperature: 0.3 # Lowered for financial accuracy
           num-ctx: 32768   # Larger context for VSLA manuals
