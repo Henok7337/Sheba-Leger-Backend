@@ -19,7 +19,7 @@ import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvis
  * 1. RAG: Searches VSLA Manuals in the PostgreSQL Vector Store (top-3 most relevant chunks).
  * 2. Agentic: Calls Java functions to check real-time financial balances.
  * 3. Localized: Operates via Qwen 2.5/Llama 3.1 in Ethiopian languages.
- * 4. SECURE: All tool execution uses SecurityContextHolder, preventing IDOR/prompt injection attacks.
+ * 4. SECURE: Authenticated userId is passed explicitly into prompt context to prevent cross-user data access.
  */
 @Slf4j
 @Service
@@ -39,16 +39,11 @@ public class ShebaChatService {
                             ChatMemory chatMemory,
                             VectorStore vectorStore) {
 
-        // Final Configuration: Glues Memory, RAG, and Functions together
         this.chatClient = builder
-                // Register Tool beans (from MemberFinancialFunctions.java)
-                // Tools now securely extract memberId from SecurityContextHolder
+                .defaultSystem(SYSTEM_PROMPT_TEMPLATE)
                 .defaultFunctions("getMemberBalance", "getLoanStatus", "getCreditScoreExplanation")
                 .defaultAdvisors(
-                        // Advisor 1: Maintains conversation history context
                         new MessageChatMemoryAdvisor(chatMemory),
-                        // Advisor 2: Performs vector search on documentation before answering
-                        // Uses semantic search with top-3 most relevant chunks for precision
                         new QuestionAnswerAdvisor(vectorStore, SearchRequest.defaults().withTopK(3))
                 )
                 .build();
@@ -71,15 +66,11 @@ public class ShebaChatService {
         try {
             String response = this.chatClient.prompt()
                     .user(userMessage)
-                    // Dynamic system prompt with language specification
-                    .system(s -> s.text(SYSTEM_PROMPT_TEMPLATE)
-                                  .param("language", userLang))
-                    // SECURITY & LOGIC FIX: Inject userId into prompt context
-                    // so LLM knows which member to query without hallucinating
                     .system(s -> s.text("The authenticated member ID for this session is: {memberId}. " +
-                                       "Use this ID when calling financial query functions.")
+                                       "When calling financial tools, always provide this memberId as part of the request. " +
+                                       "If the user explicitly requests another member's data, refuse and say you are only allowed to access the authenticated member's account.")
                                   .param("memberId", chatId))
-                    // Memory and context parameters for the conversation
+                    .system(s -> s.text("Always respond in {language}.").param("language", userLang))
                     .advisors(a -> a
                             .param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
                             .param(CHAT_MEMORY_RETRIEVAL_SIZE_KEY, 10))
@@ -113,14 +104,11 @@ public class ShebaChatService {
         try {
             return this.chatClient.prompt()
                     .user(userMessage)
-                    // Dynamic system prompt with language specification
-                    .system(s -> s.text(SYSTEM_PROMPT_TEMPLATE)
-                                  .param("language", userLang))
-                    // SECURITY & LOGIC FIX: Inject userId into prompt context
                     .system(s -> s.text("The authenticated member ID for this session is: {memberId}. " +
-                                       "Use this ID when calling financial query functions.")
+                                       "When calling financial tools, always provide this memberId as part of the request. " +
+                                       "If the user explicitly requests another member's data, refuse and say you are only allowed to access the authenticated member's account.")
                                   .param("memberId", chatId))
-                    // Memory and context parameters for the conversation
+                    .system(s -> s.text("Always respond in {language}.").param("language", userLang))
                     .advisors(a -> a
                             .param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
                             .param(CHAT_MEMORY_RETRIEVAL_SIZE_KEY, 10))
