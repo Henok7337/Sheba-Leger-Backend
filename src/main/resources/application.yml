@@ -83,6 +83,13 @@ spring:
             authorization-grant-type: client_credentials
         provider:
 
+# ── OpenAPI / Swagger UI ───────────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /v1/api-docs
+  swagger-ui:
+    path: /v1/swagger-ui.html
+
 # ── Chapa Payment Configuration ────────────────────────────────────────
 chapa:
   currency: ETB
@@ -102,7 +109,7 @@ chapa:
 africas-talking:
   api-key: ${AT_API_KEY:your-api-key}
   username: ${AT_USERNAME:sandbox}
-  sender-id: ${AT_SENDER_ID:}
+  sender-id: ${AT_SENDER_ID:8445}
   host-override: ${AT_HOST_OVERRIDE:https://api.sandbox.africastalking.com}
   ussd:
     service-code: ${AT_USSD_CODE:*384*12345#}

@@ -110,9 +110,37 @@ public class CommunicationService {
         if (smsService != null) {
             return;
         }
-        AfricasTalking.hostOverride = normalizeAfricasTalkingHostOverride(hostOverride);
-        AfricasTalking.initialize(atUsername, atApiKey);
-        smsService = AfricasTalking.getService(SmsService.class);
+        if (atApiKey == null || atApiKey.isBlank()) {
+            log.warn("Africa's Talking API key is not configured; SMS and USSD features will remain disabled in this profile.");
+            return;
+        }
+        if (atUsername == null || atUsername.isBlank()) {
+            log.warn("Africa's Talking username is not configured; SMS and USSD features will remain disabled in this profile.");
+            return;
+        }
+        try {
+            AfricasTalking.hostOverride = normalizeAfricasTalkingHostOverride(hostOverride);
+            AfricasTalking.initialize(atUsername, atApiKey);
+            smsService = AfricasTalking.getService(SmsService.class);
+        } catch (Exception ex) {
+            throw new IllegalStateException(
+                    "Failed to initialize Africa's Talking SMS client. Verify AT_API_KEY, AT_USERNAME, AT_HOST_OVERRIDE, and AT_SENDER_ID configuration.",
+                    ex
+            );
+        }
+    }
+
+    private boolean isAfricasTalkingSmsEnabled() {
+        return smsService != null;
+    }
+
+    private void validateAfricasTalkingConfiguration() {
+        if (atUsername == null || atUsername.isBlank()) {
+            throw new IllegalStateException("Africa's Talking username is not configured. Set AT_USERNAME.");
+        }
+        if (atApiKey == null || atApiKey.isBlank()) {
+            throw new IllegalStateException("Africa's Talking API key is not configured. Set AT_API_KEY to a valid key from your Africa's Talking account.");
+        }
     }
 
     /* ================================================================== */
@@ -244,6 +272,19 @@ public class CommunicationService {
 
             record.setRequestSnapshotJson(toJson(buildRequestSnapshot(snapshotReq, body, record.getTemplateName(), record.getTemplateType())));
             record = smsSendRecordRepository.save(record);
+
+            if (!isAfricasTalkingSmsEnabled()) {
+                String disabledMessage = "Africa's Talking SMS service is not initialized";
+                record.setStatus(SmsSendRecord.SmsSendStatus.DISABLED);
+                record.setProviderResponse(disabledMessage);
+                record.setCompletedAt(Instant.now());
+                smsSendRecordRepository.save(record);
+
+                result.put("status", "DISABLED");
+                result.put("warning", disabledMessage + ". Configure AT_API_KEY and AT_USERNAME to enable outbound SMS.");
+                result.put("message", responseMessage);
+                return result;
+            }
 
             List<com.africastalking.sms.Recipient> providerResponse = sendViaAfricasTalking(body, phoneNumbers);
             record.setStatus(SmsSendRecord.SmsSendStatus.SENT);

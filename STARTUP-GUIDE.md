@@ -54,11 +54,14 @@ set IDENTITY_SERVER_URL=http://localhost:9000
 Use the official sandbox SDK settings from your Africa's Talking dashboard:
 
 ```bash
-set AT_API_KEY=your-sandbox-api-key
+set AT_API_KEY=your-actual-sandbox-api-key
 set AT_USERNAME=sandbox
 set AT_HOST_OVERRIDE=https://api.sandbox.africastalking.com
-set AT_SENDER_ID=ShebaLedger
+set AT_SENDER_ID=
 ```
+
+> Important: do not leave `AT_API_KEY` as `sandbox` or any other placeholder value.
+> The core server now reads these values from the environment in the local profile too.
 
 ### Option B — JVM system properties
 

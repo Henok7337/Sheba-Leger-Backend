@@ -1,11 +1,11 @@
 package com.shebaledger.core.config;
 
 import com.shebaledger.core.security.IdentityBearerAuthenticationFilter;
-import com.shebaledger.core.security.IdentityOpaqueTokenIntrospector;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -28,9 +28,9 @@ public class SecurityConfig {
     /*  Main filter chain                                                   */
     /* ------------------------------------------------------------------ */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
-                .csrf(csrf -> csrf.disable())
+                .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
@@ -38,8 +38,10 @@ public class SecurityConfig {
                         .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
-                                "/v1/api-docs/**", "/v1/swagger-ui/**", "/v1/swagger-ui.html",
+                                "/api-docs/**", "/api-docs",
+                                "/swagger-ui/**", "/swagger-ui.html",
+                                "/v1/api-docs", "/v1/api-docs/**",
+                                "/v1/swagger-ui/**", "/v1/swagger-ui.html",
                                 "/actuator/health", "/actuator/info"
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/auth/token").permitAll()

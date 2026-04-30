@@ -23,7 +23,7 @@ class CommunicationController {
 
     /* ── SMS ─────────────────────────────────────────────────────────── */
     @PostMapping("/sms/send")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Map<String, Object>>> sendSms(@Valid @RequestBody SendSmsRequest req, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(communicationService.sendSms(req, jwt.getSubject())));
     }
