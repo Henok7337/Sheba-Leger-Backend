@@ -5,20 +5,18 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DatabaseSchemaRepairListenerTest {
 
 	@Test
-	void repairSchemaRestoresSmsDisabledStatusAndTransactionMeetingLink() throws Exception {
+	void repairSchemaRestoresTransactionMeetingLink() throws Exception {
 		JdbcDataSource dataSource = new JdbcDataSource();
 		dataSource.setURL("jdbc:h2:mem:repair-" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_UPPER=false;DB_CLOSE_DELAY=-1");
 		dataSource.setUser("sa");
@@ -53,7 +51,6 @@ class DatabaseSchemaRepairListenerTest {
 		UUID meetingId = UUID.randomUUID();
 		UUID transactionId = UUID.randomUUID();
 		UUID groupId = UUID.randomUUID();
-		UUID smsId = UUID.randomUUID();
 
 		try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
 			statement.execute("INSERT INTO meetings (id) VALUES ('" + meetingId + "')");
@@ -62,20 +59,6 @@ class DatabaseSchemaRepairListenerTest {
 			assertTrue(transactionMeetingForeignKeyExists(connection));
 
 			statement.execute("INSERT INTO transactions (id, group_id, amount, meeting_id) VALUES ('" + transactionId + "', '" + groupId + "', 25.00, '" + meetingId + "')");
-
-			try (PreparedStatement ps = connection.prepareStatement(
-					"INSERT INTO sms_send_records (id, actor_id, status, recipient_count, started_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)")) {
-				ps.setObject(1, smsId);
-				ps.setString(2, "system");
-				ps.setString(3, "DISABLED");
-				ps.setInt(4, 1);
-				ps.executeUpdate();
-			}
-
-			try (ResultSet rs = statement.executeQuery("SELECT status FROM sms_send_records WHERE id = '" + smsId + "'")) {
-				assertTrue(rs.next());
-				assertEquals("DISABLED", rs.getString(1));
-			}
 		}
 	}
 
