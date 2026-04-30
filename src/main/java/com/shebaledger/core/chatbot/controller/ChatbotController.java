@@ -145,8 +145,7 @@ public class ChatbotController {
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(
         summary = "Stream a message from ShebaBot (Server-Sent Events)",
-        description = "Asynchronous endpoint that returns text chunks via SSE for improved perceived latency. " +
-                      "Ideal for local LLMs (Qwen 2.5, Ollama)."
+        description = "Asynchronous endpoint that returns text chunks via SSE for improved perceived latency. Ideal for local LLMs."
     )
     public Flux<String> askStream(
         @Valid @RequestBody ChatRequest request,
@@ -156,17 +155,11 @@ public class ChatbotController {
         String userId = jwt.getSubject();
         log.debug("Streaming chat request received for user: {}", userId);
 
-        try {
-            return chatService.streamChat(userId, request.message(), lang)
-                    .onErrorResume(e -> {
-                        // FIXED: Added the missing return statement to complete the stream sequence
-                        log.error("Stream chat failed for user {}: {}", userId, e.getMessage(), e);
-                        return Flux.just("I apologize, but I encountered an error. Please try again.");
-                    });
-        } catch (Exception e) {
-            log.error("Stream initialization failed for user {}: {}", userId, e.getMessage(), e);
-            return Flux.just("Error initializing chat stream.");
-        }
+        return chatService.streamChat(userId, request.message(), lang)
+                .onErrorResume(e -> {
+                    log.error("Error streaming chat response for user {}", userId, e);
+                    return Flux.just("Error generating response.");
+                });
     }
 
     /**
