@@ -2,8 +2,12 @@ package com.shebaledger.core.repository;
 
 import com.shebaledger.core.entity.ChatHistory;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -24,4 +28,15 @@ public interface ChatHistoryRepository extends JpaRepository<ChatHistory, String
      * Used when clearing chat memory for a member.
      */
     void deleteByConversationId(String conversationId);
+
+    /**
+     * Delete chat history messages older than the specified cutoff date.
+     * Used for scheduled cleanup/archival to prevent database bloat.
+     * 
+     * @param cutoffDate Messages created before this date will be deleted
+     * @return Number of records deleted
+     */
+    @Modifying
+    @Query("DELETE FROM ChatHistory ch WHERE ch.createdAt < :cutoffDate")
+    long deleteByCreatedAtBefore(@Param("cutoffDate") LocalDateTime cutoffDate);
 }

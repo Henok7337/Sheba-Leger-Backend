@@ -91,6 +91,12 @@ sheba:
       5. GUIDANCE: Help users navigate the Flutter app (e.g., "Go to the 'Loans' tab to apply").
       6. URGENCY: If fraud is reported, guide the user to their VSLA Chairperson immediately.
 
+# ── Chatbot Configuration ──────────────────────────────────────────────
+chatbot:
+  history:
+    retention-days: 30
+    cleanup-cron: "0 30 3 * * *"
+
 # ── Third Party & Core Integrations ────────────────────────────────────
 chapa:
   currency: ETB
