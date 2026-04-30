@@ -1,24 +1,22 @@
 package com.shebaledger.core.chatbot.config;
 
+import com.shebaledger.core.chatbot.service.PersistentChatMemory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.QuestionAnswerAdvisor;
-import org.springframework.ai.chat.memory.InMemoryChatMemory;
 import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class ChatbotConfig {
 
-    // DELTA: Using InMemoryChatMemory for Spring AI 1.0.0-M4 compatibility
-    // NOTE: Chat history is retained for the server lifetime
-    // For persistent storage across restarts, implement a custom ChatMemory backed by the chat_history table
+    // DELTA: Swapped InMemoryChatMemory for our new Persistent database-backed memory
     @Bean
-    public ChatMemory chatMemory() {
-        return new InMemoryChatMemory();
+    public ChatMemory chatMemory(PersistentChatMemory persistentChatMemory) {
+        return persistentChatMemory;
     }
 
     // DELTA: Registered advisors and functions at the ChatClient bean level for centralized management
@@ -35,6 +33,7 @@ public class ChatbotConfig {
                 // 2. Enable RAG Pipeline: Grounds LLM in VSLA manuals, SRS, and SDS documents
                 .defaultAdvisors(new QuestionAnswerAdvisor(vectorStore, SearchRequest.defaults().withTopK(3)))
                 // 3. Register custom financial functions so LLM can call them for real-time data
+                // Make sure your @Bean or @Service inside MemberFinancialFunctions matches these names
                 .defaultFunctions("getMemberBalance", "getLoanStatus", "getCreditScoreExplanation")
                 .build();
     }
