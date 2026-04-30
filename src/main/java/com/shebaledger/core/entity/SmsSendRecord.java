@@ -18,7 +18,8 @@ public class SmsSendRecord {
     public enum SmsSendStatus {
         IN_PROGRESS,
         SENT,
-        FAILED
+        FAILED,
+        DISABLED
     }
 
     @Id

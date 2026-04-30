@@ -20,7 +20,7 @@ public class Transaction {
     @JoinColumn(name = "group_id", nullable = false)
     private VSLAGroup group;
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "meeting_id")
+    @JoinColumn(name = "meeting_id", foreignKey = @ForeignKey(name = "fk_transactions_meeting"))
     private Meeting meeting;
     @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal amount;

@@ -3,6 +3,7 @@ package com.shebaledger.core.controller;
 import com.shebaledger.core.entity.FraudRule;
 import com.shebaledger.core.repository.FraudRuleRepository;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,27 +14,25 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * FraudRuleController
- * INTEGRATED: Moved to Core Server.
- * Provides endpoints for NGO Admins to dynamically update heuristic criteria.
+ * Fraud configuration endpoints.
+ * Exposes the fraud-rule management API under the fraud controller namespace.
  */
 @RestController
-@RequestMapping("/api/v1/fraud-rules")
+@RequestMapping({"/api/v1/fraud-rules", "/v1/fraud/rules"})
 @RequiredArgsConstructor
-@Tag(name = "Fraud Configuration", description = "Manage detection thresholds and active rules")
+@SecurityRequirement(name = "oauth2")
 public class FraudRuleController {
 
     private final FraudRuleRepository ruleRepository;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'COMPLIANCE')")
-    @Operation(summary = "List all rules", description = "Retrieves all active and inactive fraud detection rules.")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
     public ResponseEntity<List<FraudRule>> getAllRules() {
         return ResponseEntity.ok(ruleRepository.findAll());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'COMPLIANCE')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
     public ResponseEntity<FraudRule> getRuleById(@PathVariable UUID id) {
         return ruleRepository.findById(id)
                 .map(ResponseEntity::ok)
@@ -41,8 +40,7 @@ public class FraudRuleController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Update rule", description = "Change thresholds or risk levels for a specific rule.")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN')")
     public ResponseEntity<FraudRule> updateRule(@PathVariable UUID id, @RequestBody FraudRule updatedRule) {
         return ruleRepository.findById(id)
                 .map(rule -> {
@@ -56,8 +54,7 @@ public class FraudRuleController {
     }
 
     @PatchMapping("/{id}/toggle")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Toggle rule status", description = "Quickly enable or disable a heuristic check.")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN')")
     public ResponseEntity<Void> toggleRule(@PathVariable UUID id) {
         return ruleRepository.findById(id)
                 .map(rule -> {

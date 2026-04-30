@@ -93,8 +93,10 @@ services:
       BACKUP_LOCAL_PATH: /var/backups/sheba-ledger
       PROFILE_IMAGE_LOCAL_PATH: /var/lib/sheba-ledger/profile-images
       REPORT_TEMP_DIR: /tmp/sheba-reports
-      AT_API_KEY: sandbox
-      AT_USERNAME: sandbox
+      AT_API_KEY: ${AT_API_KEY}
+      AT_USERNAME: ${AT_USERNAME:-sandbox}
+      AT_HOST_OVERRIDE: ${AT_HOST_OVERRIDE:-https://api.sandbox.africastalking.com}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
     volumes:
       - backup_data:/var/backups/sheba-ledger
       - profile_image_data:/var/lib/sheba-ledger/profile-images

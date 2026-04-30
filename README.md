@@ -44,7 +44,7 @@ the `Authorization` header on every protected request.
 | Maven | 3.9+          |
 | PostgreSQL | 18+      |
 | Redis | 8.6+            |
-| Africa's Talking account | sandbox OK |
+| Africa's Talking account | valid sandbox or production credentials required |
 
 ### 1. Create the database and start Redis
 
@@ -78,8 +78,10 @@ export REDIS_PORT=6379
 export IDENTITY_SERVER_URL=http://localhost:9000
 
 # Africa's Talking
-export AT_API_KEY=your-api-key
+export AT_API_KEY=your-actual-sandbox-api-key
 export AT_USERNAME=sandbox
+export AT_HOST_OVERRIDE=https://api.sandbox.africastalking.com
+export AT_SENDER_ID=
 
 # Backup directory
 export BACKUP_LOCAL_PATH=/var/backups/sheba-ledger
