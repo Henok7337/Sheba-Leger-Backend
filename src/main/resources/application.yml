@@ -19,8 +19,7 @@ spring:
 
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
-    # Core Server connects to sheba_core — NOT sheba_identity.
-    # Override any of these with environment variables or -D flags.
+
     url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://localhost:5432/sheba_core}}
     username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:sheba_core}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASS:BSIS_PWD}}
@@ -36,7 +35,7 @@ spring:
     hibernate:
       # Use 'update' so Hibernate creates/alters tables on first boot.
       # Switch to 'validate' after the schema is confirmed stable in production.
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
@@ -95,11 +94,7 @@ chapa:
   currency: ETB
   secret-key: ${CHAPA_SECRET_KEY:changeme}
 
-  # ── Jackson ─────────────────────────────────────────────────────────────
-  # jackson:
-  #   serialization:
-  #     write-dates-as-timestamps: false
-  #   # default-property-inclusion: non_null
+
   web:
     error:
       include-message: always
