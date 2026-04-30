@@ -3,8 +3,12 @@ package com.shebaledger.core.chatbot.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
+
+import java.util.Collection;
+import java.util.stream.Collectors;
 
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY;
 
@@ -20,17 +24,18 @@ public class ShebaChatService {
      * DELTA: Injecting memberId into advisor context for per-user session isolation.
      * RAG and function calling are pre-configured in ChatbotConfig.java bean.
      */
-    public String chat(String memberId, String message) {
-        log.debug("Processing chat request for member: {}", memberId);
+    public String chat(String conversationId, Jwt jwt, String message) {
+        log.debug("Processing chat request for conversation: {}", conversationId);
         try {
             return shebaChatClient.prompt()
+                    .system(buildSystemPrompt(jwt))
                     .user(message)
                     // Tie this conversation to the member's unique session ID
-                    .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, memberId))
+                    .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId))
                     .call()
                     .content();
         } catch (Exception e) {
-            log.error("Error processing chat for member {}: {}", memberId, e.getMessage(), e);
+            log.error("Error processing chat for conversation {}: {}", conversationId, e.getMessage(), e);
             throw e;
         }
     }
@@ -40,15 +45,53 @@ public class ShebaChatService {
      * Highly recommended for UX with local Ollama (qwen2.5:7b can take 5-20 seconds to generate).
      * DELTA: Streaming immediately shows tokens to user, improving perceived performance.
      */
-    public Flux<String> streamChat(String memberId, String message) {
-        log.debug("Processing streaming chat request for member: {}", memberId);
+    public Flux<String> streamChat(String conversationId, Jwt jwt, String message) {
+        log.debug("Processing streaming chat request for conversation: {}", conversationId);
         return shebaChatClient.prompt()
+                .system(buildSystemPrompt(jwt))
                 .user(message)
                 // Tie this conversation to the member's unique session ID
-                .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, memberId))
+                .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId))
                 .stream()
                 .content()
-                .doOnError(e -> log.error("Error streaming chat for member {}: {}", memberId, e.getMessage()))
+                .doOnError(e -> log.error("Error streaming chat for conversation {}: {}", conversationId, e.getMessage()))
                 .onErrorResume(e -> Flux.just("I apologize, but I encountered an error. Please try again."));
+    }
+
+    private String buildSystemPrompt(Jwt jwt) {
+        String name = jwt.getClaimAsString("name");
+        if (name == null || name.isBlank()) {
+            name = jwt.getClaimAsString("preferred_username");
+        }
+        if (name == null || name.isBlank()) {
+            name = jwt.getSubject();
+        }
+
+        String role = extractRole(jwt);
+
+        return "You are ShebaBot, a financial assistant for Sheba Ledger VSLA groups. " +
+                "The current user is " + name + " with role " + role + ". " +
+                "Always use your functions to fetch real-time financial data before answering. " +
+                "Respond with empathy and in the member's preferred language.";
+    }
+
+    private String extractRole(Jwt jwt) {
+        String role = jwt.getClaimAsString("role");
+        if (role != null && !role.isBlank()) {
+            return role;
+        }
+
+        Object rolesClaim = jwt.getClaim("roles");
+        if (rolesClaim instanceof String roleString && !roleString.isBlank()) {
+            return roleString;
+        }
+        if (rolesClaim instanceof Collection<?> roleCollection) {
+            return roleCollection.stream()
+                    .map(Object::toString)
+                    .collect(Collectors.joining(", "));
+        }
+
+        String scope = jwt.getClaimAsString("scope");
+        return (scope != null && !scope.isBlank()) ? scope : "member";
     }
 }

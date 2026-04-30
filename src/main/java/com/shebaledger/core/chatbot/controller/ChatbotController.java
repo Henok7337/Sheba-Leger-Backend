@@ -47,8 +47,9 @@ public class ChatbotController {
      * Prevents null pointer exceptions from malformed client requests.
      */
     public record ChatRequest(
-        @NotBlank(message = "Message cannot be empty or blank") 
-        String message
+        @NotBlank(message = "Message cannot be empty or blank")
+        String message,
+        String sessionId
     ) {}
 
     /**
@@ -76,14 +77,14 @@ public class ChatbotController {
         @Valid @RequestBody ChatRequest request,
         @AuthenticationPrincipal Jwt jwt
     ) {
-        String userId = jwt.getSubject();
-        log.debug("Chat request received for user: {}", userId);
+        String conversationId = buildConversationId(jwt.getSubject(), request.sessionId());
+        log.debug("Chat request received for user: {} conversation: {}", jwt.getSubject(), conversationId);
 
         try {
-            String aiResponse = chatService.chat(userId, request.message());
+            String aiResponse = chatService.chat(conversationId, jwt, request.message());
             return new ChatResponse(aiResponse, "success");
         } catch (Exception e) {
-            log.error("Error processing chat request for user {}: ", userId, e);
+            log.error("Error processing chat request for conversation {}: ", conversationId, e);
             return new ChatResponse(
                 "I apologize, but I encountered an error processing your request. Please try again later.",
                 "error"
@@ -94,10 +95,11 @@ public class ChatbotController {
     @GetMapping("/history")
     @Operation(summary = "Get chat history for the authenticated user")
     public ResponseEntity<List<ChatHistoryEntry>> getHistory(
+        @RequestParam(required = false) String sessionId,
         @AuthenticationPrincipal Jwt jwt
     ) {
-        String userId = jwt.getSubject();
-        List<Message> messages = chatMemory.get(userId, 50);
+        String conversationId = buildConversationId(jwt.getSubject(), sessionId);
+        List<Message> messages = chatMemory.get(conversationId, 50);
         List<ChatHistoryEntry> history = messages.stream()
             .map(message -> new ChatHistoryEntry(
                 message.getMessageType().getValue(),
@@ -148,14 +150,21 @@ public class ChatbotController {
         @Valid @RequestBody ChatRequest request,
         @AuthenticationPrincipal Jwt jwt
     ) {
-        String userId = jwt.getSubject();
-        log.debug("Streaming chat request received for user: {}", userId);
+        String conversationId = buildConversationId(jwt.getSubject(), request.sessionId());
+        log.debug("Streaming chat request received for conversation: {}", conversationId);
 
-        return chatService.streamChat(userId, request.message())
+        return chatService.streamChat(conversationId, jwt, request.message())
                 .onErrorResume(e -> {
-                    log.error("Error streaming chat response for user {}: {}", userId, e.getMessage(), e);
+                    log.error("Error streaming chat response for conversation {}: {}", conversationId, e.getMessage(), e);
                     return Flux.just("Error generating response.");
                 });
+    }
+
+    private String buildConversationId(String userId, String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) {
+            return userId + "_default";
+        }
+        return userId + "_" + sessionId.trim();
     }
 
     /**
