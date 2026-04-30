@@ -56,6 +56,7 @@ public class ChatbotController {
      * 
      * @param request ChatRequest containing the user message
      * @param jwt JWT token containing the member ID in the 'sub' claim
+     * @param lang Accept-Language header for localization (defaults to "Amharic")
      * @return ChatResponse with the AI-generated response
      */
     @PostMapping("/ask")
@@ -66,13 +67,14 @@ public class ChatbotController {
     )
     public ChatResponse ask(
         @Valid @RequestBody ChatRequest request,
-        @AuthenticationPrincipal Jwt jwt
+        @AuthenticationPrincipal Jwt jwt,
+        @RequestHeader(name = "Accept-Language", defaultValue = "Amharic") String lang
     ) {
         String userId = jwt.getSubject();
         log.debug("Chat request received for user: {}", userId);
 
         try {
-            String aiResponse = chatService.chat(userId, request.message());
+            String aiResponse = chatService.chat(userId, request.message(), lang);
             return new ChatResponse(aiResponse, "success");
         } catch (Exception e) {
             log.error("Error processing chat request for user {}: ", userId, e);
@@ -92,6 +94,7 @@ public class ChatbotController {
      * 
      * @param request ChatRequest containing the user message
      * @param jwt JWT token containing the member ID in the 'sub' claim
+     * @param lang Accept-Language header for localization (defaults to "Amharic")
      * @return Flux<String> emitting response chunks as SSE events
      */
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -102,13 +105,14 @@ public class ChatbotController {
     )
     public Flux<String> askStream(
         @Valid @RequestBody ChatRequest request,
-        @AuthenticationPrincipal Jwt jwt
+        @AuthenticationPrincipal Jwt jwt,
+        @RequestHeader(name = "Accept-Language", defaultValue = "Amharic") String lang
     ) {
         String userId = jwt.getSubject();
         log.debug("Streaming chat request received for user: {}", userId);
 
         try {
-            return chatService.streamChat(userId, request.message());
+            return chatService.streamChat(userId, request.message(), lang);
         } catch (Exception e) {
             log.error("Error initializing streaming chat for user {}: ", userId, e);
             return Flux.just("I apologize, but I encountered an error processing your request. Please try again later.");

@@ -7,7 +7,6 @@ import org.springframework.ai.chat.client.advisor.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -28,14 +27,20 @@ public class ShebaChatService {
 
     private final ChatClient chatClient;
 
-    public ShebaChatService(ChatClient.Builder builder, 
+    // Centralized template - defines the "Persona" once
+    private static final String SYSTEM_PROMPT_TEMPLATE = """
+        You are ShebaBot, a helpful financial assistant for VSLA members.
+        Your primary goal is to assist with balance inquiries and loan status.
+        IMPORTANT: You must respond entirely in {language}.
+        Keep answers concise and culturally respectful. Always be honest about limitations.
+        """;
+
+    public ShebaChatService(ChatClient.Builder builder,
                             ChatMemory chatMemory,
-                            VectorStore vectorStore,
-                            @Value("${sheba.ai.system-prompt:You are ShebaBot, a helpful AI financial assistant for VSLA members. Keep answers concise and culturally respectful. Always be honest about limitations.}") String systemPrompt) {
-        
+                            VectorStore vectorStore) {
+
         // Final Configuration: Glues Memory, RAG, and Functions together
         this.chatClient = builder
-                .defaultSystem(systemPrompt)
                 // Register Tool beans (from MemberFinancialFunctions.java)
                 // Tools now securely extract memberId from SecurityContextHolder
                 .defaultFunctions("getMemberBalance", "getLoanStatus", "getCreditScoreExplanation")
@@ -57,18 +62,22 @@ public class ShebaChatService {
      * 
      * @param chatId The authenticated Member ID from the JWT token.
      * @param userMessage Query in Amharic, Oromo, Tigrinya, or English.
+     * @param userLang The user's preferred language (e.g., "Amharic", "English").
      * @return Localized AI response synthesized from DB state, vector knowledge base, and VSLA rules.
      */
-    public String chat(String chatId, String userMessage) {
+    public String chat(String chatId, String userMessage, String userLang) {
         log.debug("Processing chat request for member: {}", chatId);
         
         try {
             String response = this.chatClient.prompt()
                     .user(userMessage)
+                    // Dynamic system prompt with language specification
+                    .system(s -> s.text(SYSTEM_PROMPT_TEMPLATE)
+                                  .param("language", userLang))
                     // SECURITY & LOGIC FIX: Inject userId into prompt context
                     // so LLM knows which member to query without hallucinating
                     .system(s -> s.text("The authenticated member ID for this session is: {memberId}. " +
-                                       "Use this ID when calling financial query functions.") 
+                                       "Use this ID when calling financial query functions.")
                                   .param("memberId", chatId))
                     // Memory and context parameters for the conversation
                     .advisors(a -> a
@@ -95,14 +104,18 @@ public class ShebaChatService {
      * 
      * @param chatId The authenticated Member ID from the JWT token.
      * @param userMessage Query in Amharic, Oromo, Tigrinya, or English.
+     * @param userLang The user's preferred language (e.g., "Amharic", "English").
      * @return Flux<String> emitting response chunks as SSE events
      */
-    public Flux<String> streamChat(String chatId, String userMessage) {
+    public Flux<String> streamChat(String chatId, String userMessage, String userLang) {
         log.debug("Processing streaming chat request for member: {}", chatId);
         
         try {
             return this.chatClient.prompt()
                     .user(userMessage)
+                    // Dynamic system prompt with language specification
+                    .system(s -> s.text(SYSTEM_PROMPT_TEMPLATE)
+                                  .param("language", userLang))
                     // SECURITY & LOGIC FIX: Inject userId into prompt context
                     .system(s -> s.text("The authenticated member ID for this session is: {memberId}. " +
                                        "Use this ID when calling financial query functions.")

@@ -94,7 +94,7 @@ sheba:
 # ── Third Party & Core Integrations ────────────────────────────────────
 chapa:
   currency: ETB
-  secret-key: ${CHAPA_SECRET_KEY:changeme}
+  secret-key: ${CHAPA_SECRET_KEY:CHASECK_TEST-j8OGWGYJRrV1tmB4CljkG9GXyNTZgabY}
 
 africas-talking:
   api-key: ${AT_API_KEY:your-api-key}
