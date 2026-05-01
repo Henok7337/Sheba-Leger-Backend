@@ -81,9 +81,9 @@ class PersistentChatMemoryTest {
 
         // Then
         assertThat(retrieved).hasSize(3);
-        assertThat(retrieved.get(0).getContent()).isEqualTo("Response 2");
-        assertThat(retrieved.get(1).getContent()).isEqualTo("Message 3");
-        assertThat(retrieved.get(2).getContent()).isEqualTo("Response 2"); // Wait, this seems wrong
+        assertThat(retrieved.get(0).getContent()).isEqualTo("Message 2");
+        assertThat(retrieved.get(1).getContent()).isEqualTo("Response 2");
+        assertThat(retrieved.get(2).getContent()).isEqualTo("Message 3");
     }
 
     @Test

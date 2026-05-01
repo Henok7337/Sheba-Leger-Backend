@@ -17,24 +17,25 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
-  # ── Optimized AI Configuration (Qwen 2.5 & PgVector) ──────────────────────
   ai:
     ollama:
-      base-url: http://localhost:11434
+      base-url: ${SPRING_AI_OLLAMA_BASE_URL:http://localhost:11434}
       chat:
-        model: llama3.1:8b # Updated to match devcontainer pull
+        model: llama3.1:8b
         options:
-          temperature: 0.3 # Lowered for financial accuracy
-          num-ctx: 32768   # Larger context for VSLA manuals
+          temperature: 0.3
+          num-ctx: 32768
     vectorstore:
       pgvector:
         initialize-schema: true
         index-type: HNSW
         distance-type: COSINE
-        dimensions: 768 # Matches nomic-embed-text/qwen-embeddings
+        dimensions: 768
 
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
+    # Core Server connects to sheba_core — NOT sheba_identity.
+    # Override any of these with environment variables or -D flags.
     url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://localhost:5432/sheba_core}}
     username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:sheba_core}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASS:BSIS_PWD}}
@@ -42,36 +43,131 @@ spring:
       pool-name: ShebaLedgerCorePool
       maximum-pool-size: 20
       minimum-idle: 5
-  
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
   jpa:
     hibernate:
+      # Use 'update' so Hibernate creates/alters tables on first boot.
+      # Switch to 'validate' after the schema is confirmed stable in production.
       ddl-auto: update
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
+        default_schema: public
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
 
   # ── Flyway Migrations ───────────────────────────────────────────────────
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # baseline-version=0 means V1 is treated as a new migration on a pre-existing, empty schema.
     baseline-on-migrate: true
+    baseline-version: 0
+    # Repair checksum mismatches automatically (safe during development).
+    repair-on-migrate: true
 
   # ── Redis Cache ─────────────────────────────────────────────────────────
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASS:}
+      timeout: 2000ms
 
   # ── OAuth 2.1 Resource Server ───────────────────────────────────────────
+  # The Core Server validates JWT tokens issued by the Identity Server
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}
           jwk-set-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}/oauth2/jwks
+      # Core server uses superuser credentials for client authorization
+      client:
+        registration:
+          core-client:
+            client-id: superuser
+            client-secret: vsla_slm
+            authorization-grant-type: client_credentials
+        provider:
 
-# ── Sheba Ledger AI Custom Context (Hybrid RAG + Agentic Prompt) ────────
+# ── OpenAPI / Swagger UI ───────────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /v1/api-docs
+  swagger-ui:
+    path: /v1/swagger-ui.html
+
+# ── Chapa Payment Configuration ────────────────────────────────────────
+chapa:
+  currency: ETB
+  secret-key: ${CHAPA_SECRET_KEY:changeme}
+
+  web:
+    error:
+      include-message: always
+      include-binding-errors: always
+
+# ── Africa's Talking (SMS / USSD) ──────────────────────────────────────────
+africas-talking:
+  api-key: ${AT_API_KEY:your-api-key}
+  username: ${AT_USERNAME:sandbox}
+  sender-id: ${AT_SENDER_ID:8445}
+  host-override: ${AT_HOST_OVERRIDE:https://api.sandbox.africastalking.com}
+  ussd:
+    service-code: ${AT_USSD_CODE:*384*12345#}
+
+# ── Backup Configuration ───────────────────────────────────────────────────
+backup:
+  storage:
+    local-path: ${BACKUP_LOCAL_PATH:/var/backups/sheba-ledger}
+    max-retention-days: 90
+    max-backups: 30
+  schedule:
+    auto-enabled: true
+    cron: "0 0 2 * * *"          # daily at 02:00 UTC
+  pg-dump:
+    executable: ${PGDUMP_PATH:pg_dump}
+
+# ── Profile Image Storage ───────────────────────────────────────────────────
+profile-image:
+  storage:
+    local-path: ${PROFILE_IMAGE_LOCAL_PATH:/var/lib/sheba-ledger/profile-images}
+
+# ── Sync Configuration ──────────────────────────────────────────────────────
+sync:
+  batch-size: 50
+  max-retry: 3
+  auto:
+    enabled: true
+    cron: "0 */15 * * * *"       # every 15 minutes
+  delta:
+    compression: true
+
+# ── Fraud Detection ─────────────────────────────────────────────────────────
+fraud:
+  velocity-limit: 10
+  round-number-threshold: 0.20
+  auto-block-score: 80
+
+reports:
+  export:
+    temp-dir: ${REPORTS_EXPORT_TEMP_DIR:${java.io.tmpdir}}
+
+# ── Chatbot Configuration ─────────────────────────────────────────────────
+chatbot:
+  history:
+    retention-days: 30
+    cleanup-cron: "0 30 3 * * *"
+
+# ── Sheba AI Custom Prompt (local AI + RAG) ───────────────────────────────
 sheba:
   ai:
     system-prompt: |
@@ -90,29 +186,3 @@ sheba:
       4. SECURITY: You only have access to data for Member ID: {memberId}. Never reveal other members' data.
       5. GUIDANCE: Help users navigate the Flutter app (e.g., "Go to the 'Loans' tab to apply").
       6. URGENCY: If fraud is reported, guide the user to their VSLA Chairperson immediately.
-
-# ── Chatbot Configuration ──────────────────────────────────────────────
-chatbot:
-  history:
-    retention-days: 30
-    cleanup-cron: "0 30 3 * * *"
-
-# ── Third Party & Core Integrations ────────────────────────────────────
-chapa:
-  currency: ETB
-  secret-key: ${CHAPA_SECRET_KEY:CHASECK_TEST-j8OGWGYJRrV1tmB4CljkG9GXyNTZgabY}
-
-africas-talking:
-  api-key: ${AT_API_KEY:your-api-key}
-  username: ${AT_USERNAME:sandbox}
-  ussd:
-    service-code: ${AT_USSD_CODE:*384*12345#}
-
-fraud:
-  velocity-limit: 10
-  round-number-threshold: 0.20
-  auto-block-score: 80
-
-reports:
-  export:
-    temp-dir: ${REPORTS_EXPORT_TEMP_DIR:${java.io.tmpdir}}

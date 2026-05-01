@@ -1,10 +1,21 @@
 version: "3.9"
 
+# ────────────────────────────────────────────────────────────────────────────
+# Sheba Ledger — Full Stack (Identity Server + Core Server)
+# ────────────────────────────────────────────────────────────────────────────
+# Usage:
+#   docker-compose up -d
+#   Identity Server: http://localhost:9000  (OAuth 2.1 / token issuer)
+#   Core Server:     http://localhost:8080/api/swagger-ui.html
+#
+# Default superuser: username=superuser  password=vsla_slm
+# ────────────────────────────────────────────────────────────────────────────
+
 services:
 
-  # ── PostgreSQL (Vector Enabled) ────────────────────────────────────────
+  # ── PostgreSQL (Vector Enabled) ─────────────────────────────────────────
   postgres:
-    image: pgvector/pgvector:pg16 # Using the pgvector image to ensure vector support
+    image: pgvector/pgvector:pg16
     container_name: sheba-postgres
     restart: unless-stopped
     environment:
@@ -28,18 +39,17 @@ services:
     restart: unless-stopped
     volumes:
       - ai_models:/root/.ollama
-    # DELTA: Replaced sleep 10 with a robust curl polling mechanism
     entrypoint: >
       /bin/sh -c "
         ollama serve &
         echo 'Waiting for Ollama API...' &&
         while ! curl -s http://localhost:11434/api/tags > /dev/null; do sleep 2; done &&
         echo 'Ollama API is up!' &&
-        if ! ollama list | grep -q 'qwen2.5:7b'; then
-          echo 'Pulling qwen2.5:7b...' &&
-          ollama pull qwen2.5:7b;
+        if ! ollama list | grep -q 'llama3.1:8b'; then
+          echo 'Pulling llama3.1:8b...' &&
+          ollama pull llama3.1:8b;
         else
-          echo 'qwen2.5:7b already available.';
+          echo 'llama3.1:8b already available.';
         fi &&
         if ! ollama list | grep -q 'nomic-embed-text'; then
           echo 'Pulling nomic-embed-text...' &&
@@ -89,8 +99,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/actuator/health"]
+      interval: 15s
+      retries: 10
+      start_period: 30s
 
-  # ── Core Server (port 8080) ────────────────────────────────────────────
+  # ── Core Server (port 8080) ───────────────────────────────────────────
   core-server:
     build:
       context: .
@@ -106,12 +121,15 @@ services:
       DB_USER: sheba
       DB_PASS: sheba_pass
       REDIS_HOST: redis
-      # Internal AI Connection
       SPRING_AI_OLLAMA_BASE_URL: http://ai-engine:11434
       IDENTITY_SERVER_URL: http://identity-server:9000
       BACKUP_LOCAL_PATH: /var/backups/sheba-ledger
       PROFILE_IMAGE_LOCAL_PATH: /var/lib/sheba-ledger/profile-images
       REPORT_TEMP_DIR: /tmp/sheba-reports
+      AT_API_KEY: ${AT_API_KEY}
+      AT_USERNAME: ${AT_USERNAME:-sandbox}
+      AT_HOST_OVERRIDE: ${AT_HOST_OVERRIDE:-https://api.sandbox.africastalking.com}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
     volumes:
       - backup_data:/var/backups/sheba-ledger
       - profile_image_data:/var/lib/sheba-ledger/profile-images
@@ -121,12 +139,12 @@ services:
       postgres:
         condition: service_healthy
       ai-engine:
-        condition: service_healthy # Wait for AI models to be ready
+        condition: service_healthy
       redis:
         condition: service_healthy
 
 volumes:
   pg_data:
-  ai_models: # Persistent storage for the 5GB models
+  ai_models:
   backup_data:
   profile_image_data:

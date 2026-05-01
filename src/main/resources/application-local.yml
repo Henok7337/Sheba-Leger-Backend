@@ -1,6 +1,5 @@
 server:
   port: 8080
-
 spring:
   datasource:
     url: jdbc:h2:file:./data/sheba_core_local;MODE=PostgreSQL;DATABASE_TO_UPPER=false;DB_CLOSE_ON_EXIT=TRUE;AUTO_SERVER=TRUE;INIT=CREATE SCHEMA IF NOT EXISTS public\;SET SCHEMA public
@@ -60,7 +59,7 @@ africas-talking:
 
 sheba:
   core:
-    webhook-base-url: http://localhost:8080
+    webhook-base-url: http://localhost:8081
   fraud-detection:
     xgboost:
       enabled: false

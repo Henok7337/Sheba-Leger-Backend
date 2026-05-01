@@ -47,13 +47,15 @@ public class ChatbotConfig {
                                "Always use your functions to fetch real-time financial data before answering member questions. " +
                                "Respond with empathy and in the member's preferred language.")
                 // 1. Enable Chat Memory with dynamic conversation ID injection at runtime
-                .defaultAdvisors(new MessageChatMemoryAdvisor(chatMemory))
                 // 2. Enable RAG Pipeline: Grounds LLM in VSLA manuals, SRS, and SDS documents
-                .defaultAdvisors(new QuestionAnswerAdvisor(vectorStore,
-                        SearchRequest.builder()
-                                .topK(4)
-                                .similarityThreshold(0.75)
-                                .build()))
+                .defaultAdvisors(
+                        new MessageChatMemoryAdvisor(chatMemory),
+                        new QuestionAnswerAdvisor(vectorStore,
+                                SearchRequest.builder()
+                                        .topK(4)
+                                        .similarityThreshold(0.75)
+                                        .build())
+                )
                 // 3. Register custom financial functions so LLM can call them for real-time data
                 // Make sure your @Bean or @Service inside MemberFinancialFunctions matches these names
                 .defaultFunctions("getMemberBalance", "getLoanStatus", "getCreditScoreExplanation")

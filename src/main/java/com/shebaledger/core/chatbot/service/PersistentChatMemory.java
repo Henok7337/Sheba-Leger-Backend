@@ -1,7 +1,20 @@
 package com.shebaledger.core.chatbot.service;
 
+import com.shebaledger.core.entity.ChatHistory;
+import com.shebaledger.core.repository.ChatHistoryRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * PersistentChatMemory: Implements Spring AI's ChatMemory interface using PostgreSQL.

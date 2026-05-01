@@ -1,7 +1,7 @@
 package com.shebaledger.core.chatbot.functions;
 
 import com.shebaledger.core.financial.service.FinancialIntelligenceService;
-import com.shebaledger.core.credit_scoring.service.XGBoostModelService;
+import com.shebaledger.core.service.XGBoostModelService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Description;
