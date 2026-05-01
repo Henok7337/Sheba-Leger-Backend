@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ShebaChatService {
 
+    private static final String CHAT_MEMORY_CONVERSATION_ID_KEY = "conversationId";
+
     private final ChatClient shebaChatClient;
     private final MemberRepository memberRepository;
 
