@@ -9,8 +9,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * FinancialIntelligenceService provides real-time financial data retrieval for the AI chatbot.
@@ -37,17 +40,18 @@ public class FinancialIntelligenceService {
      * @return MemberFinancialSummary containing shares, savings, and social fund balance
      */
     public MemberFinancialSummary getMemberSummary(String memberId) {
-        log.debug("Fetching financial summary for member: {}", memberId);
+        UUID uuid = parseMemberId(memberId);
+        log.debug("Fetching financial summary for member: {}", uuid);
 
-        return memberRepository.findById(memberId)
+        return memberRepository.findById(uuid)
                 .map(member -> new MemberFinancialSummary(
                         member.getTotalShares() != null ? member.getTotalShares().doubleValue() : 0.0,
                         member.getTotalSavings() != null ? member.getTotalSavings().doubleValue() : 0.0,
-                        calculateSocialFundContribution(memberId),
+                        calculateSocialFundContribution(uuid),
                         "ETB"
                 ))
                 .orElseThrow(() -> {
-                    log.warn("Member not found: {}", memberId);
+                    log.warn("Member not found: {}", uuid);
                     return new IllegalArgumentException("Member not found: " + memberId);
                 });
     }
@@ -58,21 +62,31 @@ public class FinancialIntelligenceService {
      * @return LoanSnapshot or null if no active loan exists
      */
     public LoanSnapshot getActiveLoan(String memberId) {
-        log.debug("Fetching active loan for member: {}", memberId);
+        UUID uuid = parseMemberId(memberId);
+        log.debug("Fetching active loan for member: {}", uuid);
 
-        return memberRepository.findById(memberId)
-                .flatMap(member -> loanRepository.findByMember_IdAndStatus(memberId, "ACTIVE")
+        return memberRepository.findById(uuid)
+                .flatMap(member -> loanRepository.findByMember_IdAndStatus(uuid, Loan.LoanStatus.ACTIVE)
                         .stream()
                         .findFirst()
-                        .map(loan -> createLoanSnapshot(loan)))
+                        .map(this::createLoanSnapshot))
                 .orElse(null);
+    }
+
+    private UUID parseMemberId(String memberId) {
+        try {
+            return UUID.fromString(memberId);
+        } catch (IllegalArgumentException ex) {
+            log.warn("Invalid member ID format: {}", memberId);
+            throw new IllegalArgumentException("Invalid member ID format: " + memberId, ex);
+        }
     }
 
     /**
      * Helper: Calculate social fund contribution for a member
      * (In a real VSLA, this might come from a SocialFund table)
      */
-    private Double calculateSocialFundContribution(String memberId) {
+    private Double calculateSocialFundContribution(UUID memberId) {
         // Placeholder: In production, query the SocialFund table or calculated field
         // For now, return 0.0
         return 0.0;
@@ -82,12 +96,15 @@ public class FinancialIntelligenceService {
      * Helper: Create a LoanSnapshot from a Loan entity
      */
     private LoanSnapshot createLoanSnapshot(Loan loan) {
+        LocalDate dueDate = loan.getDueDate() != null
+                ? LocalDate.ofInstant(loan.getDueDate(), ZoneId.systemDefault())
+                : null;
         return new LoanSnapshot(
                 loan.getPrincipal() != null ? loan.getPrincipal().doubleValue() : 0.0,
                 loan.getAmountRepaid() != null ? loan.getAmountRepaid().doubleValue() : 0.0,
                 loan.getInterestAccrued() != null ? loan.getInterestAccrued().doubleValue() : 0.0,
-                loan.getDueDate(),
-                loan.getStatus()
+                dueDate,
+                loan.getStatus() != null ? loan.getStatus().name() : null
         );
     }
 
@@ -115,8 +132,8 @@ public class FinancialIntelligenceService {
             LocalDate dueDate,
             String status
     ) {
-        public Double getRemainingBalance() { 
-            return principal != null ? principal - (amountRepaid != null ? amountRepaid : 0.0) : 0.0; 
+        public Double getRemainingBalance() {
+            return principal != null ? principal - (amountRepaid != null ? amountRepaid : 0.0) : 0.0;
         }
         public LocalDate getNextDueDate() { return dueDate; }
         public String getStatus() { return status; }

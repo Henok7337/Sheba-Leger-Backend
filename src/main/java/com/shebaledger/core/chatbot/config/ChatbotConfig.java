@@ -51,10 +51,9 @@ public class ChatbotConfig {
                 .defaultAdvisors(
                         new MessageChatMemoryAdvisor(chatMemory),
                         new QuestionAnswerAdvisor(vectorStore,
-                                SearchRequest.builder()
-                                        .topK(4)
-                                        .similarityThreshold(0.75)
-                                        .build())
+                                SearchRequest.query("Sheba Ledger financial guidance")
+                                        .withTopK(4)
+                                        .withSimilarityThreshold(0.75))
                 )
                 // 3. Register custom financial functions so LLM can call them for real-time data
                 // Make sure your @Bean or @Service inside MemberFinancialFunctions matches these names

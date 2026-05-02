@@ -68,10 +68,10 @@ public class MemberFinancialFunctions {
             String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
             var scoreResult = scoringService.evaluateMember(memberId);
             return new CreditScoreResponse(
-                    scoreResult.getScore(),
-                    scoreResult.getRiskCategory(),
-                    scoreResult.getEligibilityLimit(),
-                    scoreResult.getRecommendationText()
+                    scoreResult.score(),
+                    scoreResult.riskCategory(),
+                    scoreResult.eligibilityLimit(),
+                    scoreResult.recommendationText()
             );
         };
     }

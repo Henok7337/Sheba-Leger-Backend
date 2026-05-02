@@ -66,7 +66,7 @@ public class KnowledgeIngestionService {
     @Async
     public void ingest() {
         // IDEMPOTENCY CHECK: Prevent duplicate embeddings on every startup
-        long count = vectorStore.similaritySearch(SearchRequest.builder().query("Check for existence").topK(1).build()).size();
+        long count = vectorStore.similaritySearch(SearchRequest.query("Check for existence").withTopK(1)).size();
         if (count > 0) {
             log.info("Vector store already populated. Skipping ingestion.");
             return;

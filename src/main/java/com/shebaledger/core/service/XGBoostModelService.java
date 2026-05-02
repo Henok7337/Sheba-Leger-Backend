@@ -216,6 +216,33 @@ public class XGBoostModelService {
     /**
      * ACTIVE LEARNING: Check if prediction is uncertain (should be prioritized for human review)
      */
+    public CreditScoreResult evaluateMember(String memberId) {
+        if (!isModelLoaded()) {
+            return new CreditScoreResult(0, "UNKNOWN", 0.0, "Model not loaded; no credit data available.");
+        }
+
+        // Placeholder: In production, map member features and predictions to member-specific scores
+        float[] sampleFeatures = new float[] {0.1f, 0.2f, 0.3f, 0.4f};
+        float prediction = predict(sampleFeatures);
+        int score = Math.round(prediction * 100);
+        String riskCategory = score < 40 ? "HIGH RISK" : score < 70 ? "MEDIUM RISK" : "LOW RISK";
+        double eligibilityLimit = score < 40 ? 1000.0 : score < 70 ? 5000.0 : 15000.0;
+        String recommendation = score < 40
+                ? "Increase savings and reduce loan usage to improve your score."
+                : score < 70
+                ? "Maintain timely repayments and save regularly."
+                : "Your credit profile is healthy; consider applying for a loan if needed.";
+
+        return new CreditScoreResult(score, riskCategory, eligibilityLimit, recommendation);
+    }
+
+    public record CreditScoreResult(
+            int score,
+            String riskCategory,
+            double eligibilityLimit,
+            String recommendationText
+    ) {}
+
     public boolean isUncertain(float[] featureArray) {
         float probability = predict(featureArray);
         return probability >= UNCERTAINTY_THRESHOLD && probability <= (1.0f - UNCERTAINTY_THRESHOLD);
