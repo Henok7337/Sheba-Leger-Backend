@@ -65,6 +65,7 @@ class CoreServerIntegrationTest {
     @Autowired SmsSendRecordRepository smsSendRecordRepository;
     @Autowired SmsTemplateRepository smsTemplateRepository;
     @Autowired LoanRepository loanRepository;
+    @Autowired FraudAlertRepository fraudAlertRepository;
     @Autowired CommunicationService communicationService;
     @MockitoBean SmsService smsService;
     @MockitoBean IdentityOpaqueTokenIntrospector introspector;
@@ -79,7 +80,7 @@ class CoreServerIntegrationTest {
                 .build();
         doReturn(Collections.emptyList())
                 .when(smsService)
-                .send(anyString(), anyString(), org.mockito.ArgumentMatchers.<String[]>any(), eq(true));
+                .send(anyString(), anyString(), org.mockito.ArgumentMatchers.any(String[].class), eq(true));
         Path storageDir = Path.of(profileImageStoragePath);
         FileSystemUtils.deleteRecursively(storageDir);
         Files.createDirectories(storageDir);
@@ -501,7 +502,7 @@ class CoreServerIntegrationTest {
         assertEquals(templateId, saved.getTemplateId());
         assertTrue(saved.getRenderedMessage().contains("Amina"));
         assertTrue(saved.getRequestSnapshotJson().contains(templateName));
-        assertTrue(saved.getProviderResponse() != null);
+        assertNotNull(saved.getProviderResponse());
         assertTrue(saved.getProviderResponse().contains("[]"));
         assertNull(saved.getErrorDetail());
     }
@@ -694,11 +695,48 @@ class CoreServerIntegrationTest {
 
     @Test
     void fraudDashboard_ngoAdmin_returns200() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-fraud-dashboard-01", group);
+        fraudAlertRepository.save(FraudAlert.builder()
+                .member(member)
+                .group(group)
+                .severity(FraudAlert.Severity.CRITICAL)
+                .alertType(FraudAlert.AlertType.VELOCITY_VIOLATION)
+                .description("Dashboard smoke test alert")
+                .isActive(true)
+                .build());
+
         mockMvc.perform(get("/v1/fraud/dashboard").with(
                 jwtWithRoles("NGO_ADMIN").jwt(j -> j.subject("ngo-01")
                          .claim("roles", List.of("NGO_ADMIN")))))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.data.generatedAt").exists());
+                .andExpect(jsonPath("$.data.generatedAt").exists())
+                .andExpect(jsonPath("$.data.recentAlerts[0].alertId").exists())
+                .andExpect(jsonPath("$.data.recentAlerts[0].memberName").value(member.getFullName()));
+    }
+
+    @Test
+    void fraudAlerts_ngoAdmin_returnsPaginatedResults() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-fraud-alerts-01", group);
+        fraudAlertRepository.save(FraudAlert.builder()
+                .member(member)
+                .group(group)
+                .severity(FraudAlert.Severity.HIGH)
+                .alertType(FraudAlert.AlertType.UNUSUAL_WITHDRAWAL)
+                .description("Alerts smoke test alert")
+                .isActive(true)
+                .build());
+
+        mockMvc.perform(get("/v1/fraud/alerts")
+                        .param("page", "0")
+                        .param("size", "20")
+                        .with(jwtWithRoles("NGO_ADMIN").jwt(j -> j.subject("ngo-02")
+                                .claim("roles", List.of("NGO_ADMIN")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].alertId").exists())
+                .andExpect(jsonPath("$.data.content[0].memberName").value(member.getFullName()))
+                .andExpect(jsonPath("$.data.totalElements").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
     }
 
 
@@ -813,7 +851,7 @@ class CoreServerIntegrationTest {
     }
 
     @Test
-    void meetingReminderJob_triggersSms() throws Exception {
+    void meetingReminderJob_triggersSms() {
         VSLAGroup group = createTestGroup();
         Member member = createTestMember("user-" + UUID.randomUUID(), group);
         member.setPhoneNumber("+251922222222");
@@ -851,7 +889,7 @@ class CoreServerIntegrationTest {
     }
 
     @Test
-    void repaymentReminderJob_triggersSms() throws Exception {
+    void repaymentReminderJob_triggersSms() {
         VSLAGroup group = createTestGroup();
         Member member = createTestMember("user-" + UUID.randomUUID(), group);
         member.setPhoneNumber("+251933333333");
