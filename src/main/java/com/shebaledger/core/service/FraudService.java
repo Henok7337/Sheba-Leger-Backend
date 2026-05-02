@@ -113,29 +113,34 @@ private final CommunicationService communicationService;
     public Map<String, Object> mapTransactionToPayload(Transaction transaction) {
         return fraudDataMapper.mapTransaction(transaction);
     }
+    @Transactional(readOnly = true)
     public FraudDashboardResponse getDashboard() {
         long totalActive = alertRepo.countActiveAlertsSince(Instant.EPOCH);
         long last24hAlerts = alertRepo.countActiveAlertsSince(Instant.now().minus(24, ChronoUnit.HOURS));
-        long criticalCount = alertRepo.findBySeverity(FraudAlert.Severity.CRITICAL).stream().filter(FraudAlert::getIsActive).count();
-        List<FraudAlert> recentAlerts = alertRepo.findByIsActiveTrue().stream().sorted(Comparator.comparing(FraudAlert::getCreatedAt).reversed()).limit(10).toList();
-        return FraudDashboardResponse.builder().totalActiveAlerts(totalActive).alertsLast24Hours(last24hAlerts).criticalAlerts(criticalCount).recentAlerts(recentAlerts.stream().map(this::toResponse).toList()).generatedAt(Instant.now()).build();
+        long criticalCount = alertRepo.countBySeverityAndIsActiveTrue(FraudAlert.Severity.CRITICAL);
+        List<FraudAlertResponse> recentAlerts = alertRepo.findRecentActiveAlertSummaries(PageRequest.of(0, 10)).stream()
+            .map(this::toResponse)
+            .collect(Collectors.toList());
+        return FraudDashboardResponse.builder().totalActiveAlerts(totalActive).alertsLast24Hours(last24hAlerts).criticalAlerts(criticalCount).recentAlerts(recentAlerts).generatedAt(Instant.now()).build();
     }
 
     /* ------------------------------------------------------------------ */
     /*  Alert queries                                                       */
     /* ------------------------------------------------------------------ */
+    @Transactional(readOnly = true)
     public Page<FraudAlertResponse> getAlerts(UUID groupId, String severity, Boolean active, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        if (groupId != null) {
-            return alertRepo.findByGroupId(groupId, pageable).map(this::toResponse);
-        }
-        // Filter in memory when no group filter (acceptable for modest data sizes)
-        List<FraudAlert> all = alertRepo.findAll();
-        return applyFilters(all, severity, active, pageable);
+        List<FraudAlertResponse> filtered = alertRepo.findAlertSummaries(groupId, severity, active).stream()
+            .map(this::toResponse)
+            .collect(Collectors.toList());
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), filtered.size());
+        return new PageImpl<>(start >= filtered.size() ? List.of() : filtered.subList(start, end), pageable, filtered.size());
     }
 
+    @Transactional(readOnly = true)
     public FraudAlertResponse getAlertById(UUID alertId) {
-        return alertRepo.findById(alertId).map(this::toResponse).orElseThrow(() -> new NoSuchElementException("Alert not found: " + alertId));
+        return alertRepo.findDetailedByAlertId(alertId).map(this::toResponse).orElseThrow(() -> new NoSuchElementException("Alert not found: " + alertId));
     }
 
     /* ------------------------------------------------------------------ */
@@ -250,6 +255,56 @@ private final CommunicationService communicationService;
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), filtered.size());
         return new PageImpl<>(start > filtered.size() ? List.of() : filtered.subList(start, end), pageable, filtered.size());
+    }
+
+    private FraudAlertResponse toResponse(FraudAlertRepository.FraudAlertSummaryView a) {
+        return FraudAlertResponse.builder()
+            .alertId(toUuid(a.getAlertId()))
+            .memberId(toUuid(a.getMemberId()))
+            .groupId(toUuid(a.getGroupId()))
+            .severity(a.getSeverity())
+            .alertType(a.getAlertType())
+            .description(a.getDescription())
+            .memberName(a.getMemberName())
+            .resolvedBy(a.getResolvedBy())
+                .resolvedAt(toInstant(a.getResolvedAt()))
+            .resolutionNote(a.getResolutionNote())
+            .isActive(Boolean.TRUE.equals(a.getIsActive()))
+                .createdAt(toInstant(a.getCreatedAt()))
+            .build();
+    }
+
+    private UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(bytes);
+            return new UUID(buffer.getLong(), buffer.getLong());
+        }
+        return UUID.fromString(value.toString());
+    }
+
+    private Instant toInstant(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Instant instant) {
+            return instant;
+        }
+        if (value instanceof java.time.OffsetDateTime offsetDateTime) {
+            return offsetDateTime.toInstant();
+        }
+        if (value instanceof java.sql.Timestamp timestamp) {
+            return timestamp.toInstant();
+        }
+        if (value instanceof java.util.Date date) {
+            return date.toInstant();
+        }
+        return Instant.parse(value.toString());
     }
 
     private FraudAlertResponse toResponse(FraudAlert a) {
