@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Description;
 
+import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -51,7 +52,7 @@ public class MemberFinancialFunctions {
             String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
             var loan = financialService.getActiveLoan(memberId);
             if (loan == null) {
-                return new LoanResponse(0.0, null, "No active loan found");
+                return new LoanResponse(BigDecimal.ZERO, null, "No active loan found");
             }
             return new LoanResponse(
                     loan.getRemainingBalance(),
@@ -70,7 +71,7 @@ public class MemberFinancialFunctions {
             return new CreditScoreResponse(
                     scoreResult.score(),
                     scoreResult.riskCategory(),
-                    scoreResult.eligibilityLimit(),
+                    BigDecimal.valueOf(scoreResult.eligibilityLimit()),
                     scoreResult.recommendationText()
             );
         };
@@ -79,14 +80,14 @@ public class MemberFinancialFunctions {
     public record MemberRequest(String memberId) {}
 
     public record MemberFinancialResponse(
-            Double totalShares,
-            Double savingsBalance,
-            Double socialFundContribution,
+            BigDecimal totalShares,
+            BigDecimal savingsBalance,
+            BigDecimal socialFundContribution,
             String currency
     ) {}
 
     public record LoanResponse(
-            Double remainingBalance,
+            BigDecimal remainingBalance,
             java.time.LocalDate nextDueDate,
             String status
     ) {}
@@ -94,7 +95,7 @@ public class MemberFinancialFunctions {
     public record CreditScoreResponse(
             Integer score,
             String riskCategory,
-            Double eligibilityLimit,
+            BigDecimal eligibilityLimit,
             String recommendationText
     ) {}
 }

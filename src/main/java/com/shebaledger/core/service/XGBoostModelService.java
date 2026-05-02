@@ -5,6 +5,7 @@ import ml.dmlc.xgboost4j.java.DMatrix;
 import ml.dmlc.xgboost4j.java.XGBoost;
 import ml.dmlc.xgboost4j.java.XGBoostError;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +34,10 @@ public class XGBoostModelService {
 
     // Model versioning for rollback
     private int modelVersion = 1;
-    private final String MODEL_BASE_PATH = "models/sheba_fraud_model";
+
+    // Externalized model storage path for production deployment
+    @Value("${fraud.model.storage-path:/var/lib/sheba-ledger/models}")
+    private String modelStoragePath;
 
     // Query-based learning: Uncertainty threshold
     private final float UNCERTAINTY_THRESHOLD = 0.4f; // Predictions between 0.4-0.6 are "uncertain"
@@ -147,14 +151,12 @@ public class XGBoostModelService {
     private void saveModelVersion() {
         try {
             modelVersion++;
-            String versionedPath = MODEL_BASE_PATH + "_v" + modelVersion + ".json";
-
-            // Ensure models directory exists
-            Path modelDir = Paths.get("src/main/resources/models");
+            Path modelDir = Paths.get(modelStoragePath);
             Files.createDirectories(modelDir);
+            
+            String versionedPath = modelDir.resolve("sheba_fraud_model_v" + modelVersion + ".json").toString();
 
-            // Save to resources (in development) - in production, save to persistent storage
-            try (FileOutputStream fos = new FileOutputStream("src/main/resources/" + versionedPath)) {
+            try (FileOutputStream fos = new FileOutputStream(versionedPath)) {
                 booster.saveModel(fos);
             }
 

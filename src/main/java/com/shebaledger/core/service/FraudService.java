@@ -9,6 +9,7 @@ import com.shebaledger.core.repository.*;
   
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -95,8 +96,9 @@ private final CommunicationService communicationService;
 
     /**
      * Runs advanced fraud analysis on a pre-mapped transaction payload.
-     * Safe to call from virtual threads after entity data extraction.
+     * Safe to call from background context with automatic context propagation via @Async.
      */
+    @Async
     public void runAdvancedAnalysisOnPayload(Map<String, Object> payload, Transaction transaction) {
         try {
             // Pass the flat map directly to the engine

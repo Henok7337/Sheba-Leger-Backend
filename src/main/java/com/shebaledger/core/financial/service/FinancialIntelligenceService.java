@@ -45,8 +45,8 @@ public class FinancialIntelligenceService {
 
         return memberRepository.findById(uuid)
                 .map(member -> new MemberFinancialSummary(
-                        member.getTotalShares() != null ? member.getTotalShares().doubleValue() : 0.0,
-                        member.getTotalSavings() != null ? member.getTotalSavings().doubleValue() : 0.0,
+                        member.getTotalShares() != null ? member.getTotalShares() : BigDecimal.ZERO,
+                        member.getTotalSavings() != null ? member.getTotalSavings() : BigDecimal.ZERO,
                         calculateSocialFundContribution(uuid),
                         "ETB"
                 ))
@@ -86,10 +86,10 @@ public class FinancialIntelligenceService {
      * Helper: Calculate social fund contribution for a member
      * (In a real VSLA, this might come from a SocialFund table)
      */
-    private Double calculateSocialFundContribution(UUID memberId) {
+    private BigDecimal calculateSocialFundContribution(UUID memberId) {
         // Placeholder: In production, query the SocialFund table or calculated field
-        // For now, return 0.0
-        return 0.0;
+        // For now, return BigDecimal.ZERO
+        return BigDecimal.ZERO;
     }
 
     /**
@@ -100,9 +100,9 @@ public class FinancialIntelligenceService {
                 ? LocalDate.ofInstant(loan.getDueDate(), ZoneId.systemDefault())
                 : null;
         return new LoanSnapshot(
-                loan.getPrincipal() != null ? loan.getPrincipal().doubleValue() : 0.0,
-                loan.getAmountRepaid() != null ? loan.getAmountRepaid().doubleValue() : 0.0,
-                loan.getInterestAccrued() != null ? loan.getInterestAccrued().doubleValue() : 0.0,
+                loan.getPrincipal() != null ? loan.getPrincipal() : BigDecimal.ZERO,
+                loan.getAmountRepaid() != null ? loan.getAmountRepaid() : BigDecimal.ZERO,
+                loan.getInterestAccrued() != null ? loan.getInterestAccrued() : BigDecimal.ZERO,
                 dueDate,
                 loan.getStatus() != null ? loan.getStatus().name() : null
         );
@@ -112,28 +112,30 @@ public class FinancialIntelligenceService {
      * Data Transfer Object: Financial Summary
      */
     public record MemberFinancialSummary(
-            Double totalShares,
-            Double savingsBalance,
-            Double socialFundContribution,
+            BigDecimal totalShares,
+            BigDecimal savingsBalance,
+            BigDecimal socialFundContribution,
             String currency
     ) {
-        public Double getTotalShares() { return totalShares; }
-        public Double getSavingsBalance() { return savingsBalance; }
-        public Double getSocialFundContribution() { return socialFundContribution; }
+        public BigDecimal getTotalShares() { return totalShares; }
+        public BigDecimal getSavingsBalance() { return savingsBalance; }
+        public BigDecimal getSocialFundContribution() { return socialFundContribution; }
     }
 
     /**
      * Data Transfer Object: Loan Snapshot
      */
     public record LoanSnapshot(
-            Double principal,
-            Double amountRepaid,
-            Double interestAccrued,
+            BigDecimal principal,
+            BigDecimal amountRepaid,
+            BigDecimal interestAccrued,
             LocalDate dueDate,
             String status
     ) {
-        public Double getRemainingBalance() {
-            return principal != null ? principal - (amountRepaid != null ? amountRepaid : 0.0) : 0.0;
+        public BigDecimal getRemainingBalance() {
+            if (principal == null) return BigDecimal.ZERO;
+            BigDecimal repaid = amountRepaid != null ? amountRepaid : BigDecimal.ZERO;
+            return principal.subtract(repaid);
         }
         public LocalDate getNextDueDate() { return dueDate; }
         public String getStatus() { return status; }

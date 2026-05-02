@@ -50,9 +50,9 @@ public class SyncService {
             groupRepo.findById(req.getGroupId()).ifPresent(record::setVslaGroup);
         }
         record = syncRepo.save(record);
-        // Perform sync in background thread; response returns immediately
+        // Perform sync in background using @Async with automatic context propagation
         final UUID syncId = record.getSyncId();
-        Thread.startVirtualThread(() -> syncWorkerService.performSync(syncId, req));
+        syncWorkerService.performSync(syncId, req);
         auditService.log(initiatorId, "MANUAL_SYNC_TRIGGERED", "SyncRecord", record.getSyncId(), null, null);
         return toResponse(record);
     }
@@ -118,20 +118,18 @@ public class SyncService {
         record.setStatus(errors > 0 || conflicts > 0 ? SyncRecord.SyncStatus.PARTIAL : SyncRecord.SyncStatus.COMPLETED);
         syncRepo.save(record);
 
-        // NEW: Trigger Advanced AI Analysis asynchronously on a Virtual Thread!
+        // Trigger Advanced AI Analysis asynchronously with automatic context propagation
         if (!savedTransactions.isEmpty()) {
-            // Extract payloads before virtual thread to avoid lazy loading issues
+            // Extract payloads before async call to avoid lazy loading issues
             List<Map<String, Object>> payloads = savedTransactions.stream()
                 .map(fraudService::mapTransactionToPayload)
                 .collect(Collectors.toList());
             
-            Thread.startVirtualThread(() -> {
-                for (int i = 0; i < payloads.size(); i++) {
-                    Map<String, Object> txPayload = payloads.get(i);
-                    Transaction transaction = savedTransactions.get(i);
-                    fraudService.runAdvancedAnalysisOnPayload(txPayload, transaction);
-                }
-            });
+            for (int i = 0; i < payloads.size(); i++) {
+                Map<String, Object> txPayload = payloads.get(i);
+                Transaction transaction = savedTransactions.get(i);
+                fraudService.runAdvancedAnalysisOnPayload(txPayload, transaction);
+            }
         }
 
         return toResponse(record);

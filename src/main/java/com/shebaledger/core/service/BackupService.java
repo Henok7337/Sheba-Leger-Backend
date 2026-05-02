@@ -7,6 +7,7 @@ import com.shebaledger.core.entity.BackupRecord;
 import com.shebaledger.core.repository.BackupRecordRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.io.*;
@@ -88,8 +89,8 @@ public class BackupService {
         BackupRecord restoreRecord = BackupRecord.builder().type(backup.getType()).startedAt(Instant.now()).status(BackupRecord.BackupStatus.RESTORING).label("RESTORE from " + backup.getBackupId()).storageLocation(backup.getStorageLocation()).build();
         restoreRecord = backupRepo.save(restoreRecord);
         final UUID restoreRecordId = restoreRecord.getBackupId();
-        // Run restore asynchronously
-        Thread.startVirtualThread(() -> performRestore(backupId, restoreRecordId, actorId));
+        // Run restore asynchronously with automatic context propagation
+        performRestore(backupId, restoreRecordId, actorId);
         auditService.log(actorId, "BACKUP_RESTORE_TRIGGERED", "BackupRecord", backupId, null, null);
         return toResponse(restoreRecord);
     }
@@ -147,6 +148,7 @@ public class BackupService {
         return backupRepo.save(record);
     }
 
+    @Async
     private void performRestore(UUID sourceBackupId, UUID restoreRecordId, String actorId) {
         try {
             BackupRecord source = backupRepo.findById(sourceBackupId).orElseThrow();
