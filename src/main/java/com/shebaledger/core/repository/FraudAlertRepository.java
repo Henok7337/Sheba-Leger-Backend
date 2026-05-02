@@ -71,9 +71,8 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
         LEFT JOIN members m ON m.id = fa.member_id
         WHERE fa.is_active = true
         ORDER BY fa.created_at DESC
-        LIMIT :limit
         """, nativeQuery = true)
-    List<FraudAlertSummaryView> findRecentActiveAlertSummaries(@Param("limit") int limit);
+    Page<FraudAlertSummaryView> findRecentActiveAlertSummaries(Pageable pageable);
 
     @Query(value = """
         SELECT
@@ -119,9 +118,9 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
     List<com.shebaledger.core.dto.response.CliqueProjection> findVelocityAnomalies(@Param("groupId") UUID groupId);
 
     interface FraudAlertSummaryView {
-        UUID getAlertId();
-        UUID getMemberId();
-        UUID getGroupId();
+        Object getAlertId();
+        Object getMemberId();
+        Object getGroupId();
         String getSeverity();
         String getAlertType();
         String getDescription();
@@ -129,7 +128,7 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
         String getResolvedBy();
         String getResolutionNote();
         Boolean getIsActive();
-        Instant getResolvedAt();
-        Instant getCreatedAt();
+        Object getResolvedAt();
+        Object getCreatedAt();
     }
 }

@@ -118,7 +118,7 @@ private final CommunicationService communicationService;
         long totalActive = alertRepo.countActiveAlertsSince(Instant.EPOCH);
         long last24hAlerts = alertRepo.countActiveAlertsSince(Instant.now().minus(24, ChronoUnit.HOURS));
         long criticalCount = alertRepo.countBySeverityAndIsActiveTrue(FraudAlert.Severity.CRITICAL);
-        List<FraudAlertResponse> recentAlerts = alertRepo.findRecentActiveAlertSummaries(10).stream()
+        List<FraudAlertResponse> recentAlerts = alertRepo.findRecentActiveAlertSummaries(PageRequest.of(0, 10)).stream()
             .map(this::toResponse)
             .collect(Collectors.toList());
         return FraudDashboardResponse.builder().totalActiveAlerts(totalActive).alertsLast24Hours(last24hAlerts).criticalAlerts(criticalCount).recentAlerts(recentAlerts).generatedAt(Instant.now()).build();
@@ -259,19 +259,52 @@ private final CommunicationService communicationService;
 
     private FraudAlertResponse toResponse(FraudAlertRepository.FraudAlertSummaryView a) {
         return FraudAlertResponse.builder()
-            .alertId(a.getAlertId())
-            .memberId(a.getMemberId())
-            .groupId(a.getGroupId())
+            .alertId(toUuid(a.getAlertId()))
+            .memberId(toUuid(a.getMemberId()))
+            .groupId(toUuid(a.getGroupId()))
             .severity(a.getSeverity())
             .alertType(a.getAlertType())
             .description(a.getDescription())
             .memberName(a.getMemberName())
             .resolvedBy(a.getResolvedBy())
-            .resolvedAt(a.getResolvedAt())
+                .resolvedAt(toInstant(a.getResolvedAt()))
             .resolutionNote(a.getResolutionNote())
             .isActive(Boolean.TRUE.equals(a.getIsActive()))
-            .createdAt(a.getCreatedAt())
+                .createdAt(toInstant(a.getCreatedAt()))
             .build();
+    }
+
+    private UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(bytes);
+            return new UUID(buffer.getLong(), buffer.getLong());
+        }
+        return UUID.fromString(value.toString());
+    }
+
+    private Instant toInstant(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Instant instant) {
+            return instant;
+        }
+        if (value instanceof java.time.OffsetDateTime offsetDateTime) {
+            return offsetDateTime.toInstant();
+        }
+        if (value instanceof java.sql.Timestamp timestamp) {
+            return timestamp.toInstant();
+        }
+        if (value instanceof java.util.Date date) {
+            return date.toInstant();
+        }
+        return Instant.parse(value.toString());
     }
 
     private FraudAlertResponse toResponse(FraudAlert a) {
