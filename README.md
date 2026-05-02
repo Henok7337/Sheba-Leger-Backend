@@ -1,6 +1,6 @@
 # Sheba Ledger — Core Server
 
-Spring Boot 4.0.3 · Java 21 · PostgreSQL 18 · Redis 8.6
+Spring Boot 4.0.3 · Java 21 or 25 · PostgreSQL 18 · Redis 8.6
 
 The **Core Server** runs on **port 8080** and acts as an OAuth 2.1
 **Resource Server**, delegating all token issuance and user management to the
@@ -56,9 +56,16 @@ docker run -d --name sheba-redis -p 6379:6379 redis:8.6-alpine
 
 Create the PostgreSQL database:
 
+```bash
+# Use a secure password stored in .env or your shell environment
+export POSTGRES_PASSWORD=your_secure_db_password
+export DB_USER=sheba
+export DB_NAME=sheba_core
+```
+
 ```sql
 CREATE DATABASE sheba_core;
-CREATE USER sheba WITH PASSWORD 'sheba_pass';
+CREATE USER sheba WITH PASSWORD :'DB_PASSWORD';
 GRANT ALL PRIVILEGES ON DATABASE sheba_core TO sheba;
 ```
 
@@ -69,7 +76,7 @@ export DB_HOST=localhost
 export DB_PORT=5432
 export DB_NAME=sheba_core
 export DB_USER=sheba
-export DB_PASS=sheba_pass
+export DB_PASS=${POSTGRES_PASSWORD}
 
 export REDIS_HOST=localhost
 export REDIS_PORT=6379
@@ -114,10 +121,10 @@ curl -s -X POST http://localhost:8080/api/v1/auth/token \
 ```
 
 In Swagger UI, click **Authorize** and let it call the Core Server proxy. Use the shared
-client credentials only:
+client credentials only, loaded from your environment or `.env` file:
 
 - client_id: `superuser`
-- client_secret: `vsla_slm`
+- client_secret: `${OAUTH_CLIENT_SECRET}`
 
 
 ---
@@ -271,10 +278,13 @@ Fraud monitoring and security APIs span **both** servers:
 version: "3.9"
 services:
   postgres:
-    image: postgres:18.0-alpine
+    image: ghcr.io/pgvector/pgvector:postgres18
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: sheba
-      POSTGRES_PASSWORD: sheba_pass
+      POSTGRES_USER: ${POSTGRES_USER:-sheba}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_MULTIPLE_DATABASES: "sheba_auth,sheba_core"
     ports: ["5432:5432"]
     volumes: ["pg_data:/var/lib/postgresql/data"]
 
@@ -285,18 +295,22 @@ services:
   identity-server:
     image: shebaledger/identity-server:latest
     ports: ["9000:9000"]
+    env_file:
+      - .env
     environment:
       DB_NAME: sheba_auth
-      DB_USER: sheba
-      DB_PASS: sheba_pass
+      DB_USER: ${POSTGRES_USER:-sheba}
+      DB_PASS: ${POSTGRES_PASSWORD}
 
   core-server:
     image: shebaledger/core-server:latest
     ports: ["8080:8080"]
+    env_file:
+      - .env
     environment:
       DB_NAME: sheba_core
-      DB_USER: sheba
-      DB_PASS: sheba_pass
+      DB_USER: ${POSTGRES_USER:-sheba}
+      DB_PASS: ${POSTGRES_PASSWORD}
       IDENTITY_SERVER_URL: http://identity-server:9000
 
 volumes:

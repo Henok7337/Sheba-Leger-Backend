@@ -1,0 +1,19 @@
+spring:
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  redis:
+    ssl:
+      enabled: true
+  data:
+    redis:
+      ssl:
+        enabled: true
+  springdoc:
+    api-docs:
+      enabled: false
+    swagger-ui:
+      enabled: false

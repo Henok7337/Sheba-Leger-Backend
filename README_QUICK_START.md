@@ -50,7 +50,7 @@ source setup-env.sh && mvn spring-boot:run
 
 ## System Requirements
 
-- **Java**: 21 or later (required by Spring Boot 4.0.3)
+- **Java**: 21 or 25 (required by Spring Boot 4.0.3)
 - **Maven**: 3.9+ (usually included with project)
 - **RAM**: 2GB minimum, 4GB recommended
 - **Disk**: 1GB for build artifacts

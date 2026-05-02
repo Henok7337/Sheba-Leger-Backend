@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.0</version>
+        <version>4.0.3</version>
         <relativePath/>
     </parent>
 
@@ -213,14 +213,6 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.0.0</version>
-                <configuration>
-                    <excludes>
-                        <exclude>**/ChatbotControllerTest.java</exclude>
-                        <exclude>**/ChapaPaymentAdapterTest.java</exclude>
-                        <exclude>**/MemberFinancialFunctionsTest.java</exclude>
-                        <exclude>**/ShebaChatServiceTest.java</exclude>
-                    </excludes>
-                </configuration>
             </plugin>
         </plugins>
     </build>

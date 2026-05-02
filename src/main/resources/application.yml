@@ -49,9 +49,8 @@ spring:
 
   jpa:
     hibernate:
-      # Use 'update' so Hibernate creates/alters tables on first boot.
-      # Switch to 'validate' after the schema is confirmed stable in production.
-      ddl-auto: update
+      # Production should validate against Flyway-managed schema.
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:

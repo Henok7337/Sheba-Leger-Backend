@@ -13,7 +13,7 @@ Three things were wrong:
 |---|---------|-------------|
 | 1 | **Wrong database** — `application.yml` defaulted to `sheba_identity`, and `DataSourceConfig` fell through to `sheba_identity/BSIS_PWD` | Default URL now points to `sheba_core`; `sheba_identity` removed from credential fallback list |
 | 2 | **Flyway baseline trap** — `baseline-on-migrate: true` without `baseline-version: 0` caused Flyway to skip V1, so tables were never created | Added `baseline-version: 0` + `V0__baseline.sql` placeholder |
-| 3 | **`ddl-auto: validate`** fails on a brand-new DB | Changed to `ddl-auto: update` so Hibernate creates/alters tables on first boot |
+| 3 | **`ddl-auto: validate`** fails on a brand-new DB | Local profile uses `ddl-auto: update` for faster development, while production should use `ddl-auto: validate` with Flyway-managed migrations |
 
 ---
 

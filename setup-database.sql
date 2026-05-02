@@ -7,9 +7,11 @@
 -- ============================================================
 
 -- Create the application user if it doesn't already exist
+-- Run this script with a secure password variable:
+--   psql -U postgres -v DB_PASSWORD="$POSTGRES_PASSWORD" -f setup-database.sql
 DO $$ BEGIN
     IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'sheba') THEN
-        CREATE USER sheba WITH PASSWORD 'sheba_pass';
+        EXECUTE format('CREATE USER sheba WITH PASSWORD %L', :'DB_PASSWORD');
         RAISE NOTICE 'User ''sheba'' created.';
     ELSE
         RAISE NOTICE 'User ''sheba'' already exists — skipping.';
