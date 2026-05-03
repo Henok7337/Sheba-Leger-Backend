@@ -661,6 +661,41 @@ class CoreServerIntegrationTest {
     }
 
     @Test
+    void profileImage_uploadJpeg_isAccepted() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-profile-jpeg-01", group);
+        MockMultipartFile image = new MockMultipartFile(
+                "image",
+                "avatar.jpg",
+                "image/jpeg",
+                "jpeg-bytes".getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/v1/profile/image")
+                        .file(image)
+                        .with(jwtWithRoles("MEMBER").jwt(j -> j.subject(member.getIdentityUserId()).claim("roles", List.of("MEMBER")))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void profileImage_uploadSvg_isRejected() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-profile-svg-01", group);
+        MockMultipartFile image = new MockMultipartFile(
+                "image",
+                "avatar.svg",
+                "image/svg+xml",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/v1/profile/image")
+                        .file(image)
+                        .with(jwtWithRoles("MEMBER").jwt(j -> j.subject(member.getIdentityUserId()).claim("roles", List.of("MEMBER")))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void restoreBackup_auditor_forbidden() throws Exception {
         mockMvc.perform(post("/v1/backup/" + UUID.randomUUID() + "/restore")
                 .with(auditor()))

@@ -18,6 +18,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Set;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -26,6 +27,9 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class ProfileImageService {
+
+    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/png", "image/jpeg", "image/jpg");
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg");
 
     private final MemberRepository memberRepository;
     private final MemberProfileImageRepository memberProfileImageRepository;
@@ -97,9 +101,14 @@ public class ProfileImageService {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Profile image file is required");
         }
-        String contentType = file.getContentType();
-        if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith("image/")) {
-            throw new IllegalArgumentException("Profile image must be an image file");
+        String normalizedContentType = normalizeContentType(file.getContentType());
+        if (!ALLOWED_CONTENT_TYPES.contains(normalizedContentType)) {
+            throw new IllegalArgumentException("Profile image must be PNG or JPEG");
+        }
+
+        String extension = extractExtension(file.getOriginalFilename());
+        if (extension != null && !ALLOWED_EXTENSIONS.contains(extension)) {
+            throw new IllegalArgumentException("Profile image must be PNG or JPEG");
         }
     }
 
@@ -119,30 +128,42 @@ public class ProfileImageService {
     }
 
     private String resolveExtension(String contentType, String originalFilename) {
-        if (contentType != null) {
-            String subtype = contentType.substring(contentType.indexOf('/') + 1).toLowerCase(Locale.ROOT);
-            subtype = switch (subtype) {
-                case "jpeg", "pjpeg" -> "jpg";
-                case "svg+xml" -> "svg";
-                default -> subtype;
-            };
-            String cleaned = subtype.replaceAll("[^a-z0-9]", "");
-            if (!cleaned.isBlank()) {
-                return "." + cleaned;
-            }
+        String normalizedContentType = normalizeContentType(contentType);
+        if ("image/png".equals(normalizedContentType)) {
+            return ".png";
+        }
+        if ("image/jpeg".equals(normalizedContentType) || "image/jpg".equals(normalizedContentType)) {
+            return ".jpg";
         }
 
-        if (originalFilename != null) {
-            int idx = originalFilename.lastIndexOf('.');
-            if (idx >= 0 && idx < originalFilename.length() - 1) {
-                String ext = originalFilename.substring(idx + 1).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-                if (!ext.isBlank()) {
-                    return "." + ext;
-                }
-            }
+        String extension = extractExtension(originalFilename);
+        if ("png".equals(extension)) {
+            return ".png";
+        }
+        if ("jpg".equals(extension) || "jpeg".equals(extension)) {
+            return ".jpg";
         }
 
         throw new IllegalArgumentException("Unsupported profile image file type");
+    }
+
+    private String normalizeContentType(String contentType) {
+        if (contentType == null) {
+            return "";
+        }
+        return contentType.toLowerCase(Locale.ROOT).split(";")[0].trim();
+    }
+
+    private String extractExtension(String originalFilename) {
+        if (originalFilename == null) {
+            return null;
+        }
+        int idx = originalFilename.lastIndexOf('.');
+        if (idx < 0 || idx == originalFilename.length() - 1) {
+            return null;
+        }
+        String ext = originalFilename.substring(idx + 1).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        return ext.isBlank() ? null : ext;
     }
 
     private String safeOriginalFilename(String originalFilename, String fallback) {
