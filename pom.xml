@@ -335,7 +335,7 @@
                 <configuration>
                   <rules>
                     <requireJavaVersion>
-                      <version>25</version>
+                      <version>${java.version}</version>
                     </requireJavaVersion>
                   </rules>
                 </configuration>
