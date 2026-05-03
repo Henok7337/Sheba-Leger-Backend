@@ -739,6 +739,65 @@ class CoreServerIntegrationTest {
                 .andExpect(jsonPath("$.data.totalElements").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
     }
 
+    @Test
+    void fraudAiStatusPerformance_ngoAdmin_returns200() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-fraud-ai-performance-01", group);
+
+        fraudAlertRepository.save(FraudAlert.builder()
+                .member(member)
+                .group(group)
+                .severity(FraudAlert.Severity.HIGH)
+                .alertType(FraudAlert.AlertType.AI_MODEL_DETECTION)
+                .description("Confirmed fraud sample")
+                .isActive(true)
+                .confirmedFraud(true)
+                .build());
+
+        fraudAlertRepository.save(FraudAlert.builder()
+                .member(member)
+                .group(group)
+                .severity(FraudAlert.Severity.MEDIUM)
+                .alertType(FraudAlert.AlertType.AI_MODEL_DETECTION)
+                .description("Pending review sample")
+                .isActive(true)
+                .confirmedFraud(null)
+                .build());
+
+        mockMvc.perform(get("/v1/fraud/ai-status/performance")
+                        .with(jwtWithRoles("NGO_ADMIN").jwt(j -> j.subject("ngo-ai-01")
+                                .claim("roles", List.of("NGO_ADMIN")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalAlerts").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
+                .andExpect(jsonPath("$.feedbackProvided").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.pendingReview").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+    }
+
+    @Test
+    void fraudAiStatusUncertaintyQueue_ngoAdmin_returns200() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-fraud-ai-queue-01", group);
+
+        FraudAlert alert = fraudAlertRepository.save(FraudAlert.builder()
+                .member(member)
+                .group(group)
+                .severity(FraudAlert.Severity.CRITICAL)
+                .alertType(FraudAlert.AlertType.AI_MODEL_DETECTION)
+                .description("Queue sample")
+                .isActive(true)
+                .confirmedFraud(null)
+                .build());
+
+        mockMvc.perform(get("/v1/fraud/ai-status/uncertainty-queue")
+                        .param("page", "0")
+                        .param("size", "20")
+                        .with(jwtWithRoles("NGO_ADMIN").jwt(j -> j.subject("ngo-ai-02")
+                                .claim("roles", List.of("NGO_ADMIN")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alerts").isArray())
+                .andExpect(jsonPath("$.alerts[0].alertId").exists())
+                .andExpect(jsonPath("$.alerts[0].memberName").value(member.getFullName()));
+    }
 
     /* ── USSD callback (public) ─────────────────────────────────────────── */
 
