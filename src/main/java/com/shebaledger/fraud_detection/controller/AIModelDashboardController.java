@@ -1,10 +1,10 @@
 package com.shebaledger.fraud_detection.controller;
 
 import com.shebaledger.core.dto.response.FraudAlertResponse;
-import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.repository.FraudAlertRepository;
 import com.shebaledger.core.service.FraudFeedbackService;
 import com.shebaledger.core.service.XGBoostModelService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
+import java.time.Instant;
 
 /**
  * AIModelDashboardController
@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  * INTEGRATED: Mapped to Core Server package and service structure.
  */
 @RestController
-@RequestMapping("/api/v1/fraud/ai-status")
+@RequestMapping("/v1/fraud/ai-status")
 @RequiredArgsConstructor
 public class AIModelDashboardController {
 
@@ -52,17 +52,19 @@ public class AIModelDashboardController {
      * Get uncertain predictions that need human review.
      * Returns alerts where AI was uncertain and requires feedback.
      */
+    @Transactional(Transactional.TxType.SUPPORTS)
     @GetMapping("/uncertainty-queue")
     public ResponseEntity<Map<String, Object>> getUncertaintyQueue(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
         Pageable pageable = PageRequest.of(page, size);
-        Page<FraudAlert> uncertainAlerts = alertRepository.findByConfirmedFraudIsNullAndIsActiveTrue(pageable);
+        Page<FraudAlertRepository.FraudAlertSummaryView> uncertainAlerts =
+            alertRepository.findPendingReviewAlertSummaries(pageable);
 
         List<FraudAlertResponse> responses = uncertainAlerts.getContent().stream()
-            .map(this::mapToResponse)
-            .collect(Collectors.toList());
+            .map(this::mapSummaryToResponse)
+            .toList();
 
         Map<String, Object> result = new HashMap<>();
         result.put("alerts", responses);
@@ -109,34 +111,67 @@ public class AIModelDashboardController {
     public ResponseEntity<Map<String, Object>> getModelPerformance() {
         Map<String, Object> performance = new HashMap<>();
 
-        // Get feedback statistics
-        long totalFeedback = alertRepository.count() - alertRepository.findByConfirmedFraudIsNullAndIsActiveTrue().size();
-        long confirmedFraud = alertRepository.findByConfirmedFraudIsNullAndIsActiveTrue().stream()
-            .filter(alert -> Boolean.TRUE.equals(alert.getConfirmedFraud()))
-            .count();
+        long totalAlerts = alertRepository.count();
+        long pendingReview = alertRepository.countByConfirmedFraudIsNullAndIsActiveTrue();
+        long totalFeedback = Math.max(0, totalAlerts - pendingReview);
+        long confirmedFraud = alertRepository.countByConfirmedFraudIsTrueAndIsActiveTrue();
 
-        performance.put("totalAlerts", alertRepository.count());
+        performance.put("totalAlerts", totalAlerts);
         performance.put("feedbackProvided", totalFeedback);
         performance.put("confirmedFraudRate", totalFeedback > 0 ? (double) confirmedFraud / totalFeedback : 0.0);
-        performance.put("pendingReview", alertRepository.findByConfirmedFraudIsNullAndIsActiveTrue().size());
+        performance.put("pendingReview", pendingReview);
 
         return ResponseEntity.ok(performance);
     }
 
-    private FraudAlertResponse mapToResponse(FraudAlert alert) {
+    private FraudAlertResponse mapSummaryToResponse(FraudAlertRepository.FraudAlertSummaryView alert) {
         return FraudAlertResponse.builder()
-            .alertId(alert.getAlertId())
-            .memberId(alert.getMember() != null ? alert.getMember().getId() : null)
-            .groupId(alert.getGroup() != null ? alert.getGroup().getId() : null)
-            .severity(alert.getSeverity().name())
-            .alertType(alert.getAlertType().name())
+            .alertId(toUuid(alert.getAlertId()))
+            .memberId(toUuid(alert.getMemberId()))
+            .groupId(toUuid(alert.getGroupId()))
+            .severity(alert.getSeverity())
+            .alertType(alert.getAlertType())
             .description(alert.getDescription())
-            .memberName(alert.getMember() != null ? alert.getMember().getFullName() : null)
+            .memberName(alert.getMemberName())
             .resolvedBy(alert.getResolvedBy())
             .resolutionNote(alert.getResolutionNote())
-            .isActive(alert.getIsActive())
-            .resolvedAt(alert.getResolvedAt())
-            .createdAt(alert.getCreatedAt())
+            .isActive(Boolean.TRUE.equals(alert.getIsActive()))
+            .resolvedAt(toInstant(alert.getResolvedAt()))
+            .createdAt(toInstant(alert.getCreatedAt()))
             .build();
+    }
+
+    private UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            long mostSigBits = 0;
+            long leastSigBits = 0;
+            for (int i = 0; i < 8; i++) {
+                mostSigBits = (mostSigBits << 8) | (bytes[i] & 0xff);
+            }
+            for (int i = 8; i < 16; i++) {
+                leastSigBits = (leastSigBits << 8) | (bytes[i] & 0xff);
+            }
+            return new UUID(mostSigBits, leastSigBits);
+        }
+        return UUID.fromString(String.valueOf(value));
+    }
+
+    private Instant toInstant(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Instant instant) {
+            return instant;
+        }
+        if (value instanceof java.sql.Timestamp timestamp) {
+            return timestamp.toInstant();
+        }
+        return Instant.parse(String.valueOf(value));
     }
 }

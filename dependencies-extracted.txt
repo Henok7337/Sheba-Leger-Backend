@@ -1,0 +1,44 @@
+// Extracted Direct Dependencies from Sheba Leger Backend pom.xml
+// Parent: spring-boot-starter-parent 4.0.4
+// Date: 2026-05-03
+
+DIRECT DEPENDENCIES (31 total):
+
+Explicit Versions:
+1. org.jspecify:jspecify:1.0.0 (line 62)
+2. org.projectlombok:lombok:1.18.46 (line 104)
+3. org.mapstruct:mapstruct:1.6.3 (line 110)
+4. org.mapstruct:mapstruct-processor:1.6.3 (line 116)
+5. org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.3 (line 122)
+6. com.github.AfricasTalkingLtd.africastalking-java:core:v3.5.3 (line 128)
+7. org.apache.poi:poi-ooxml:5.4.0 (line 133)
+8. com.itextpdf:kernel:8.0.5 (line 139)
+9. com.itextpdf:layout:8.0.5 (line 145)
+10. com.github.ulisesbocchio:jasypt-spring-boot-starter:3.0.5 (line 151)
+11. ml.dmlc:xgboost4j_2.12:1.7.6 (line 163)
+12. org.apache.commons:commons-math3:3.6.1 (line 168)
+13. org.testcontainers:postgresql:1.20.4 (line 185, test scope)
+
+From Parent 4.0.4 (Inherited Versions):
+14. org.springframework.boot:spring-boot-starter-web (line 40)
+15. org.springframework.boot:spring-boot-starter-validation (line 44)
+16. org.springframework.boot:spring-boot-starter-security (line 50)
+17. org.springframework.boot:spring-boot-starter-oauth2-resource-server (line 54)
+18. org.springframework.boot:spring-boot-starter-oauth2-client (line 58)
+19. org.springframework.boot:spring-boot-starter-data-jpa (line 69)
+20. org.postgresql:postgresql (line 73, runtime scope)
+21. org.flywaydb:flyway-core (line 79)
+22. org.flywaydb:flyway-database-postgresql (line 83)
+23. org.springframework.boot:spring-boot-starter-data-redis (line 88)
+24. org.springframework.boot:spring-boot-starter-cache (line 92)
+25. org.springframework.boot:spring-boot-starter-quartz (line 96)
+26. org.springframework.boot:spring-boot-starter-actuator (line 100)
+27. com.fasterxml.jackson.datatype:jackson-datatype-jsr310 (line 157)
+28. org.springframework.boot:spring-boot-starter-test (line 173, test scope)
+29. org.springframework.security:spring-security-test (line 177, test scope)
+30. com.h2database:h2 (line 181)
+31. org.mockito:mockito-core (line 189, test scope)
+
+NOTE: For inherited dependencies without explicit versions in pom.xml,
+assuming Spring Boot 4.0.4 provides version 4.0.4 for spring-boot artifacts.
+Other artifacts managed by parent use typical SB 4.0.4 versions.

@@ -42,10 +42,14 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
         @Query("SELECT f FROM FraudAlert f WHERE f.alertId = :alertId")
         java.util.Optional<FraudAlert> findDetailedByAlertId(@Param("alertId") UUID alertId);
 
+        long countByConfirmedFraudIsNullAndIsActiveTrue();
+        long countByConfirmedFraudIsTrueAndIsActiveTrue();
+        long countByConfirmedFraudIsNotNullAndIsActiveTrue();
+
         @EntityGraph(attributePaths = {"member", "group"})
         @Query(value = "SELECT f FROM FraudAlert f WHERE f.group.id = :gid",
             countQuery = "SELECT COUNT(f) FROM FraudAlert f WHERE f.group.id = :gid")
-        Page<FraudAlert> findByGroupIdWithDetails(@Param("gid") UUID groupId, Pageable pageable);
+        Page<FraudAlert> findGroupAlertsWithDetails(@Param("gid") UUID groupId, Pageable pageable);
 
     @Query("SELECT COUNT(f) FROM FraudAlert f WHERE f.createdAt > :since AND f.isActive = true")
     long countActiveAlertsSince(@Param("since") Instant since);
@@ -98,6 +102,35 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
     List<FraudAlertSummaryView> findAlertSummaries(@Param("groupId") UUID groupId,
                                                    @Param("severity") String severity,
                                                    @Param("active") Boolean active);
+
+        @Query(value = """
+                SELECT
+                        fa.alert_id AS alertId,
+                        fa.member_id AS memberId,
+                        fa.group_id AS groupId,
+                        CAST(fa.severity AS VARCHAR) AS severity,
+                        CAST(fa.alert_type AS VARCHAR) AS alertType,
+                        fa.description AS description,
+                        m.full_name AS memberName,
+                        fa.resolved_by AS resolvedBy,
+                        fa.resolution_note AS resolutionNote,
+                        fa.is_active AS isActive,
+                        fa.resolved_at AS resolvedAt,
+                        fa.created_at AS createdAt
+                FROM fraud_alerts fa
+                LEFT JOIN members m ON m.id = fa.member_id
+                WHERE fa.confirmed_fraud IS NULL
+                    AND fa.is_active = true
+                ORDER BY fa.created_at DESC
+                """,
+                countQuery = """
+                SELECT COUNT(*)
+                FROM fraud_alerts fa
+                WHERE fa.confirmed_fraud IS NULL
+                    AND fa.is_active = true
+                """,
+                nativeQuery = true)
+        Page<FraudAlertSummaryView> findPendingReviewAlertSummaries(Pageable pageable);
 
     @Query("SELECT f FROM FraudAlert f WHERE f.member.id = :mid AND f.createdAt > :since")
     List<FraudAlert> findRecentByMember(@Param("mid") UUID memberId,

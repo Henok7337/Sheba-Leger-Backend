@@ -320,7 +320,7 @@ public class FraudAlert {
         public FraudAlert build() {
             Boolean isActive$value = this.isActive$value;
             if (!this.isActive$set) isActive$value = FraudAlert.$default$isActive();
-            return new FraudAlert(this.alertId, this.member, this.group, this.transaction, this.severity, this.alertType, this.description, isActive$value, this.resolvedBy, this.resolvedAt, this.resolutionNote, this.createdAt, this.ruleId, this.riskScore, this.justification, this.evidenceData, null, null, null, null, false);
+            return new FraudAlert(this.alertId, this.member, this.group, this.transaction, this.severity, this.alertType, this.description, isActive$value, this.resolvedBy, this.resolvedAt, this.resolutionNote, this.createdAt, this.ruleId, this.riskScore, this.justification, this.evidenceData, this.confirmedFraud, this.feedbackProvidedBy, this.feedbackProvidedAt, this.feedbackNote, this.isShadowMode);
         }
 
         @java.lang.Override
