@@ -31,7 +31,7 @@ public class MemberFinancialFunctions {
     }
 
     @Bean
-    @Description("Get current savings, shares, and social fund balance for the authenticated member")
+    @Description("Get current savings and shares balance for the authenticated member")
     public Function<MemberRequest, MemberFinancialResponse> getMemberBalance() {
         return request -> {
             String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
@@ -39,7 +39,6 @@ public class MemberFinancialFunctions {
             return new MemberFinancialResponse(
                     summary.totalShares(),
                     summary.savingsBalance(),
-                    summary.socialFundContribution(),
                     summary.currency()
             );
         };
@@ -82,7 +81,6 @@ public class MemberFinancialFunctions {
     public record MemberFinancialResponse(
             BigDecimal totalShares,
             BigDecimal savingsBalance,
-            BigDecimal socialFundContribution,
             String currency
     ) {}
 

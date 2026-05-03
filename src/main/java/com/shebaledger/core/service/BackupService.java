@@ -215,18 +215,45 @@ public class BackupService {
     }
 
     private String extractDbName(String url) {
-        return url.substring(url.lastIndexOf('/') + 1).split("\\?")[0];
+        String dbName = url.substring(url.lastIndexOf('/') + 1).split("\\?")[0];
+        
+        // SECURITY: Validate database name - allow only alphanumeric, underscores, hyphens
+        if (!dbName.matches("^[a-zA-Z0-9_-]+$")) {
+            throw new SecurityException("Invalid database name format: " + dbName + " — contains illegal characters");
+        }
+        
+        return dbName;
     }
 
     private String extractHost(String url) {
         String rest = url.replace("jdbc:postgresql://", "");
-        return rest.split(":")[0];
+        String host = rest.split(":")[0];
+        
+        // SECURITY: Validate host - must be a valid hostname or IP address
+        // Allow alphanumeric, dots (for IPs/FQDNs), hyphens
+        if (!host.matches("^[a-zA-Z0-9.-]+$")) {
+            throw new SecurityException("Invalid database host format: " + host);
+        }
+        
+        return host;
     }
 
     private String extractPort(String url) {
         String rest = url.replace("jdbc:postgresql://", "");
         String portAndDb = rest.split(":")[1];
-        return portAndDb.split("/")[0];
+        String port = portAndDb.split("/")[0];
+        
+        // SECURITY: Validate port - must be a valid port number (1-65535)
+        try {
+            int portNum = Integer.parseInt(port);
+            if (portNum < 1 || portNum > 65535) {
+                throw new SecurityException("Invalid port number: " + port + " — outside valid range");
+            }
+        } catch (NumberFormatException ex) {
+            throw new SecurityException("Invalid port format: " + port, ex);
+        }
+        
+        return port;
     }
 
     private BackupRecordResponse toResponse(BackupRecord b) {

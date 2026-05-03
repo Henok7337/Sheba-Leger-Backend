@@ -1,6 +1,7 @@
 package com.shebaledger.core.config;
 
 import com.shebaledger.core.security.IdentityBearerAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,13 +17,32 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Security Configuration for OAuth 2.1 Resource Server.
+ * 
+ * CORS SECURITY: Allowed origins are externalized via application.yml and restricted
+ * to only whitelisted domains. This prevents CSRF attacks and credential theft.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
     private final IdentityBearerAuthenticationFilter bearerAuthenticationFilter;
+    
+    @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:4200}")
+    private String allowedOrigins;
+    
+    @Value("${cors.allowed-methods:GET,POST,PUT,PATCH,DELETE,OPTIONS}")
+    private String allowedMethods;
+    
+    @Value("${cors.allowed-headers:*}")
+    private String allowedHeaders;
+    
+    @Value("${cors.max-age:3600}")
+    private long maxAge;
 
     /* ------------------------------------------------------------------ */
     /*  Main filter chain                                                   */
@@ -53,16 +73,34 @@ public class SecurityConfig {
     }
 
     /* ------------------------------------------------------------------ */
-    /*  CORS                                                                */
+    /*  CORS Configuration (externalized and secure)                       */
     /* ------------------------------------------------------------------ */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of("*"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
-        config.setMaxAge(3600L);
+        
+        // Parse comma-separated allowed origins from configuration
+        List<String> origins = Arrays.asList(allowedOrigins.split(","));
+        config.setAllowedOrigins(origins);
+        
+        // Parse methods
+        List<String> methods = Arrays.asList(allowedMethods.split(","));
+        config.setAllowedMethods(methods);
+        
+        // Parse headers
+        if ("*".equals(allowedHeaders.trim())) {
+            config.setAllowedHeaders(List.of("*"));
+        } else {
+            config.setAllowedHeaders(Arrays.asList(allowedHeaders.split(",")));
+        }
+        
+        // Do NOT allow credentials globally with "*" origins
+        // Only allow credentials if origins are explicitly restricted (not wildcards)
+        boolean hasWildcardOrigins = origins.stream().anyMatch(o -> o.contains("*"));
+        config.setAllowCredentials(!hasWildcardOrigins);
+        
+        config.setMaxAge(maxAge);
+        
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;

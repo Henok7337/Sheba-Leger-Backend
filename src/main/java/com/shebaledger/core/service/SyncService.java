@@ -72,7 +72,25 @@ public class SyncService {
         int conflicts = 0;
         int errors = 0;
         List<Transaction> savedTransactions = new ArrayList<>(); // NEW: Track saved TXs for AI
-        
+
+        // Batch-load existing transactions to avoid repeated findById calls.
+        java.util.List<UUID> incomingTxIds = payload.getTransactions().stream()
+                .map(SyncPayloadRequest.TransactionEntry::getTxId)
+                .filter(java.util.Objects::nonNull)
+                .map(id -> {
+                    try {
+                        return UUID.fromString(id);
+                    } catch (IllegalArgumentException ex) {
+                        return null;
+                    }
+                })
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+
+        Map<UUID, Transaction> existingTransactionMap = txRepo.findAllById(incomingTxIds).stream()
+                .collect(java.util.stream.Collectors.toMap(Transaction::getId, java.util.function.Function.identity()));
+
         for (SyncPayloadRequest.TransactionEntry entry : payload.getTransactions()) {
             try {
                 // 1. Checksum verification
@@ -81,32 +99,38 @@ public class SyncService {
                     errors++;
                     continue;
                 }
+
                 // 2. Conflict detection — check if a newer version exists
-                Optional<Transaction> existing = txRepo.findById(UUID.fromString(entry.getTxId()));
-                if (existing.isPresent()) {
-                    Transaction local = existing.get();
-                    if (local.getTransactionTimestamp().isAfter(entry.getTransactionTimestamp())) {
-                        // Local (server) version is newer — discard incoming
-                        log.debug("Server version wins for tx {}", entry.getTxId());
-                        conflicts++;
-                        continue;
+                Transaction existing = null;
+                if (entry.getTxId() != null) {
+                    try {
+                        existing = existingTransactionMap.get(UUID.fromString(entry.getTxId()));
+                    } catch (IllegalArgumentException ignored) {
+                        existing = null;
                     }
                 }
+                if (existing != null && existing.getTransactionTimestamp().isAfter(entry.getTransactionTimestamp())) {
+                    log.debug("Server version wins for tx {}", entry.getTxId());
+                    conflicts++;
+                    continue;
+                }
+
                 // 3. Lightweight fraud check (avoid heavy queries during sync)
-                // NOTE: BenfordLawFilter is intentionally skipped during real-time sync
-                // because it's a statistical model. It runs once per night in ScheduledJobs.
-                // This prevents N+1 database query explosion (4+ queries per transaction × batch size).
                 fraudService.analyzeIncomingTransaction(entry);
+
                 // 4. Persist
                 Transaction tx = mapEntryToTransaction(entry, deviceId);
                 tx.setSyncStatus(Transaction.SyncStatus.SYNCED);
-                tx = txRepo.save(tx);
                 savedTransactions.add(tx); // NEW: Add to list
                 accepted++;
             } catch (Exception ex) {
                 log.error("Error processing tx {}: {}", entry.getTxId(), ex.getMessage());
                 errors++;
             }
+        }
+
+        if (!savedTransactions.isEmpty()) {
+            savedTransactions = txRepo.saveAll(savedTransactions);
         }
         // 5. Finalise sync record
         Instant now = Instant.now();

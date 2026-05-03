@@ -8,6 +8,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.FileOutputStream;
@@ -18,19 +19,29 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
 
 @Service
 @Slf4j
 public class XGBoostModelService {
 
+    private static final int MINI_BATCH_SIZE = 50; // Retrain after 50 verified examples
+    private static final int MAX_BUFFER_SIZE = 1000; // Don't let buffer grow too large
+
     private Booster booster;
     private final float THRESHOLD = 0.8f; // 80% certainty threshold
 
     // ACTIVE LEARNING: Mini-batch buffer for retraining
-    private final ConcurrentLinkedQueue<TrainingExample> learningBuffer = new ConcurrentLinkedQueue<>();
-    private final int MINI_BATCH_SIZE = 50; // Retrain after 50 verified examples
-    private final int MAX_BUFFER_SIZE = 1000; // Don't let buffer grow too large
+    private final BlockingQueue<TrainingExample> learningBuffer = new LinkedBlockingQueue<>(MAX_BUFFER_SIZE);
+    private final ExecutorService trainingExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "xgboost-training-worker");
+        t.setDaemon(true);
+        return t;
+    });
+    private final Object trainingLock = new Object();
 
     // Model versioning for rollback
     private int modelVersion = 1;
@@ -71,33 +82,50 @@ public class XGBoostModelService {
      * ACTIVE LEARNING: Add verified example to learning buffer
      */
     public void addTrainingExample(float[] features, boolean isFraud) {
-        if (learningBuffer.size() >= MAX_BUFFER_SIZE) {
-            // Remove oldest example to prevent unbounded growth
-            learningBuffer.poll();
+        if (features == null || features.length == 0) {
+            log.debug("Ignoring empty feedback example.");
+            return;
         }
 
-        learningBuffer.add(new TrainingExample(features, isFraud ? 1.0f : 0.0f));
-        log.debug("Added training example to buffer. Buffer size: {}", learningBuffer.size());
+        if (!learningBuffer.offer(new TrainingExample(features, isFraud ? 1.0f : 0.0f))) {
+            learningBuffer.poll();
+            learningBuffer.offer(new TrainingExample(features, isFraud ? 1.0f : 0.0f));
+        }
 
-        // Trigger mini-batch learning if buffer is full
+        log.debug("Added training example to buffer. Buffer size: {}", learningBuffer.size());
+        
         if (learningBuffer.size() >= MINI_BATCH_SIZE) {
-            performMiniBatchLearning();
+            trainingExecutor.execute(this::processTrainingQueue);
         }
     }
 
     /**
      * MINI-BATCH LEARNING: Retrain model with accumulated examples
      */
-    private void performMiniBatchLearning() {
+    private void processTrainingQueue() {
         if (learningBuffer.isEmpty()) {
+            return;
+        }
+        
+        synchronized (trainingLock) {
+            List<TrainingExample> examples = new ArrayList<>();
+            learningBuffer.drainTo(examples, MINI_BATCH_SIZE);
+            if (examples.isEmpty()) {
+                return;
+            }
+
+            performMiniBatchLearning(examples);
+        }
+    }
+
+    private void performMiniBatchLearning(List<TrainingExample> examples) {
+        if (booster == null || examples.isEmpty()) {
             return;
         }
 
         try {
-            log.info("Starting mini-batch learning with {} examples", learningBuffer.size());
+            log.info("Starting mini-batch learning with {} examples", examples.size());
 
-            // Convert buffer to training data
-            List<TrainingExample> examples = new ArrayList<>(learningBuffer);
             float[][] features = new float[examples.size()][];
             float[] labels = new float[examples.size()];
 
@@ -135,14 +163,17 @@ public class XGBoostModelService {
             // Save new model version
             saveModelVersion();
 
-            // Clear buffer after successful learning
-            learningBuffer.clear();
-
             log.info("Mini-batch learning completed. Model updated to version {}", modelVersion);
 
         } catch (Exception e) {
             log.error("Mini-batch learning failed: {}", e.getMessage());
         }
+    }
+
+    @PreDestroy
+    public void shutdownTrainingExecutor() {
+        trainingExecutor.shutdownNow();
+        log.info("XGBoost training executor shutdown complete");
     }
 
     /**
@@ -173,7 +204,15 @@ public class XGBoostModelService {
     public void performPeriodicRetraining() {
         if (!learningBuffer.isEmpty()) {
             log.info("Performing periodic retraining with {} buffered examples", learningBuffer.size());
-            performMiniBatchLearning();
+            trainingExecutor.execute(() -> {
+                synchronized (trainingLock) {
+                    List<TrainingExample> examples = new ArrayList<>();
+                    learningBuffer.drainTo(examples);
+                    if (!examples.isEmpty()) {
+                        performMiniBatchLearning(examples);
+                    }
+                }
+            });
         }
     }
 

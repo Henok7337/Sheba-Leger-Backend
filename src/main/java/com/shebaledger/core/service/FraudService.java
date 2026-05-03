@@ -207,14 +207,33 @@ private final CommunicationService communicationService;
 
     private void checkDuplicate(SyncPayloadRequest.TransactionEntry entry) {
         if (entry.getTxId() == null) return;
+        
+        UUID txId;
         try {
-            UUID txId = UUID.fromString(entry.getTxId());
-            if (txRepo.existsById(txId)) {
-                createAlert(entry.getMemberId() != null ? UUID.fromString(entry.getMemberId()) : null, entry, FraudAlert.Severity.HIGH, FraudAlert.AlertType.DUPLICATE_TRANSACTION, "Transaction ID " + txId + " already exists in the ledger");
+            txId = UUID.fromString(entry.getTxId());
+        } catch (IllegalArgumentException ex) {
+            // SECURITY: Malformed UUID format indicates potential tampering or structural attack.
+            // Flag this immediately as a CRITICAL integrity violation instead of silently ignoring.
+            UUID memberId = null;
+            try {
+                if (entry.getMemberId() != null) {
+                    memberId = UUID.fromString(entry.getMemberId());
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Keep memberId null if also malformed
             }
-        } catch (IllegalArgumentException ignored) {
+            
+            log.error("STRUCTURAL INTEGRITY BREACH: Malformed transaction ID format detected from member {} — potential tampering", memberId);
+            createAlert(memberId, entry, FraudAlert.Severity.CRITICAL, FraudAlert.AlertType.INSIDER_FRAUD, 
+                "Malformed transaction ID format '" + entry.getTxId() + "' — indicates data structural tampering or attack");
+            return;
         }
-        /* invalid UUID */ }
+        
+        // Check for duplicate using the validated UUID
+        if (txRepo.existsById(txId)) {
+            createAlert(entry.getMemberId() != null ? UUID.fromString(entry.getMemberId()) : null, entry, FraudAlert.Severity.HIGH, FraudAlert.AlertType.DUPLICATE_TRANSACTION, "Transaction ID " + txId + " already exists in the ledger");
+        }
+    }
 
     private void checkUnusualWithdrawal(UUID memberId, SyncPayloadRequest.TransactionEntry entry) {
         if (!"WITHDRAWAL".equals(entry.getType())) return;

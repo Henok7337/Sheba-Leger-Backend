@@ -37,7 +37,7 @@ public class FinancialIntelligenceService {
     /**
      * Retrieves a financial summary for a member.
      * @param memberId The authenticated member's ID
-     * @return MemberFinancialSummary containing shares, savings, and social fund balance
+     * @return MemberFinancialSummary containing shares and savings balance
      */
     public MemberFinancialSummary getMemberSummary(String memberId) {
         UUID uuid = parseMemberId(memberId);
@@ -47,7 +47,6 @@ public class FinancialIntelligenceService {
                 .map(member -> new MemberFinancialSummary(
                         member.getTotalShares() != null ? member.getTotalShares() : BigDecimal.ZERO,
                         member.getTotalSavings() != null ? member.getTotalSavings() : BigDecimal.ZERO,
-                        calculateSocialFundContribution(uuid),
                         "ETB"
                 ))
                 .orElseThrow(() -> {
@@ -83,16 +82,6 @@ public class FinancialIntelligenceService {
     }
 
     /**
-     * Helper: Calculate social fund contribution for a member
-     * (In a real VSLA, this might come from a SocialFund table)
-     */
-    private BigDecimal calculateSocialFundContribution(UUID memberId) {
-        // Placeholder: In production, query the SocialFund table or calculated field
-        // For now, return BigDecimal.ZERO
-        return BigDecimal.ZERO;
-    }
-
-    /**
      * Helper: Create a LoanSnapshot from a Loan entity
      */
     private LoanSnapshot createLoanSnapshot(Loan loan) {
@@ -110,16 +99,16 @@ public class FinancialIntelligenceService {
 
     /**
      * Data Transfer Object: Financial Summary
+     * Contains only actively maintained financial fields (shares, savings).
+     * Social fund is not included pending proper implementation.
      */
     public record MemberFinancialSummary(
             BigDecimal totalShares,
             BigDecimal savingsBalance,
-            BigDecimal socialFundContribution,
             String currency
     ) {
         public BigDecimal getTotalShares() { return totalShares; }
         public BigDecimal getSavingsBalance() { return savingsBalance; }
-        public BigDecimal getSocialFundContribution() { return socialFundContribution; }
     }
 
     /**
