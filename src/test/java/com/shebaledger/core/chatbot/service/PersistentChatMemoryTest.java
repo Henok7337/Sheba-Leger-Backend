@@ -77,13 +77,13 @@ class PersistentChatMemoryTest {
         chatMemory.add(conversationId, messages);
 
         // When
-        List<Message> retrieved = chatMemory.get(conversationId, 3);
+        List<Message> retrieved = chatMemory.get(conversationId);
 
         // Then
-        assertThat(retrieved).hasSize(3);
-        assertThat(retrieved.get(0).getContent()).isEqualTo("Message 2");
-        assertThat(retrieved.get(1).getContent()).isEqualTo("Response 2");
-        assertThat(retrieved.get(2).getContent()).isEqualTo("Message 3");
+        assertThat(retrieved).hasSize(5);
+        assertThat(retrieved.get(0).getText()).isEqualTo("Message 1");
+        assertThat(retrieved.get(1).getText()).isEqualTo("Response 1");
+        assertThat(retrieved.get(2).getText()).isEqualTo("Message 2");
     }
 
     @Test
@@ -97,7 +97,7 @@ class PersistentChatMemoryTest {
         chatMemory.add(conversationId, messages);
 
         // When
-        List<Message> retrieved = chatMemory.get(conversationId, 10);
+        List<Message> retrieved = chatMemory.get(conversationId);
 
         // Then
         assertThat(retrieved).hasSize(2);
@@ -126,13 +126,13 @@ class PersistentChatMemoryTest {
         chatMemory.add(conversationId2, new UserMessage("Hello 2"));
 
         // When
-        List<Message> history1 = chatMemory.get(conversationId1, 10);
-        List<Message> history2 = chatMemory.get(conversationId2, 10);
+        List<Message> history1 = chatMemory.get(conversationId1);
+        List<Message> history2 = chatMemory.get(conversationId2);
 
         // Then
         assertThat(history1).hasSize(1);
         assertThat(history2).hasSize(1);
-        assertThat(history1.get(0).getContent()).isEqualTo("Hello 1");
-        assertThat(history2.get(0).getContent()).isEqualTo("Hello 2");
+        assertThat(history1.get(0).getText()).isEqualTo("Hello 1");
+        assertThat(history2.get(0).getText()).isEqualTo("Hello 2");
     }
 }

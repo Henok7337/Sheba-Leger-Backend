@@ -84,7 +84,7 @@ profile-image:
     local-path: ${PROFILE_IMAGE_LOCAL_PATH:${java.io.tmpdir}/sheba-profile-images-test}
 
 chapa:
-  secret-key: CHASECK_TEST-j8OGWGYJRrV1tmB4CljkG9GXyNTZgabY
+  secret-key: ${CHAPA_SECRET_KEY:TEST_SECRET}
 
 reports:
   export:

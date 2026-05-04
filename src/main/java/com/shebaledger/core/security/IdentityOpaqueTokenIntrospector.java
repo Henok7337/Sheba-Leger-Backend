@@ -1,6 +1,9 @@
 package com.shebaledger.core.security;
 
 import com.nimbusds.jwt.SignedJWT;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -22,10 +25,9 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 
 @Component
 public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector {
@@ -35,7 +37,10 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     // 1. Swapped RestTemplate for RestClient
     private final RestClient restClient;
     private final JwtDecoder jwtDecoder;
-    private final ConcurrentMap<String, Instant> latestIssuedAtByPrincipal = new ConcurrentHashMap<>();
+    private Cache<String, Instant> latestIssuedAtByPrincipal;
+
+    @Value("${identity-server.latest-token-cache-ttl-seconds:3600}")
+    private long latestTokenCacheTtlSeconds;
 
     @Value("${identity-server.base-url:http://localhost:9000}")
     private String identityBaseUrl;
@@ -65,6 +70,14 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
     public IdentityOpaqueTokenIntrospector(RestClient restClient, ObjectProvider<JwtDecoder> jwtDecoderProvider) {
         this.restClient = restClient;
         this.jwtDecoder = jwtDecoderProvider.getIfAvailable();
+    }
+
+    @PostConstruct
+    public void initLatestTokenCache() {
+        this.latestIssuedAtByPrincipal = Caffeine.newBuilder()
+                .expireAfterWrite(Duration.ofSeconds(latestTokenCacheTtlSeconds))
+                .maximumSize(100_000)
+                .build();
     }
 
     @Override
@@ -368,12 +381,13 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
             return;
         }
 
-        latestIssuedAtByPrincipal.compute(principalName, (key, latestSeen) -> {
-            if (latestSeen != null && issuedAt.isBefore(latestSeen)) {
-                throw invalidToken("Token has been superseded by a newer login token");
-            }
-            return issuedAt.isAfter(latestSeen != null ? latestSeen : Instant.EPOCH) ? issuedAt : latestSeen;
-        });
+        Instant latestSeen = latestIssuedAtByPrincipal.get(principalName, key -> Instant.EPOCH);
+        if (latestSeen != null && issuedAt.isBefore(latestSeen)) {
+            throw invalidToken("Token has been superseded by a newer login token");
+        }
+        if (issuedAt.isAfter(latestSeen)) {
+            latestIssuedAtByPrincipal.put(principalName, issuedAt);
+        }
     }
 
     private Collection<GrantedAuthority> extractAuthorities(Map<String, Object> claims) {

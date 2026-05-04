@@ -89,13 +89,16 @@ public class XGBoostModelService {
             return;
         }
 
-        if (!learningBuffer.offer(new TrainingExample(features, isFraud ? 1.0f : 0.0f))) {
-            learningBuffer.poll();
-            learningBuffer.offer(new TrainingExample(features, isFraud ? 1.0f : 0.0f));
+        TrainingExample example = new TrainingExample(features, isFraud ? 1.0f : 0.0f);
+        synchronized (learningBuffer) {
+            if (!learningBuffer.offer(example)) {
+                learningBuffer.poll();
+                learningBuffer.offer(example);
+            }
         }
 
         log.debug("Added training example to buffer. Buffer size: {}", learningBuffer.size());
-        
+
         if (learningBuffer.size() >= MINI_BATCH_SIZE) {
             trainingExecutor.execute(this::processTrainingQueue);
         }
@@ -145,26 +148,35 @@ public class XGBoostModelService {
             }
 
             // Create training matrix
-            DMatrix trainMatrix = new DMatrix(flattened, examples.size(), cols);
-            trainMatrix.setLabel(labels);
+            DMatrix trainMatrix = null;
+            try {
+                trainMatrix = new DMatrix(flattened, examples.size(), cols);
+                trainMatrix.setLabel(labels);
 
-            // Retrain with existing model as base (incremental learning)
-            Map<String, Object> params = Map.of(
-                "objective", "binary:logistic",
-                "max_depth", 6,
-                "eta", 0.1,
-                "subsample", 0.8,
-                "colsample_bytree", 0.8
-            );
+                // Retrain with existing model as base (incremental learning)
+                Map<String, Object> params = Map.of(
+                    "objective", "binary:logistic",
+                    "max_depth", 6,
+                    "eta", 0.1,
+                    "subsample", 0.8,
+                    "colsample_bytree", 0.8
+                );
 
-            // Perform incremental training (continue from current model)
-            Map<String, DMatrix> watches = Map.of("train", trainMatrix);
-            for (int i = 0; i < 10; i++) { // 10 boosting rounds
-                booster.update(trainMatrix, i);
+                for (int i = 0; i < 10; i++) { // 10 boosting rounds
+                    booster.update(trainMatrix, i);
+                }
+
+                // Save new model version
+                saveModelVersion();
+            } finally {
+                if (trainMatrix != null) {
+                    try {
+                        trainMatrix.dispose();
+                    } catch (Exception disposeEx) {
+                        log.warn("Failed to dispose training DMatrix: {}", disposeEx.getMessage());
+                    }
+                }
             }
-
-            // Save new model version
-            saveModelVersion();
 
             log.info("Mini-batch learning completed. Model updated to version {}", modelVersion);
 
@@ -248,16 +260,26 @@ public class XGBoostModelService {
      */
     public float predict(float[] featureArray) {
         lock.readLock().lock();
+        DMatrix matrix = null;
         try {
-            if (booster == null) return 0.0f;
+            if (booster == null || featureArray == null || featureArray.length == 0) {
+                return 0.0f;
+            }
 
-            DMatrix matrix = new DMatrix(featureArray, 1, featureArray.length);
+            matrix = new DMatrix(featureArray, 1, featureArray.length);
             float[][] predictions = booster.predict(matrix);
-            return predictions[0][0];
+            return predictions.length > 0 && predictions[0].length > 0 ? predictions[0][0] : 0.0f;
         } catch (Exception e) {
-            log.error("AI Prediction failed: {}", e.getMessage());
+            log.error("AI Prediction failed: {}", e.getMessage(), e);
             return 0.0f;
         } finally {
+            if (matrix != null) {
+                try {
+                    matrix.dispose();
+                } catch (Exception disposeEx) {
+                    log.warn("Failed to dispose prediction DMatrix: {}", disposeEx.getMessage());
+                }
+            }
             lock.readLock().unlock();
         }
     }

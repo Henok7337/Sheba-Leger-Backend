@@ -513,15 +513,26 @@ public class CommunicationService {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
                 log.error("Failed to fetch messages from Africa's Talking. Status: {}, Body: {}", response.statusCode(), response.body());
-                throw new RuntimeException("Failed to fetch messages from Africa's Talking. Status: " + response.statusCode());
+                throw new SmsInboxFetchException("Failed to fetch messages from Africa's Talking. Status: " + response.statusCode());
             }
             return objectMapper.readValue(response.body(), SmsInboxResponse.class);
         } catch (IOException | InterruptedException e) {
             log.error("Error communicating with Africa's Talking API", e);
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
+                throw new SmsInboxFetchException("Africa's Talking inbox fetch interrupted", e);
             }
-            throw new RuntimeException("Error communicating with Africa's Talking API", e);
+            throw new SmsInboxFetchException("Error communicating with Africa's Talking API", e);
+        }
+    }
+
+    public static class SmsInboxFetchException extends RuntimeException {
+        public SmsInboxFetchException(String message) {
+            super(message);
+        }
+
+        public SmsInboxFetchException(String message, Throwable cause) {
+            super(message, cause);
         }
     }
 

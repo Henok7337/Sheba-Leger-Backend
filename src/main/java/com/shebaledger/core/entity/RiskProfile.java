@@ -5,7 +5,7 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -49,7 +49,7 @@ public class RiskProfile {
      * Preservation of Fayda ID / Biometric verification timestamp.
      */
     @Column(name = "last_identity_verification")
-    private LocalDateTime lastIdentityVerification;
+    private Instant lastIdentityVerification;
 
     /**
      * Cryptographic Device Binding: Ensures account isn't used on unauthorized hardware.
@@ -58,15 +58,15 @@ public class RiskProfile {
     private String primaryDeviceId;
 
     @Column(name = "last_risk_assessment")
-    private LocalDateTime lastRiskAssessment;
+    private Instant lastRiskAssessment;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
 
     @Version
     private Long version;

@@ -84,8 +84,8 @@ public class ChapaWebhookController {
 
         } catch (Exception e) {
             log.error("Error processing Chapa webhook payload", e);
-            // Return 200 OK to avoid Chapa retries - processing errors are usually not recoverable
-            return ResponseEntity.ok("Webhook Acknowledged - Processing Error");
+            // Return a retriable status so Chapa can resend the notification if our backend is temporarily unavailable.
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Webhook processing failed, please retry");
         }
     }
 }

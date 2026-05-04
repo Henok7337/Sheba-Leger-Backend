@@ -2,6 +2,7 @@ package com.shebaledger.core.integration.payment.chapa;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shebaledger.core.integration.payment.chapa.dto.ChapaWebhookPayload;
+import com.shebaledger.core.repository.TransactionRepository;
 import com.shebaledger.core.service.PaymentProcessingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,11 +32,14 @@ class ChapaWebhookControllerTest {
     @Mock
     private PaymentProcessingService paymentProcessingService;
 
+    @Mock
+    private TransactionRepository transactionRepository;
+
     private ChapaWebhookController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new ChapaWebhookController(signatureVerifier, objectMapper, paymentProcessingService);
+        controller = new ChapaWebhookController(signatureVerifier, objectMapper, paymentProcessingService, transactionRepository);
     }
 
     @Test

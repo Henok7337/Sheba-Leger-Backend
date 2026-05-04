@@ -91,7 +91,13 @@ public class KnowledgeIngestionService {
 
                 // 3. Transform: Chunking (800 token size with 50 token overlap)
                 // This ensures the AI can pinpoint specific rules in the SDS/SRS.
-                TokenTextSplitter splitter = new TokenTextSplitter(800, 200, 50, 100, true);
+                TokenTextSplitter splitter = TokenTextSplitter.builder()
+                        .withChunkSize(800)
+                        .withMinChunkSizeChars(200)
+                        .withMinChunkLengthToEmbed(50)
+                        .withMaxNumChunks(100)
+                        .withKeepSeparator(true)
+                        .build();
                 List<Document> chunks = splitter.apply(rawDocuments);
 
                 // 4. Enrich: Tag chunks with their filename so the AI knows the source

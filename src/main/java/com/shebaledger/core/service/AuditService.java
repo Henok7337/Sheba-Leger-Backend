@@ -60,16 +60,25 @@ public class AuditService {
     }
 
     public boolean verifyChainIntegrity(Long fromLogId, Long toLogId) {
-        List<AuditLog> entries = auditRepo.findAll(Sort.by("logId").ascending());
-        if (entries.isEmpty()) return true;
+        int page = 0;
         String expected = "GENESIS";
-        for (AuditLog entry : entries) {
-            String computed = computeChecksum(expected, entry.getActorId(), entry.getAction(), entry.getEntityId() != null ? entry.getEntityId().toString() : "null", String.valueOf(entry.getEventTimestamp().toEpochMilli()));
-            if (!computed.equals(entry.getChecksum())) {
-                log.error("Audit chain integrity BROKEN at logId {}", entry.getLogId());
-                return false;
+        while (true) {
+            Page<AuditLog> entries = auditRepo.findAll(PageRequest.of(page, 1000, Sort.by("logId").ascending()));
+            if (!entries.hasContent()) {
+                break;
             }
-            expected = entry.getChecksum();
+            for (AuditLog entry : entries.getContent()) {
+                String computed = computeChecksum(expected, entry.getActorId(), entry.getAction(), entry.getEntityId() != null ? entry.getEntityId().toString() : "null", String.valueOf(entry.getEventTimestamp().toEpochMilli()));
+                if (!computed.equals(entry.getChecksum())) {
+                    log.error("Audit chain integrity BROKEN at logId {}", entry.getLogId());
+                    return false;
+                }
+                expected = entry.getChecksum();
+            }
+            if (!entries.hasNext()) {
+                break;
+            }
+            page++;
         }
         return true;
     }

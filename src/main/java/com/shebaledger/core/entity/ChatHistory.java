@@ -3,7 +3,7 @@ package com.shebaledger.core.entity;
 import jakarta.persistence.*;
 import jakarta.persistence.Index;
 import lombok.*;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /**
  * ChatHistory: Represents a single message in a member's conversation with ShebaBot.
@@ -33,10 +33,10 @@ public class ChatHistory {
     private String content;
 
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
     
     @PrePersist
     public void prePersist() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = Instant.now();
     }
 }

@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -45,5 +45,5 @@ public interface ChatHistoryRepository extends JpaRepository<ChatHistory, String
      */
     @Modifying
     @Query("DELETE FROM ChatHistory ch WHERE ch.createdAt < :cutoffDate")
-    long deleteByCreatedAtBefore(@Param("cutoffDate") LocalDateTime cutoffDate);
+    long deleteByCreatedAtBefore(@Param("cutoffDate") Instant cutoffDate);
 }

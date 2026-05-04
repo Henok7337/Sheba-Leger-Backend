@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 @Service
 public class PersistentChatMemory implements ChatMemory {
 
+    private static final int MAX_MEMORY_MESSAGES = 100;
     private final ChatHistoryRepository repository;
 
     public PersistentChatMemory(ChatHistoryRepository repository) {
@@ -42,7 +43,7 @@ public class PersistentChatMemory implements ChatMemory {
         ChatHistory entity = ChatHistory.builder()
                 .conversationId(conversationId)
                 .messageType(type)
-                .content(message.getContent())
+                .content(message.getText())
                 .build();
         
         repository.save(entity);
@@ -60,7 +61,7 @@ public class PersistentChatMemory implements ChatMemory {
             return ChatHistory.builder()
                     .conversationId(conversationId)
                     .messageType(type)
-                    .content(msg.getContent())
+                    .content(msg.getText())
                     .build();
         }).collect(Collectors.toList());
 
@@ -68,16 +69,15 @@ public class PersistentChatMemory implements ChatMemory {
     }
 
     @Override
-    public List<Message> get(String conversationId, int limit) {
-        log.debug("Retrieving last {} messages for conversation: {}", limit, conversationId);
+    public List<Message> get(String conversationId) {
+        log.debug("Retrieving conversation history for conversation: {}", conversationId);
+
+        List<ChatHistory> history = repository.findByConversationIdOrderByCreatedAtAsc(conversationId);
         
-        // OPTIMIZATION: Limit at database level to prevent loading full history
-        List<ChatHistory> history = repository.findByConversationIdOrderByCreatedAtDesc(conversationId, PageRequest.of(0, limit));
+        if (history.size() > MAX_MEMORY_MESSAGES) {
+            history = history.subList(history.size() - MAX_MEMORY_MESSAGES, history.size());
+        }
         
-        // Reverse to get chronological order (oldest first)
-        Collections.reverse(history);
-        
-        // Convert entities back to Spring AI Messages
         return history.stream().map(h -> {
             switch (h.getMessageType()) {
                 case "USER": return new UserMessage(h.getContent());
