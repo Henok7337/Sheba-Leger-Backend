@@ -455,7 +455,7 @@ public class CommunicationService {
         String sessionId = req.getSessionId();
         String phoneNumber = req.getPhoneNumber();
         String text = req.getText() != null ? req.getText().trim() : "";
-        log.info("USSD callback — session:{} phone:{} text:'{}'", sessionId, phoneNumber, text);
+        log.info("USSD callback — session:{} phone:{} text:'{}'", sessionId, maskPhoneNumber(phoneNumber), text);
         // Identify member
         Optional<Member> member = memberRepo.findByPhoneNumber(phoneNumber);
         // Root menu — no input yet
@@ -481,6 +481,19 @@ public class CommunicationService {
 
     public Page<SmsSendRecordResponse> getSmsHistory(int page, int size) {
         return smsSendRecordRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size)).map(this::toSmsRecordResponse);
+    }
+
+    private static String maskPhoneNumber(String phoneNumber) {
+        if (phoneNumber == null || phoneNumber.isBlank()) {
+            return "UNKNOWN";
+        }
+        String normalized = phoneNumber.replaceAll("\\s+", "");
+        int length = normalized.length();
+        if (length <= 4) {
+            return "****";
+        }
+        int prefixLength = Math.min(4, length - 4);
+        return normalized.substring(0, prefixLength) + "****" + normalized.substring(length - 2);
     }
 
     /**

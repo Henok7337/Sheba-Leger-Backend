@@ -49,17 +49,8 @@ public class SyncIntegrityService {
             // PERFORMANCE: Direct casting instead of BigDecimal string manipulation
             // Jackson typically deserializes amounts as Double, so we multiply by 100 and cast
             Object amountObj = tx.get("amount");
-            long canonicalAmount;
-            if (amountObj instanceof Double) {
-                canonicalAmount = Math.round((Double) amountObj * 100);
-            } else if (amountObj instanceof Integer) {
-                canonicalAmount = ((Integer) amountObj).longValue() * 100;
-            } else if (amountObj instanceof Long) {
-                canonicalAmount = (Long) amountObj;
-            } else {
-                // Fallback to BigDecimal if type is unexpected
-                canonicalAmount = new BigDecimal(amountObj.toString()).multiply(new BigDecimal("100")).longValue();
-            }
+            BigDecimal amountDecimal = new BigDecimal(amountObj.toString());
+            long canonicalAmount = amountDecimal.multiply(new BigDecimal("100")).longValueExact();
             
             // DELIMITED HASHING: Prevents concatenation collisions
             String dataToHash = canonicalAmount + "|" + 

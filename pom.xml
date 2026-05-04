@@ -19,10 +19,10 @@
   <description>Core API server — reports, sync, backup, communication, fraud, security</description>
 
   <properties>
-    <java.version>21</java.version>
+    <java.version>25</java.version>
     <spring-ai.version>1.0.0-M4</spring-ai.version>
     <mapstruct.version>1.6.3</mapstruct.version>
-    <lombok.version>1.18.36</lombok.version>
+    <lombok.version>1.18.46</lombok.version>
     <springdoc.version>2.8.3</springdoc.version>
     <jasypt.version>3.0.5</jasypt.version>
     <poi.version>5.4.0</poi.version>
@@ -40,12 +40,23 @@
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-webflux</artifactId>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-webflux</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.projectreactor.netty</groupId>
+      <artifactId>reactor-netty-http</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+
+    <!-- ── Spring Boot Auto-Configuration Processor ─────────────────── -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-autoconfigure-processor</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <!-- ── Spring AI / Vector Store / LLM Integration ──────────────── -->
@@ -280,7 +291,7 @@
             <configuration>
               <rules>
                 <requireJavaVersion>
-                  <version>21</version>
+                  <version>25</version>
                 </requireJavaVersion>
               </rules>
             </configuration>
@@ -325,9 +336,11 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.12.0</version>
         <configuration>
           <source>${java.version}</source>
           <target>${java.version}</target>
+          <release>${java.version}</release>
           <annotationProcessorPaths>
             <path>
               <groupId>org.projectlombok</groupId>
@@ -353,6 +366,17 @@
 
   <repositories>
     <repository>
+      <id>central</id>
+      <name>Maven Central</name>
+      <url>https://repo1.maven.org/maven2/</url>
+      <releases>
+        <enabled>true</enabled>
+      </releases>
+      <snapshots>
+        <enabled>false</enabled>
+      </snapshots>
+    </repository>
+    <repository>
       <id>spring-milestones</id>
       <name>Spring Milestones</name>
       <url>https://repo.spring.io/milestone</url>
@@ -376,14 +400,14 @@
 
   <profiles>
     <profile>
-      <id>java21</id>
+      <id>java25</id>
       <activation>
         <activeByDefault>true</activeByDefault>
       </activation>
       <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
       </properties>
       <build>
         <plugins>
@@ -400,7 +424,7 @@
                 <configuration>
                   <rules>
                     <requireJavaVersion>
-                      <version>21</version>
+                      <version>25</version>
                     </requireJavaVersion>
                   </rules>
                 </configuration>

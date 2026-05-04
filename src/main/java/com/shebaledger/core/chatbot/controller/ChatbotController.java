@@ -10,8 +10,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -61,31 +61,44 @@ public class ChatbotController {
         String status
     ) {}
 
+    @PostMapping("/ask")
+    @Operation(summary = "Ask a question to ShebaBot", description = "Synchronous chat endpoint for standard request/response usage.")
+    public ResponseEntity<ChatResponse> ask(
+        @Valid @RequestBody ChatRequest request,
+        @AuthenticationPrincipal Jwt jwt
+    ) {
+        String conversationId = buildConversationId(jwt.getSubject(), request.sessionId());
+        log.debug("Synchronous chat request received for conversation: {}", conversationId);
+        String response = chatService.chat(conversationId, jwt, request.message());
+        return ResponseEntity.ok(new ChatResponse(response, "success"));
+    }
+
     /**
-     * Standard synchronous endpoint: Send a message and wait for the full response.
+     * Streaming endpoint: Send a message and receive Server-Sent Events.
      * 
-     * @param request ChatRequest containing the user message
-     * @param jwt JWT token containing the member ID in the 'sub' claim
-     * @return ChatResponse with the AI-generated response
+     * @param message The user message
+     * @param sessionId Optional session ID
+     * @param jwt JWT token containing the member ID
+     * @return Flux of ServerSentEvent with response chunks
      */
-    @PostMapping(value = "/ask", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(
-        summary = "Stream a message to ShebaBot",
+        summary = "Stream a message from ShebaBot (Server-Sent Events)",
         description = "Streaming endpoint for mobile clients. Emits text chunks as SSE events while the model generates the response."
     )
-    public Flux<String> ask(
-        @Valid @RequestBody ChatRequest request,
-        Authentication authentication
+    public Flux<ServerSentEvent<String>> stream(
+        @RequestParam String message,
+        @RequestParam(required = false) String sessionId,
+        @AuthenticationPrincipal Jwt jwt
     ) {
-        String memberId = authentication.getName();
-        String conversationId = buildConversationId(memberId, request.sessionId());
-        Jwt jwt = (Jwt) authentication.getPrincipal();
+        String conversationId = buildConversationId(jwt.getSubject(), sessionId);
         log.debug("Streaming chat request received for conversation: {}", conversationId);
 
-        return chatService.streamResponse(conversationId, jwt, request.message())
+        return chatService.streamResponse(conversationId, jwt, message)
+                .map(chunk -> ServerSentEvent.builder(chunk).build())
                 .onErrorResume(e -> {
                     log.error("Error streaming chat response for conversation {}: {}", conversationId, e.getMessage(), e);
-                    return Flux.just("Error generating response.");
+                    return Flux.just(ServerSentEvent.builder("Error generating response.").build());
                 });
     }
 

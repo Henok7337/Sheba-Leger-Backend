@@ -3,7 +3,6 @@ package com.shebaledger.core.chatbot.service;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
-import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -66,8 +65,7 @@ public class KnowledgeIngestionService {
     @Async
     public void ingest() {
         // IDEMPOTENCY CHECK: Prevent duplicate embeddings on every startup
-        long count = vectorStore.similaritySearch(SearchRequest.query("Check for existence").withTopK(1)).size();
-        if (count > 0) {
+        if (isVectorStorePopulated()) {
             log.info("Vector store already populated. Skipping ingestion.");
             return;
         }

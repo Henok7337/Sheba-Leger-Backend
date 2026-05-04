@@ -35,8 +35,12 @@ public class BackupService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BackupService.class);
     private final BackupRecordRepository backupRepo;
     private final AuditService auditService;
-    @Value("${spring.datasource.url}")
-    private String datasourceUrl;
+    @Value("${DB_HOST:localhost}")
+    private String dbHost;
+    @Value("${DB_PORT:5432}")
+    private int dbPort;
+    @Value("${DB_NAME:sheba_core}")
+    private String dbName;
     @Value("${spring.datasource.username}")
     private String dbUser;
     @Value("${spring.datasource.password}")
@@ -120,9 +124,16 @@ public class BackupService {
             Path dir = Files.createDirectories(Paths.get(backupPath));
             String fn = "sheba-core-" + record.getBackupId() + ".sql.gz";
             Path fp = dir.resolve(fn);
-            // Build pg_dump command
-            String dbName = extractDbName(datasourceUrl);
-            ProcessBuilder pb = new ProcessBuilder(pgDump, "--host", extractHost(datasourceUrl), "--port", extractPort(datasourceUrl), "--username", dbUser, "--format", "custom", "--compress", "9", "--file", fp.toString(), dbName);
+            // Build pg_dump command using explicit configuration values
+            ProcessBuilder pb = new ProcessBuilder(
+                    pgDump,
+                    "--host", dbHost,
+                    "--port", String.valueOf(dbPort),
+                    "--username", dbUser,
+                    "--format", "custom",
+                    "--compress", "9",
+                    "--file", fp.toString(),
+                    dbName);
             pb.environment().put("PGPASSWORD", dbPass);
             pb.redirectErrorStream(true);
             Process process = pb.start();
@@ -153,8 +164,14 @@ public class BackupService {
         try {
             BackupRecord source = backupRepo.findById(sourceBackupId).orElseThrow();
             BackupRecord restore = backupRepo.findById(restoreRecordId).orElseThrow();
-            String dbName = extractDbName(datasourceUrl);
-            ProcessBuilder pb = new ProcessBuilder("pg_restore", "--host", extractHost(datasourceUrl), "--port", extractPort(datasourceUrl), "--username", dbUser, "--dbname", dbName, "--clean", source.getStorageLocation());
+            ProcessBuilder pb = new ProcessBuilder(
+                    "pg_restore",
+                    "--host", dbHost,
+                    "--port", String.valueOf(dbPort),
+                    "--username", dbUser,
+                    "--dbname", dbName,
+                    "--clean",
+                    source.getStorageLocation());
             pb.environment().put("PGPASSWORD", dbPass);
             pb.redirectErrorStream(true);
             Process process = pb.start();
@@ -214,47 +231,6 @@ public class BackupService {
         return sb.toString();
     }
 
-    private String extractDbName(String url) {
-        String dbName = url.substring(url.lastIndexOf('/') + 1).split("\\?")[0];
-        
-        // SECURITY: Validate database name - allow only alphanumeric, underscores, hyphens
-        if (!dbName.matches("^[a-zA-Z0-9_-]+$")) {
-            throw new SecurityException("Invalid database name format: " + dbName + " — contains illegal characters");
-        }
-        
-        return dbName;
-    }
-
-    private String extractHost(String url) {
-        String rest = url.replace("jdbc:postgresql://", "");
-        String host = rest.split(":")[0];
-        
-        // SECURITY: Validate host - must be a valid hostname or IP address
-        // Allow alphanumeric, dots (for IPs/FQDNs), hyphens
-        if (!host.matches("^[a-zA-Z0-9.-]+$")) {
-            throw new SecurityException("Invalid database host format: " + host);
-        }
-        
-        return host;
-    }
-
-    private String extractPort(String url) {
-        String rest = url.replace("jdbc:postgresql://", "");
-        String portAndDb = rest.split(":")[1];
-        String port = portAndDb.split("/")[0];
-        
-        // SECURITY: Validate port - must be a valid port number (1-65535)
-        try {
-            int portNum = Integer.parseInt(port);
-            if (portNum < 1 || portNum > 65535) {
-                throw new SecurityException("Invalid port number: " + port + " — outside valid range");
-            }
-        } catch (NumberFormatException ex) {
-            throw new SecurityException("Invalid port format: " + port, ex);
-        }
-        
-        return port;
-    }
 
     private BackupRecordResponse toResponse(BackupRecord b) {
         return BackupRecordResponse.builder().backupId(b.getBackupId()).type(b.getType().name()).status(b.getStatus().name()).label(b.getLabel()).startedAt(b.getStartedAt()).completedAt(b.getCompletedAt()).durationMs(b.getDurationMs()).sizeBytes(b.getSizeBytes()).storageLocation(b.getStorageLocation()).checksum(b.getChecksum()).errorDetail(b.getErrorDetail()).build();

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -81,12 +81,9 @@ public class FinancialIntelligenceService {
         }
     }
 
-    /**
-     * Helper: Create a LoanSnapshot from a Loan entity
-     */
     private LoanSnapshot createLoanSnapshot(Loan loan) {
         LocalDate dueDate = loan.getDueDate() != null
-                ? LocalDate.ofInstant(loan.getDueDate(), ZoneId.systemDefault())
+                ? LocalDate.ofInstant(loan.getDueDate(), ZoneOffset.UTC)
                 : null;
         return new LoanSnapshot(
                 loan.getPrincipal() != null ? loan.getPrincipal() : BigDecimal.ZERO,

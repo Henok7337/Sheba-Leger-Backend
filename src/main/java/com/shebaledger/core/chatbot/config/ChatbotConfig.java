@@ -50,10 +50,7 @@ public class ChatbotConfig {
                 // 2. Enable RAG Pipeline: Grounds LLM in VSLA manuals, SRS, and SDS documents
                 .defaultAdvisors(
                         new MessageChatMemoryAdvisor(chatMemory),
-                        new QuestionAnswerAdvisor(vectorStore,
-                                SearchRequest.query("Sheba Ledger financial guidance")
-                                        .withTopK(4)
-                                        .withSimilarityThreshold(0.75))
+                        new QuestionAnswerAdvisor(vectorStore)
                 )
                 // 3. Register custom financial functions so LLM can call them for real-time data
                 // Make sure your @Bean or @Service inside MemberFinancialFunctions matches these names

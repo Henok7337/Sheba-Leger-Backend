@@ -1,10 +1,12 @@
 package com.shebaledger.fraud_detection.service;
 
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Service;
+
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 @Service("fraudDetectionXGBoostModelService")
 @ConditionalOnProperty(prefix = "sheba.fraud-detection.xgboost", name = "enabled", havingValue = "true", matchIfMissing = false)
@@ -13,6 +15,7 @@ public class XGBoostModelService {
 
     private static final float THRESHOLD = 0.8f;
     private volatile boolean modelLoaded;
+    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
     @PostConstruct
     public void init() {
@@ -68,19 +71,24 @@ public class XGBoostModelService {
      * @param isConfirmedFraud Whether the alert was confirmed as actual fraud
      */
     public void addTrainingExample(float[] features, boolean isConfirmedFraud) {
-        if (features == null || features.length == 0) {
-            log.debug("Ignoring empty feature vector for active learning");
-            return;
+        lock.writeLock().lock();
+        try {
+            if (features == null || features.length == 0) {
+                log.debug("Ignoring empty feature vector for active learning");
+                return;
+            }
+            
+            log.debug("Feedback recorded for active learning: confirmed_fraud={}, features.length={}", 
+                isConfirmedFraud, features.length);
+            
+            // TODO (future): Implement mini-batch training
+            // - Store example in synchronized collection
+            // - Check if buffer exceeds MINI_BATCH_SIZE threshold
+            // - If so, offload retraining to dedicated thread pool (never block request handler)
+            // - Validate model improvement before promotion to production
+        } finally {
+            lock.writeLock().unlock();
         }
-        
-        log.debug("Feedback recorded for active learning: confirmed_fraud={}, features.length={}", 
-            isConfirmedFraud, features.length);
-        
-        // TODO (future): Implement mini-batch training
-        // - Store example in synchronized collection
-        // - Check if buffer exceeds MINI_BATCH_SIZE threshold
-        // - If so, offload retraining to dedicated thread pool (never block request handler)
-        // - Validate model improvement before promotion to production
     }
 
     public boolean isModelLoaded() {

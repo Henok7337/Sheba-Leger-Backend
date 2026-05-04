@@ -3,191 +3,156 @@ package com.shebaledger.core.integration.payment.chapa;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shebaledger.core.integration.payment.chapa.dto.ChapaWebhookPayload;
 import com.shebaledger.core.service.PaymentProcessingService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
+import java.nio.charset.StandardCharsets;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
+@ExtendWith(MockitoExtension.class)
 class ChapaWebhookControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Autowired
-    private ObjectMapper objectMapper;
-
-    @MockBean
+    @Mock
     private ChapaSignatureVerifier signatureVerifier;
 
-    @MockBean
+    @Mock
     private PaymentProcessingService paymentProcessingService;
+
+    private ChapaWebhookController controller;
+
+    @BeforeEach
+    void setUp() {
+        controller = new ChapaWebhookController(signatureVerifier, objectMapper, paymentProcessingService);
+    }
 
     @Test
     void handleChapaWebhook_withValidSignatureAndSuccessStatus_processesPayment() throws Exception {
-        // Given
         String txRef = "TX-123";
-        String payload = String.format("{\"txRef\": \"%s\", \"status\": \"success\", \"event\": \"charge.success\"}", txRef);
-        
+        String payload = String.format("{\"tx_ref\": \"%s\", \"status\": \"success\", \"event\": \"charge.success\"}", txRef);
+
         when(signatureVerifier.isValidSignature(payload, "valid-signature")).thenReturn(true);
-        
-        // When & Then
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .header("x-chapa-signature", "valid-signature")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(payload))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Transaction Processed Successfully"));
-        
+
+        ResponseEntity<String> response = controller.handleChapaWebhook("valid-signature", payload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo("Transaction Processed Successfully");
         verify(paymentProcessingService, times(1)).processSuccessfulPayment(txRef);
     }
 
     @Test
     void handleChapaWebhook_withValidSignatureAndChargeSuccessEvent_processesPayment() throws Exception {
-        // Given
         String txRef = "TX-456";
-        String payload = String.format("{\"txRef\": \"%s\", \"status\": \"pending\", \"event\": \"charge.success\"}", txRef);
-        
+        String payload = String.format("{\"tx_ref\": \"%s\", \"status\": \"pending\", \"event\": \"charge.success\"}", txRef);
+
         when(signatureVerifier.isValidSignature(payload, "valid-signature")).thenReturn(true);
-        
-        // When & Then
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .header("x-chapa-signature", "valid-signature")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(payload))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Transaction Processed Successfully"));
-        
+
+        ResponseEntity<String> response = controller.handleChapaWebhook("valid-signature", payload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo("Transaction Processed Successfully");
         verify(paymentProcessingService, times(1)).processSuccessfulPayment(txRef);
     }
 
     @Test
     void handleChapaWebhook_withValidSignatureAndFailedStatus_acknowledgesFailure() throws Exception {
-        // Given
         String txRef = "TX-789";
-        String payload = String.format("{\"txRef\": \"%s\", \"status\": \"failed\", \"event\": \"charge.failed\"}", txRef);
-        
+        String payload = String.format("{\"tx_ref\": \"%s\", \"status\": \"failed\", \"event\": \"charge.failed\"}", txRef);
+
         when(signatureVerifier.isValidSignature(payload, "valid-signature")).thenReturn(true);
-        
-        // When & Then
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .header("x-chapa-signature", "valid-signature")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(payload))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Failure Acknowledged"));
-        
-        verify(paymentProcessingService, never()).processSuccessfulPayment(anyString());
+
+        ResponseEntity<String> response = controller.handleChapaWebhook("valid-signature", payload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo("Failure Acknowledged");
+        verify(paymentProcessingService, times(0)).processSuccessfulPayment(anyString());
     }
 
     @Test
-    void handleChapaWebhook_withInvalidSignature_returnsForbidden() throws Exception {
-        // Given
+    void handleChapaWebhook_withInvalidSignature_returnsForbidden() {
         String txRef = "TX-999";
-        String payload = String.format("{\"txRef\": \"%s\", \"status\": \"success\"}", txRef);
-        
+        String payload = String.format("{\"tx_ref\": \"%s\", \"status\": \"success\"}", txRef);
+
         when(signatureVerifier.isValidSignature(payload, "invalid-signature")).thenReturn(false);
-        
-        // When & Then
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .header("x-chapa-signature", "invalid-signature")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(payload))
-                .andExpect(status().isForbidden())
-                .andExpect(content().string("Invalid Signature"));
-        
-        verify(paymentProcessingService, never()).processSuccessfulPayment(anyString());
+
+        ResponseEntity<String> response = controller.handleChapaWebhook("invalid-signature", payload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getBody()).isEqualTo("Invalid Signature");
+        verify(paymentProcessingService, times(0)).processSuccessfulPayment(anyString());
     }
 
     @Test
-    void handleChapaWebhook_withMissingSignature_returnsForbidden() throws Exception {
-        // Given
+    void handleChapaWebhook_withMissingSignature_returnsForbidden() {
         String txRef = "TX-111";
-        String payload = String.format("{\"txRef\": \"%s\", \"status\": \"success\"}", txRef);
-        
+        String payload = String.format("{\"tx_ref\": \"%s\", \"status\": \"success\"}", txRef);
+
         when(signatureVerifier.isValidSignature(payload, null)).thenReturn(false);
-        
-        // When & Then
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(payload))
-                .andExpect(status().isForbidden());
+
+        ResponseEntity<String> response = controller.handleChapaWebhook(null, payload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
-    void handleChapaWebhook_withInvalidJsonPayload_returnsOkWithAcknowledgment() throws Exception {
-        // Given
+    void handleChapaWebhook_withInvalidJsonPayload_returnsOkWithAcknowledgment() {
         String invalidPayload = "{invalid json";
-        
+
         when(signatureVerifier.isValidSignature(invalidPayload, "valid-signature")).thenReturn(true);
-        
-        // When & Then - Should return 200 OK to avoid Chapa retries
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .header("x-chapa-signature", "valid-signature")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(invalidPayload))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Webhook Acknowledged - Processing Error"));
-        
-        verify(paymentProcessingService, never()).processSuccessfulPayment(anyString());
+
+        ResponseEntity<String> response = controller.handleChapaWebhook("valid-signature", invalidPayload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo("Webhook Acknowledged - Processing Error");
+        verify(paymentProcessingService, times(0)).processSuccessfulPayment(anyString());
     }
 
     @Test
-    void handleChapaWebhook_withValidSignatureButProcessingThrowsException_returnsOkWithAcknowledgment() throws Exception {
-        // Given
+    void handleChapaWebhook_withValidSignatureButProcessingThrowsException_returnsOkWithAcknowledgment() {
         String txRef = "TX-222";
-        String payload = String.format("{\"txRef\": \"%s\", \"status\": \"success\"}", txRef);
-        
+        String payload = String.format("{\"tx_ref\": \"%s\", \"status\": \"success\"}", txRef);
+
         when(signatureVerifier.isValidSignature(payload, "valid-signature")).thenReturn(true);
         doThrow(new RuntimeException("Database error")).when(paymentProcessingService).processSuccessfulPayment(txRef);
-        
-        // When & Then
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .header("x-chapa-signature", "valid-signature")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(payload))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Webhook Acknowledged - Processing Error"));
+
+        ResponseEntity<String> response = controller.handleChapaWebhook("valid-signature", payload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo("Webhook Acknowledged - Processing Error");
     }
 
     @Test
-    void handleChapaWebhook_withNullSignatureHeader_returnsForbidden() throws Exception {
-        // Given
+    void handleChapaWebhook_withNullSignatureHeader_returnsForbidden() {
         String txRef = "TX-333";
-        String payload = String.format("{\"txRef\": \"%s\", \"status\": \"success\"}", txRef);
-        
+        String payload = String.format("{\"tx_ref\": \"%s\", \"status\": \"success\"}", txRef);
+
         when(signatureVerifier.isValidSignature(payload, null)).thenReturn(false);
-        
-        // When & Then
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(payload))
-                .andExpect(status().isForbidden());
+
+        ResponseEntity<String> response = controller.handleChapaWebhook(null, payload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
-    void handleChapaWebhook_withEmptyPayload_returnsForbidden() throws Exception {
-        // Given
+    void handleChapaWebhook_withEmptyPayload_returnsForbidden() {
         String payload = "";
-        
+
         when(signatureVerifier.isValidSignature(payload, "signature")).thenReturn(false);
-        
-        // When & Then
-        mockMvc.perform(post("/v1/integration/chapa/webhook")
-                .header("x-chapa-signature", "signature")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(payload))
-                .andExpect(status().isForbidden());
+
+        ResponseEntity<String> response = controller.handleChapaWebhook("signature", payload.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 }

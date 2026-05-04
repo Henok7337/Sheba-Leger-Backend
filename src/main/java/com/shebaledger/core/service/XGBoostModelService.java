@@ -23,6 +23,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 @Service
 @Slf4j
@@ -42,6 +43,7 @@ public class XGBoostModelService {
         return t;
     });
     private final Object trainingLock = new Object();
+    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
     // Model versioning for rollback
     private int modelVersion = 1;
@@ -119,11 +121,12 @@ public class XGBoostModelService {
     }
 
     private void performMiniBatchLearning(List<TrainingExample> examples) {
-        if (booster == null || examples.isEmpty()) {
-            return;
-        }
-
+        lock.writeLock().lock();
         try {
+            if (booster == null || examples.isEmpty()) {
+                return;
+            }
+
             log.info("Starting mini-batch learning with {} examples", examples.size());
 
             float[][] features = new float[examples.size()][];
@@ -167,6 +170,8 @@ public class XGBoostModelService {
 
         } catch (Exception e) {
             log.error("Mini-batch learning failed: {}", e.getMessage());
+        } finally {
+            lock.writeLock().unlock();
         }
     }
 
@@ -242,15 +247,18 @@ public class XGBoostModelService {
      * Returns fraud probability (0.0 to 1.0) for active learning
      */
     public float predict(float[] featureArray) {
-        if (booster == null) return 0.0f;
-
+        lock.readLock().lock();
         try {
+            if (booster == null) return 0.0f;
+
             DMatrix matrix = new DMatrix(featureArray, 1, featureArray.length);
             float[][] predictions = booster.predict(matrix);
             return predictions[0][0];
         } catch (Exception e) {
             log.error("AI Prediction failed: {}", e.getMessage());
             return 0.0f;
+        } finally {
+            lock.readLock().unlock();
         }
     }
 

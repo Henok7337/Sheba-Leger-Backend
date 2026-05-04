@@ -10,6 +10,7 @@ import com.shebaledger.core.repository.*;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.*;
@@ -91,6 +92,49 @@ public class SyncService {
         Map<UUID, Transaction> existingTransactionMap = txRepo.findAllById(incomingTxIds).stream()
                 .collect(java.util.stream.Collectors.toMap(Transaction::getId, java.util.function.Function.identity()));
 
+        // Pre-fetch fraud analysis aggregates for all members in the payload
+        Set<UUID> memberIds = payload.getTransactions().stream()
+                .map(SyncPayloadRequest.TransactionEntry::getMemberId)
+                .filter(java.util.Objects::nonNull)
+                .map(id -> {
+                    try {
+                        return UUID.fromString(id);
+                    } catch (IllegalArgumentException ex) {
+                        return null;
+                    }
+                })
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<UUID, BigDecimal> savingsSums = memberIds.isEmpty()
+                ? Collections.emptyMap()
+                : txRepo.sumSavingsByMembers(new ArrayList<>(memberIds)).stream()
+                        .collect(Collectors.toMap(
+                                row -> {
+                                    Object[] rowArray = (Object[]) row;
+                                    return (UUID) rowArray[0];
+                                },
+                                row -> {
+                                    Object[] rowArray = (Object[]) row;
+                                    return (BigDecimal) rowArray[1];
+                                }
+                        ));
+
+        Instant oneHourAgo = Instant.now().minus(1, java.time.temporal.ChronoUnit.HOURS);
+        Map<UUID, Long> recentCounts = memberIds.isEmpty()
+                ? Collections.emptyMap()
+                : txRepo.countRecentByMembers(new ArrayList<>(memberIds), oneHourAgo).stream()
+                        .collect(Collectors.toMap(
+                                row -> {
+                                    Object[] rowArray = (Object[]) row;
+                                    return (UUID) rowArray[0];
+                                },
+                                row -> {
+                                    Object[] rowArray = (Object[]) row;
+                                    return (Long) rowArray[1];
+                                }
+                        ));
+
         for (SyncPayloadRequest.TransactionEntry entry : payload.getTransactions()) {
             try {
                 // 1. Checksum verification
@@ -116,7 +160,7 @@ public class SyncService {
                 }
 
                 // 3. Lightweight fraud check (avoid heavy queries during sync)
-                fraudService.analyzeIncomingTransaction(entry);
+                fraudService.analyzeIncomingTransaction(entry, savingsSums, recentCounts);
 
                 // 4. Persist
                 Transaction tx = mapEntryToTransaction(entry, deviceId);

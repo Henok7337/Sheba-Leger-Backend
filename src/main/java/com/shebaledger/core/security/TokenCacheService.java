@@ -54,18 +54,26 @@ public class TokenCacheService {
             return cached.token;
         }
 
-        try {
-            String token = redis.opsForValue().get(M2M_TOKEN_KEY);
-            if (token != null && !token.isBlank()) {
-                TokenPayload newPayload = new TokenPayload(token, Instant.now().plus(Duration.ofMinutes(5)));
-                cachedTokenPayload.set(newPayload);
-                return token;
+        synchronized (this) {
+            // Double-check after acquiring lock
+            cached = cachedTokenPayload.get();
+            if (cached != null && cached.isValid()) {
+                return cached.token;
             }
-            return null;
-        } catch (RuntimeException ex) {
-            // Fallback: return cached token if Redis is unavailable
-            TokenPayload fallback = cachedTokenPayload.get();
-            return fallback != null ? fallback.token : null;
+
+            try {
+                String token = redis.opsForValue().get(M2M_TOKEN_KEY);
+                if (token != null && !token.isBlank()) {
+                    TokenPayload newPayload = new TokenPayload(token, Instant.now().plus(Duration.ofMinutes(5)));
+                    cachedTokenPayload.set(newPayload);
+                    return token;
+                }
+                return null;
+            } catch (RuntimeException ex) {
+                // Fallback: return cached token if Redis is unavailable
+                TokenPayload fallback = cachedTokenPayload.get();
+                return fallback != null ? fallback.token : null;
+            }
         }
     }
 
