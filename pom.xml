@@ -222,13 +222,8 @@
       <version>3.1.8</version>
     </dependency>
 
-<<<<<<< HEAD
-     <!-- ── Fraud detection ────────────────────────────────────────────── -->
-<dependency>
-=======
     <!-- ── Fraud detection ───────────────────────────────────────────── -->
     <dependency>
->>>>>>> Henok-Chatbot
       <groupId>ml.dmlc</groupId>
       <artifactId>xgboost4j_2.12</artifactId>
       <version>${xgboost.version}</version>
@@ -434,11 +429,7 @@
                 <configuration>
                   <rules>
                     <requireJavaVersion>
-<<<<<<< HEAD
                       <version>${java.version}</version>
-=======
-                      <version>25</version>
->>>>>>> Henok-Chatbot
                     </requireJavaVersion>
                   </rules>
                 </configuration>
