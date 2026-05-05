@@ -1,0 +1,592 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------< com.shebaledger:sheba-ledger-core-server >--------------
+[INFO] Building Sheba Ledger Core Server 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/kernel/7.2.5/kernel-7.2.5.pom
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/kernel/7.2.5/kernel-7.2.5.pom
+Progress (1): 1.7 kBProgress (1): 2.1 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/kernel/7.2.5/kernel-7.2.5.pom (2.1 kB at 22 kB/s)
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/root/7.2.5/root-7.2.5.pom
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/root/7.2.5/root-7.2.5.pom
+Progress (1): 958 BProgress (1): 2.3 kBProgress (1): 4.0 kBProgress (1): 6.6 kBProgress (1): 8.0 kBProgress (1): 12 kB Progress (1): 17 kBProgress (1): 20 kBProgress (1): 24 kBProgress (1): 26 kB                   Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/root/7.2.5/root-7.2.5.pom (26 kB at 841 kB/s)
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/io/7.2.5/io-7.2.5.pom
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/io/7.2.5/io-7.2.5.pom
+Progress (1): 1.5 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/io/7.2.5/io-7.2.5.pom (1.5 kB at 61 kB/s)
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/commons/7.2.5/commons-7.2.5.pom
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/commons/7.2.5/commons-7.2.5.pom
+Progress (1): 1.3 kBProgress (1): 1.6 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/commons/7.2.5/commons-7.2.5.pom (1.6 kB at 86 kB/s)
+Downloading from spring-milestones: https://repo.spring.io/milestone/org/bouncycastle/bcpkix-jdk15on/1.70/bcpkix-jdk15on-1.70.pom
+Downloading from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcpkix-jdk15on/1.70/bcpkix-jdk15on-1.70.pom
+Progress (1): 1.0 kBProgress (1): 1.6 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcpkix-jdk15on/1.70/bcpkix-jdk15on-1.70.pom (1.6 kB at 66 kB/s)
+Downloading from spring-milestones: https://repo.spring.io/milestone/org/bouncycastle/bcprov-jdk15on/1.70/bcprov-jdk15on-1.70.pom
+Downloading from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15on/1.70/bcprov-jdk15on-1.70.pom
+Progress (1): 1.1 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15on/1.70/bcprov-jdk15on-1.70.pom (1.1 kB at 46 kB/s)
+Downloading from spring-milestones: https://repo.spring.io/milestone/org/bouncycastle/bcutil-jdk15on/1.70/bcutil-jdk15on-1.70.pom
+Downloading from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcutil-jdk15on/1.70/bcutil-jdk15on-1.70.pom
+Progress (1): 1.2 kBProgress (1): 1.3 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcutil-jdk15on/1.70/bcutil-jdk15on-1.70.pom (1.3 kB at 69 kB/s)
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/layout/7.2.5/layout-7.2.5.pom
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/layout/7.2.5/layout-7.2.5.pom
+Progress (1): 1.7 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/layout/7.2.5/layout-7.2.5.pom (1.7 kB at 83 kB/s)
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/kernel/7.2.5/kernel-7.2.5.jar
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/io/7.2.5/io-7.2.5.jar
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/commons/7.2.5/commons-7.2.5.jar
+Downloading from spring-milestones: https://repo.spring.io/milestone/org/bouncycastle/bcpkix-jdk15on/1.70/bcpkix-jdk15on-1.70.jar
+Downloading from spring-milestones: https://repo.spring.io/milestone/org/bouncycastle/bcutil-jdk15on/1.70/bcutil-jdk15on-1.70.jar
+Downloading from spring-milestones: https://repo.spring.io/milestone/org/bouncycastle/bcprov-jdk15on/1.70/bcprov-jdk15on-1.70.jar
+Downloading from spring-milestones: https://repo.spring.io/milestone/com/itextpdf/layout/7.2.5/layout-7.2.5.jar
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/kernel/7.2.5/kernel-7.2.5.jar
+Progress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.1/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.2/1.2 MBProgress (1): 0.3/1.2 MBProgress (1): 0.3/1.2 MBProgress (1): 0.3/1.2 MBProgress (1): 0.3/1.2 MBProgress (1): 0.3/1.2 MBProgress (1): 0.3/1.2 MBProgress (1): 0.4/1.2 MBProgress (1): 0.4/1.2 MBProgress (1): 0.4/1.2 MBProgress (1): 0.4/1.2 MBProgress (1): 0.4/1.2 MBProgress (1): 0.4/1.2 MBProgress (1): 0.5/1.2 MBProgress (1): 0.5/1.2 MBProgress (1): 0.5/1.2 MBProgress (1): 0.5/1.2 MBProgress (1): 0.5/1.2 MBProgress (1): 0.5/1.2 MBProgress (1): 0.6/1.2 MBProgress (1): 0.6/1.2 MBProgress (1): 0.6/1.2 MBProgress (1): 0.6/1.2 MBProgress (1): 0.6/1.2 MBProgress (1): 0.6/1.2 MBProgress (1): 0.6/1.2 MBProgress (1): 0.7/1.2 MBProgress (1): 0.7/1.2 MBProgress (1): 0.7/1.2 MBProgress (1): 0.7/1.2 MBProgress (1): 0.7/1.2 MBProgress (1): 0.7/1.2 MBProgress (1): 0.8/1.2 MBProgress (1): 0.8/1.2 MBProgress (1): 0.8/1.2 MBProgress (1): 0.8/1.2 MBProgress (1): 0.8/1.2 MBProgress (1): 0.8/1.2 MBProgress (1): 0.9/1.2 MBProgress (1): 0.9/1.2 MBProgress (1): 0.9/1.2 MBProgress (1): 0.9/1.2 MBProgress (1): 0.9/1.2 MBProgress (1): 0.9/1.2 MBProgress (1): 1.0/1.2 MBProgress (1): 1.0/1.2 MBProgress (1): 1.0/1.2 MBProgress (1): 1.0/1.2 MBProgress (1): 1.0/1.2 MBProgress (1): 1.0/1.2 MBProgress (1): 1.0/1.2 MBProgress (1): 1.1/1.2 MBProgress (1): 1.1/1.2 MBProgress (1): 1.1/1.2 MBProgress (1): 1.1/1.2 MBProgress (1): 1.1/1.2 MBProgress (1): 1.1/1.2 MBProgress (1): 1.2/1.2 MBProgress (1): 1.2/1.2 MBProgress (1): 1.2/1.2 MBProgress (1): 1.2/1.2 MBProgress (1): 1.2/1.2 MBProgress (1): 1.2 MB                        Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/kernel/7.2.5/kernel-7.2.5.jar (1.2 MB at 7.3 MB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/io/7.2.5/io-7.2.5.jar
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/commons/7.2.5/commons-7.2.5.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcpkix-jdk15on/1.70/bcpkix-jdk15on-1.70.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcutil-jdk15on/1.70/bcutil-jdk15on-1.70.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15on/1.70/bcprov-jdk15on-1.70.jar
+Progress (1): 3.2/807 kBProgress (1): 20/807 kB Progress (1): 36/807 kBProgress (1): 52/807 kBProgress (1): 69/807 kBProgress (1): 85/807 kBProgress (1): 102/807 kBProgress (1): 118/807 kBProgress (1): 134/807 kBProgress (1): 151/807 kBProgress (1): 167/807 kBProgress (1): 183/807 kBProgress (1): 200/807 kBProgress (1): 216/807 kBProgress (1): 233/807 kBProgress (1): 249/807 kBProgress (1): 265/807 kBProgress (1): 282/807 kBProgress (1): 298/807 kBProgress (1): 314/807 kBProgress (1): 331/807 kBProgress (1): 347/807 kBProgress (1): 364/807 kBProgress (1): 380/807 kBProgress (1): 396/807 kBProgress (1): 413/807 kBProgress (1): 429/807 kBProgress (2): 429/807 kB | 0.9/92 kBProgress (2): 429/807 kB | 2.3/92 kBProgress (2): 429/807 kB | 3.6/92 kBProgress (2): 429/807 kB | 5.0/92 kBProgress (2): 429/807 kB | 6.4/92 kBProgress (2): 429/807 kB | 7.7/92 kBProgress (2): 446/807 kB | 7.7/92 kBProgress (2): 462/807 kB | 7.7/92 kBProgress (2): 478/807 kB | 7.7/92 kBProgress (2): 495/807 kB | 7.7/92 kBProgress (2): 495/807 kB | 9.1/92 kBProgress (2): 495/807 kB | 10/92 kB Progress (2): 495/807 kB | 12/92 kBProgress (2): 495/807 kB | 12/92 kBProgress (2): 495/807 kB | 14/92 kBProgress (2): 495/807 kB | 15/92 kBProgress (2): 495/807 kB | 16/92 kBProgress (2): 495/807 kB | 18/92 kBProgress (2): 495/807 kB | 19/92 kBProgress (2): 495/807 kB | 21/92 kBProgress (2): 495/807 kB | 22/92 kBProgress (2): 495/807 kB | 23/92 kBProgress (2): 495/807 kB | 25/92 kBProgress (2): 495/807 kB | 26/92 kBProgress (2): 495/807 kB | 27/92 kBProgress (2): 511/807 kB | 27/92 kBProgress (2): 527/807 kB | 27/92 kBProgress (2): 544/807 kB | 27/92 kBProgress (2): 560/807 kB | 27/92 kBProgress (2): 560/807 kB | 29/92 kBProgress (2): 560/807 kB | 30/92 kBProgress (2): 560/807 kB | 31/92 kBProgress (2): 560/807 kB | 33/92 kBProgress (2): 560/807 kB | 34/92 kBProgress (2): 560/807 kB | 36/92 kBProgress (2): 560/807 kB | 37/92 kBProgress (2): 560/807 kB | 38/92 kBProgress (2): 560/807 kB | 40/92 kBProgress (2): 560/807 kB | 41/92 kBProgress (2): 560/807 kB | 42/92 kBProgress (2): 560/807 kB | 44/92 kBProgress (2): 560/807 kB | 45/92 kBProgress (2): 560/807 kB | 47/92 kBProgress (2): 560/807 kB | 48/92 kBProgress (2): 560/807 kB | 49/92 kBProgress (2): 560/807 kB | 51/92 kBProgress (2): 560/807 kB | 52/92 kBProgress (2): 560/807 kB | 53/92 kBProgress (2): 560/807 kB | 55/92 kBProgress (3): 560/807 kB | 55/92 kB | 0.9/483 kBProgress (3): 560/807 kB | 55/92 kB | 2.3/483 kBProgress (3): 560/807 kB | 55/92 kB | 3.6/483 kBProgress (4): 560/807 kB | 55/92 kB | 3.6/483 kB | 0/5.9 MBProgress (4): 560/807 kB | 55/92 kB | 5.0/483 kB | 0/5.9 MBProgress (4): 560/807 kB | 55/92 kB | 6.4/483 kB | 0/5.9 MBProgress (4): 560/807 kB | 55/92 kB | 7.7/483 kB | 0/5.9 MBProgress (4): 560/807 kB | 55/92 kB | 9.1/483 kB | 0/5.9 MBProgress (4): 560/807 kB | 55/92 kB | 10/483 kB | 0/5.9 MB Progress (4): 577/807 kB | 55/92 kB | 10/483 kB | 0/5.9 MBProgress (4): 577/807 kB | 55/92 kB | 12/483 kB | 0/5.9 MBProgress (4): 577/807 kB | 55/92 kB | 13/483 kB | 0/5.9 MBProgress (4): 577/807 kB | 55/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 577/807 kB | 55/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 593/807 kB | 55/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 609/807 kB | 55/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 626/807 kB | 55/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 55/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 55/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 55/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 59/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 59/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 59/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 63/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 63/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 63/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 67/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 67/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 67/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 72/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 72/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 76/92 kB | 15/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 76/92 kB | 17/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 76/92 kB | 18/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 80/92 kB | 18/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 80/92 kB | 20/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 80/92 kB | 21/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 84/92 kB | 21/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 84/92 kB | 22/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 84/92 kB | 24/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 89/92 kB | 24/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 89/92 kB | 25/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 89/92 kB | 26/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 92 kB | 26/483 kB | 0/5.9 MB   Progress (4): 642/807 kB | 92 kB | 28/483 kB | 0/5.9 MBProgress (4): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MBProgress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 0.9/964 kBProgress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 2.3/964 kBProgress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 3.6/964 kBProgress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 5.0/964 kBProgress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 6.4/964 kBProgress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 7.7/964 kBProgress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 9.1/964 kBProgress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 10/964 kB Progress (5): 642/807 kB | 92 kB | 29/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 31/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 32/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 33/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 35/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 36/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 37/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 39/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 40/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 41/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 43/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 44/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 46/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 47/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 48/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 50/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 51/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 52/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (5): 642/807 kB | 92 kB | 54/483 kB | 0/5.9 MB | 12/964 kB                                                                   Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/commons/7.2.5/commons-7.2.5.jar (92 kB at 629 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/com/itextpdf/layout/7.2.5/layout-7.2.5.jar
+Progress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 12/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 14/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 15/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 16/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 18/964 kBProgress (4): 642/807 kB | 54/483 kB | 0/5.9 MB | 19/964 kBProgress (4): 659/807 kB | 54/483 kB | 0/5.9 MB | 19/964 kBProgress (4): 659/807 kB | 54/483 kB | 0/5.9 MB | 21/964 kBProgress (4): 659/807 kB | 54/483 kB | 0/5.9 MB | 22/964 kBProgress (4): 659/807 kB | 54/483 kB | 0/5.9 MB | 23/964 kBProgress (4): 659/807 kB | 54/483 kB | 0/5.9 MB | 25/964 kBProgress (4): 675/807 kB | 54/483 kB | 0/5.9 MB | 25/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 25/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 26/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 27/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 29/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 30/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 54/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 55/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 59/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 64/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 68/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 72/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 31/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 33/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 34/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 36/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 37/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 38/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 40/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 41/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 42/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 44/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 45/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 47/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 48/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 49/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 51/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 52/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 53/964 kBProgress (4): 691/807 kB | 76/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 691/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 691/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 691/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 691/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 691/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 691/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 708/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 708/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 708/807 kB | 81/483 kB | 0/5.9 MB | 55/964 kBProgress (4): 708/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 708/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 708/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 724/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 724/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 724/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 724/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 740/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 740/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 740/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 757/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 81/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 85/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 89/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 93/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 97/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 102/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 106/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 110/483 kB | 0.1/5.9 MB | 55/964 kBProgress (4): 773/807 kB | 110/483 kB | 0.1/5.9 MB | 59/964 kBProgress (4): 773/807 kB | 110/483 kB | 0.1/5.9 MB | 63/964 kBProgress (4): 773/807 kB | 110/483 kB | 0.1/5.9 MB | 67/964 kBProgress (4): 773/807 kB | 110/483 kB | 0.1/5.9 MB | 67/964 kBProgress (4): 773/807 kB | 110/483 kB | 0.1/5.9 MB | 67/964 kBProgress (4): 773/807 kB | 110/483 kB | 0.1/5.9 MB | 67/964 kBProgress (4): 773/807 kB | 110/483 kB | 0.1/5.9 MB | 67/964 kBProgress (4): 790/807 kB | 110/483 kB | 0.1/5.9 MB | 67/964 kBProgress (4): 806/807 kB | 110/483 kB | 0.1/5.9 MB | 67/964 kBProgress (4): 807 kB | 110/483 kB | 0.1/5.9 MB | 67/964 kB    Progress (4): 807 kB | 110/483 kB | 0.1/5.9 MB | 72/964 kBProgress (4): 807 kB | 110/483 kB | 0.1/5.9 MB | 76/964 kBProgress (4): 807 kB | 110/483 kB | 0.1/5.9 MB | 80/964 kBProgress (4): 807 kB | 110/483 kB | 0.1/5.9 MB | 84/964 kBProgress (4): 807 kB | 110/483 kB | 0.1/5.9 MB | 89/964 kB                                                          Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/io/7.2.5/io-7.2.5.jar (807 kB at 4.3 MB/s)
+Progress (3): 110/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 110/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 110/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 110/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 110/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 114/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 119/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 123/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 127/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 130/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 134/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 139/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 143/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 147/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 151/483 kB | 0.1/5.9 MB | 89/964 kBProgress (3): 151/483 kB | 0.1/5.9 MB | 93/964 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 93/964 kB | 3.8/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 97/964 kB | 3.8/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 101/964 kB | 3.8/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 101/964 kB | 8.0/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 105/964 kB | 8.0/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 105/964 kB | 12/548 kB Progress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 12/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 15/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 15/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 20/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 20/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 24/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 24/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 28/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 28/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 32/548 kBProgress (4): 151/483 kB | 0.1/5.9 MB | 110/964 kB | 32/548 kBProgress (4): 156/483 kB | 0.1/5.9 MB | 110/964 kB | 32/548 kBProgress (4): 156/483 kB | 0.1/5.9 MB | 114/964 kB | 32/548 kBProgress (4): 156/483 kB | 0.1/5.9 MB | 118/964 kB | 32/548 kBProgress (4): 156/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 156/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 156/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 156/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 156/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 160/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 164/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 168/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 172/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 177/483 kB | 0.1/5.9 MB | 122/964 kB | 32/548 kBProgress (4): 177/483 kB | 0.1/5.9 MB | 122/964 kB | 37/548 kBProgress (4): 181/483 kB | 0.1/5.9 MB | 122/964 kB | 37/548 kBProgress (4): 181/483 kB | 0.1/5.9 MB | 122/964 kB | 41/548 kBProgress (4): 185/483 kB | 0.1/5.9 MB | 122/964 kB | 41/548 kBProgress (4): 185/483 kB | 0.1/5.9 MB | 122/964 kB | 45/548 kBProgress (4): 189/483 kB | 0.1/5.9 MB | 122/964 kB | 45/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 122/964 kB | 45/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 122/964 kB | 49/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 127/964 kB | 49/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 131/964 kB | 49/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 135/964 kB | 49/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 139/964 kB | 49/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 143/964 kB | 49/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 143/964 kB | 54/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 143/964 kB | 58/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 148/964 kB | 58/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 152/964 kB | 58/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 152/964 kB | 62/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 152/964 kB | 66/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 156/964 kB | 66/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 160/964 kB | 66/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 160/964 kB | 70/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 165/964 kB | 70/548 kBProgress (4): 194/483 kB | 0.1/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 194/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 198/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 202/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 206/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 210/483 kB | 0.2/5.9 MB | 165/964 kB | 75/548 kBProgress (4): 210/483 kB | 0.2/5.9 MB | 165/964 kB | 79/548 kBProgress (4): 215/483 kB | 0.2/5.9 MB | 165/964 kB | 79/548 kBProgress (4): 215/483 kB | 0.2/5.9 MB | 165/964 kB | 83/548 kBProgress (4): 219/483 kB | 0.2/5.9 MB | 165/964 kB | 83/548 kBProgress (4): 219/483 kB | 0.2/5.9 MB | 165/964 kB | 87/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 165/964 kB | 87/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 165/964 kB | 92/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 165/964 kB | 96/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 165/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 169/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 173/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 177/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 181/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 186/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 190/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 194/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 198/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 203/964 kB | 100/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 203/964 kB | 104/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 207/964 kB | 104/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 211/964 kB | 104/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 211/964 kB | 108/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 108/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 113/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 113/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 117/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 121/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 121/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 125/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 125/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 130/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 130/548 kBProgress (4): 223/483 kB | 0.2/5.9 MB | 215/964 kB | 130/548 kBProgress (4): 240/483 kB | 0.2/5.9 MB | 215/964 kB | 130/548 kBProgress (4): 240/483 kB | 0.2/5.9 MB | 215/964 kB | 130/548 kBProgress (4): 240/483 kB | 0.2/5.9 MB | 215/964 kB | 130/548 kBProgress (4): 240/483 kB | 0.2/5.9 MB | 215/964 kB | 130/548 kBProgress (4): 256/483 kB | 0.2/5.9 MB | 215/964 kB | 130/548 kBProgress (4): 256/483 kB | 0.2/5.9 MB | 215/964 kB | 146/548 kBProgress (4): 261/483 kB | 0.2/5.9 MB | 215/964 kB | 146/548 kBProgress (4): 261/483 kB | 0.2/5.9 MB | 215/964 kB | 147/548 kBProgress (4): 278/483 kB | 0.2/5.9 MB | 215/964 kB | 147/548 kBProgress (4): 278/483 kB | 0.2/5.9 MB | 219/964 kB | 147/548 kBProgress (4): 278/483 kB | 0.2/5.9 MB | 224/964 kB | 147/548 kBProgress (4): 294/483 kB | 0.2/5.9 MB | 224/964 kB | 147/548 kBProgress (4): 294/483 kB | 0.2/5.9 MB | 224/964 kB | 163/548 kBProgress (4): 310/483 kB | 0.2/5.9 MB | 224/964 kB | 163/548 kBProgress (4): 310/483 kB | 0.2/5.9 MB | 224/964 kB | 179/548 kBProgress (4): 327/483 kB | 0.2/5.9 MB | 224/964 kB | 179/548 kBProgress (4): 327/483 kB | 0.2/5.9 MB | 224/964 kB | 196/548 kBProgress (4): 327/483 kB | 0.2/5.9 MB | 240/964 kB | 196/548 kBProgress (4): 327/483 kB | 0.2/5.9 MB | 240/964 kB | 212/548 kBProgress (4): 327/483 kB | 0.2/5.9 MB | 256/964 kB | 212/548 kBProgress (4): 327/483 kB | 0.2/5.9 MB | 256/964 kB | 212/548 kBProgress (4): 327/483 kB | 0.3/5.9 MB | 256/964 kB | 212/548 kBProgress (4): 327/483 kB | 0.3/5.9 MB | 256/964 kB | 212/548 kBProgress (4): 327/483 kB | 0.3/5.9 MB | 256/964 kB | 212/548 kBProgress (4): 327/483 kB | 0.3/5.9 MB | 273/964 kB | 212/548 kBProgress (4): 343/483 kB | 0.3/5.9 MB | 273/964 kB | 212/548 kBProgress (4): 343/483 kB | 0.3/5.9 MB | 273/964 kB | 228/548 kBProgress (4): 355/483 kB | 0.3/5.9 MB | 273/964 kB | 228/548 kBProgress (4): 355/483 kB | 0.3/5.9 MB | 273/964 kB | 245/548 kBProgress (4): 372/483 kB | 0.3/5.9 MB | 273/964 kB | 245/548 kBProgress (4): 372/483 kB | 0.3/5.9 MB | 273/964 kB | 261/548 kBProgress (4): 388/483 kB | 0.3/5.9 MB | 273/964 kB | 261/548 kBProgress (4): 388/483 kB | 0.3/5.9 MB | 273/964 kB | 278/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 273/964 kB | 278/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 274/964 kB | 278/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 291/964 kB | 278/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 291/964 kB | 278/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 291/964 kB | 278/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 291/964 kB | 278/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 291/964 kB | 278/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 291/964 kB | 294/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 307/964 kB | 294/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 307/964 kB | 310/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 324/964 kB | 310/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 324/964 kB | 327/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 340/964 kB | 327/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 340/964 kB | 343/548 kBProgress (4): 405/483 kB | 0.3/5.9 MB | 356/964 kB | 343/548 kBProgress (4): 405/483 kB | 0.4/5.9 MB | 356/964 kB | 343/548 kBProgress (4): 405/483 kB | 0.4/5.9 MB | 356/964 kB | 343/548 kBProgress (4): 405/483 kB | 0.4/5.9 MB | 356/964 kB | 343/548 kBProgress (4): 405/483 kB | 0.4/5.9 MB | 356/964 kB | 343/548 kBProgress (4): 421/483 kB | 0.4/5.9 MB | 356/964 kB | 343/548 kBProgress (4): 421/483 kB | 0.4/5.9 MB | 356/964 kB | 360/548 kBProgress (4): 437/483 kB | 0.4/5.9 MB | 356/964 kB | 360/548 kBProgress (4): 437/483 kB | 0.4/5.9 MB | 356/964 kB | 376/548 kBProgress (4): 437/483 kB | 0.4/5.9 MB | 373/964 kB | 376/548 kBProgress (4): 454/483 kB | 0.4/5.9 MB | 373/964 kB | 376/548 kBProgress (4): 454/483 kB | 0.4/5.9 MB | 389/964 kB | 376/548 kBProgress (4): 454/483 kB | 0.4/5.9 MB | 406/964 kB | 376/548 kBProgress (4): 470/483 kB | 0.4/5.9 MB | 406/964 kB | 376/548 kBProgress (4): 483 kB | 0.4/5.9 MB | 406/964 kB | 376/548 kB                                                               Downloaded from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcutil-jdk15on/1.70/bcutil-jdk15on-1.70.jar (483 kB at 2.1 MB/s)
+Progress (3): 0.4/5.9 MB | 406/964 kB | 376/548 kBProgress (3): 0.4/5.9 MB | 406/964 kB | 392/548 kBProgress (3): 0.4/5.9 MB | 406/964 kB | 392/548 kBProgress (3): 0.4/5.9 MB | 406/964 kB | 409/548 kBProgress (3): 0.4/5.9 MB | 422/964 kB | 409/548 kBProgress (3): 0.4/5.9 MB | 438/964 kB | 409/548 kBProgress (3): 0.4/5.9 MB | 455/964 kB | 409/548 kBProgress (3): 0.5/5.9 MB | 455/964 kB | 409/548 kBProgress (3): 0.5/5.9 MB | 455/964 kB | 409/548 kBProgress (3): 0.5/5.9 MB | 471/964 kB | 409/548 kBProgress (3): 0.5/5.9 MB | 471/964 kB | 425/548 kBProgress (3): 0.5/5.9 MB | 487/964 kB | 425/548 kBProgress (3): 0.5/5.9 MB | 487/964 kB | 441/548 kBProgress (3): 0.5/5.9 MB | 504/964 kB | 441/548 kBProgress (3): 0.5/5.9 MB | 504/964 kB | 458/548 kBProgress (3): 0.5/5.9 MB | 504/964 kB | 459/548 kBProgress (3): 0.5/5.9 MB | 520/964 kB | 459/548 kBProgress (3): 0.5/5.9 MB | 520/964 kB | 459/548 kBProgress (3): 0.5/5.9 MB | 520/964 kB | 459/548 kBProgress (3): 0.5/5.9 MB | 520/964 kB | 459/548 kBProgress (3): 0.5/5.9 MB | 520/964 kB | 475/548 kBProgress (3): 0.5/5.9 MB | 520/964 kB | 492/548 kBProgress (3): 0.5/5.9 MB | 520/964 kB | 508/548 kBProgress (3): 0.5/5.9 MB | 520/964 kB | 508/548 kBProgress (3): 0.6/5.9 MB | 520/964 kB | 508/548 kBProgress (3): 0.6/5.9 MB | 537/964 kB | 508/548 kBProgress (3): 0.6/5.9 MB | 553/964 kB | 508/548 kBProgress (3): 0.6/5.9 MB | 553/964 kB | 508/548 kBProgress (3): 0.6/5.9 MB | 553/964 kB | 524/548 kBProgress (3): 0.6/5.9 MB | 553/964 kB | 541/548 kBProgress (3): 0.6/5.9 MB | 553/964 kB | 548 kB    Progress (3): 0.6/5.9 MB | 569/964 kB | 548 kBProgress (3): 0.6/5.9 MB | 569/964 kB | 548 kBProgress (3): 0.6/5.9 MB | 569/964 kB | 548 kBProgress (3): 0.6/5.9 MB | 586/964 kB | 548 kB                                              Downloaded from central: https://repo.maven.apache.org/maven2/com/itextpdf/layout/7.2.5/layout-7.2.5.jar (548 kB at 2.3 MB/s)
+Progress (2): 0.6/5.9 MB | 602/964 kBProgress (2): 0.6/5.9 MB | 618/964 kBProgress (2): 0.6/5.9 MB | 618/964 kBProgress (2): 0.6/5.9 MB | 618/964 kBProgress (2): 0.6/5.9 MB | 635/964 kBProgress (2): 0.6/5.9 MB | 651/964 kBProgress (2): 0.7/5.9 MB | 651/964 kBProgress (2): 0.7/5.9 MB | 668/964 kBProgress (2): 0.7/5.9 MB | 668/964 kBProgress (2): 0.7/5.9 MB | 668/964 kBProgress (2): 0.7/5.9 MB | 684/964 kBProgress (2): 0.7/5.9 MB | 684/964 kBProgress (2): 0.7/5.9 MB | 700/964 kBProgress (2): 0.7/5.9 MB | 717/964 kBProgress (2): 0.7/5.9 MB | 733/964 kBProgress (2): 0.7/5.9 MB | 733/964 kBProgress (2): 0.7/5.9 MB | 733/964 kBProgress (2): 0.8/5.9 MB | 733/964 kBProgress (2): 0.8/5.9 MB | 733/964 kBProgress (2): 0.8/5.9 MB | 750/964 kBProgress (2): 0.8/5.9 MB | 766/964 kBProgress (2): 0.8/5.9 MB | 782/964 kBProgress (2): 0.8/5.9 MB | 799/964 kBProgress (2): 0.8/5.9 MB | 799/964 kBProgress (2): 0.8/5.9 MB | 799/964 kBProgress (2): 0.8/5.9 MB | 799/964 kBProgress (2): 0.8/5.9 MB | 815/964 kBProgress (2): 0.8/5.9 MB | 831/964 kBProgress (2): 0.8/5.9 MB | 848/964 kBProgress (2): 0.8/5.9 MB | 848/964 kBProgress (2): 0.9/5.9 MB | 848/964 kBProgress (2): 0.9/5.9 MB | 858/964 kBProgress (2): 0.9/5.9 MB | 858/964 kBProgress (2): 0.9/5.9 MB | 858/964 kBProgress (2): 0.9/5.9 MB | 874/964 kBProgress (2): 0.9/5.9 MB | 891/964 kBProgress (2): 0.9/5.9 MB | 891/964 kBProgress (2): 0.9/5.9 MB | 891/964 kBProgress (2): 0.9/5.9 MB | 907/964 kBProgress (2): 0.9/5.9 MB | 923/964 kBProgress (2): 0.9/5.9 MB | 940/964 kBProgress (2): 0.9/5.9 MB | 940/964 kBProgress (2): 0.9/5.9 MB | 940/964 kBProgress (2): 0.9/5.9 MB | 956/964 kBProgress (2): 0.9/5.9 MB | 964 kB    Progress (2): 1.0/5.9 MB | 964 kBProgress (2): 1.0/5.9 MB | 964 kBProgress (2): 1.0/5.9 MB | 964 kB                                 Downloaded from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcpkix-jdk15on/1.70/bcpkix-jdk15on-1.70.jar (964 kB at 3.8 MB/s)
+Progress (1): 1.0/5.9 MBProgress (1): 1.0/5.9 MBProgress (1): 1.0/5.9 MBProgress (1): 1.1/5.9 MBProgress (1): 1.1/5.9 MBProgress (1): 1.1/5.9 MBProgress (1): 1.1/5.9 MBProgress (1): 1.1/5.9 MBProgress (1): 1.1/5.9 MBProgress (1): 1.2/5.9 MBProgress (1): 1.2/5.9 MBProgress (1): 1.2/5.9 MBProgress (1): 1.2/5.9 MBProgress (1): 1.2/5.9 MBProgress (1): 1.2/5.9 MBProgress (1): 1.3/5.9 MBProgress (1): 1.3/5.9 MBProgress (1): 1.3/5.9 MBProgress (1): 1.3/5.9 MBProgress (1): 1.3/5.9 MBProgress (1): 1.3/5.9 MBProgress (1): 1.4/5.9 MBProgress (1): 1.4/5.9 MBProgress (1): 1.4/5.9 MBProgress (1): 1.4/5.9 MBProgress (1): 1.4/5.9 MBProgress (1): 1.4/5.9 MBProgress (1): 1.5/5.9 MBProgress (1): 1.5/5.9 MBProgress (1): 1.5/5.9 MBProgress (1): 1.5/5.9 MBProgress (1): 1.5/5.9 MBProgress (1): 1.5/5.9 MBProgress (1): 1.6/5.9 MBProgress (1): 1.6/5.9 MBProgress (1): 1.6/5.9 MBProgress (1): 1.6/5.9 MBProgress (1): 1.6/5.9 MBProgress (1): 1.6/5.9 MBProgress (1): 1.7/5.9 MBProgress (1): 1.7/5.9 MBProgress (1): 1.7/5.9 MBProgress (1): 1.7/5.9 MBProgress (1): 1.7/5.9 MBProgress (1): 1.7/5.9 MBProgress (1): 1.8/5.9 MBProgress (1): 1.8/5.9 MBProgress (1): 1.8/5.9 MBProgress (1): 1.8/5.9 MBProgress (1): 1.8/5.9 MBProgress (1): 1.8/5.9 MBProgress (1): 1.8/5.9 MBProgress (1): 1.8/5.9 MBProgress (1): 1.9/5.9 MBProgress (1): 1.9/5.9 MBProgress (1): 1.9/5.9 MBProgress (1): 1.9/5.9 MBProgress (1): 1.9/5.9 MBProgress (1): 1.9/5.9 MBProgress (1): 1.9/5.9 MBProgress (1): 2.0/5.9 MBProgress (1): 2.0/5.9 MBProgress (1): 2.0/5.9 MBProgress (1): 2.0/5.9 MBProgress (1): 2.0/5.9 MBProgress (1): 2.0/5.9 MBProgress (1): 2.1/5.9 MBProgress (1): 2.1/5.9 MBProgress (1): 2.1/5.9 MBProgress (1): 2.1/5.9 MBProgress (1): 2.1/5.9 MBProgress (1): 2.1/5.9 MBProgress (1): 2.2/5.9 MBProgress (1): 2.2/5.9 MBProgress (1): 2.2/5.9 MBProgress (1): 2.2/5.9 MBProgress (1): 2.2/5.9 MBProgress (1): 2.2/5.9 MBProgress (1): 2.3/5.9 MBProgress (1): 2.3/5.9 MBProgress (1): 2.3/5.9 MBProgress (1): 2.3/5.9 MBProgress (1): 2.3/5.9 MBProgress (1): 2.3/5.9 MBProgress (1): 2.4/5.9 MBProgress (1): 2.4/5.9 MBProgress (1): 2.4/5.9 MBProgress (1): 2.4/5.9 MBProgress (1): 2.4/5.9 MBProgress (1): 2.4/5.9 MBProgress (1): 2.5/5.9 MBProgress (1): 2.5/5.9 MBProgress (1): 2.5/5.9 MBProgress (1): 2.5/5.9 MBProgress (1): 2.5/5.9 MBProgress (1): 2.5/5.9 MBProgress (1): 2.6/5.9 MBProgress (1): 2.6/5.9 MBProgress (1): 2.6/5.9 MBProgress (1): 2.6/5.9 MBProgress (1): 2.6/5.9 MBProgress (1): 2.6/5.9 MBProgress (1): 2.7/5.9 MBProgress (1): 2.7/5.9 MBProgress (1): 2.7/5.9 MBProgress (1): 2.7/5.9 MBProgress (1): 2.7/5.9 MBProgress (1): 2.7/5.9 MBProgress (1): 2.8/5.9 MBProgress (1): 2.8/5.9 MBProgress (1): 2.8/5.9 MBProgress (1): 2.8/5.9 MBProgress (1): 2.8/5.9 MBProgress (1): 2.8/5.9 MBProgress (1): 2.8/5.9 MBProgress (1): 2.9/5.9 MBProgress (1): 2.9/5.9 MBProgress (1): 2.9/5.9 MBProgress (1): 2.9/5.9 MBProgress (1): 2.9/5.9 MBProgress (1): 2.9/5.9 MBProgress (1): 3.0/5.9 MBProgress (1): 3.0/5.9 MBProgress (1): 3.0/5.9 MBProgress (1): 3.0/5.9 MBProgress (1): 3.0/5.9 MBProgress (1): 3.0/5.9 MBProgress (1): 3.1/5.9 MBProgress (1): 3.1/5.9 MBProgress (1): 3.1/5.9 MBProgress (1): 3.1/5.9 MBProgress (1): 3.1/5.9 MBProgress (1): 3.1/5.9 MBProgress (1): 3.2/5.9 MBProgress (1): 3.2/5.9 MBProgress (1): 3.2/5.9 MBProgress (1): 3.2/5.9 MBProgress (1): 3.2/5.9 MBProgress (1): 3.2/5.9 MBProgress (1): 3.2/5.9 MBProgress (1): 3.3/5.9 MBProgress (1): 3.3/5.9 MBProgress (1): 3.3/5.9 MBProgress (1): 3.3/5.9 MBProgress (1): 3.3/5.9 MBProgress (1): 3.3/5.9 MBProgress (1): 3.4/5.9 MBProgress (1): 3.4/5.9 MBProgress (1): 3.4/5.9 MBProgress (1): 3.4/5.9 MBProgress (1): 3.4/5.9 MBProgress (1): 3.4/5.9 MBProgress (1): 3.5/5.9 MBProgress (1): 3.5/5.9 MBProgress (1): 3.5/5.9 MBProgress (1): 3.5/5.9 MBProgress (1): 3.5/5.9 MBProgress (1): 3.5/5.9 MBProgress (1): 3.5/5.9 MBProgress (1): 3.6/5.9 MBProgress (1): 3.6/5.9 MBProgress (1): 3.6/5.9 MBProgress (1): 3.6/5.9 MBProgress (1): 3.6/5.9 MBProgress (1): 3.6/5.9 MBProgress (1): 3.7/5.9 MBProgress (1): 3.7/5.9 MBProgress (1): 3.7/5.9 MBProgress (1): 3.7/5.9 MBProgress (1): 3.7/5.9 MBProgress (1): 3.7/5.9 MBProgress (1): 3.8/5.9 MBProgress (1): 3.8/5.9 MBProgress (1): 3.8/5.9 MBProgress (1): 3.8/5.9 MBProgress (1): 3.8/5.9 MBProgress (1): 3.8/5.9 MBProgress (1): 3.9/5.9 MBProgress (1): 3.9/5.9 MBProgress (1): 3.9/5.9 MBProgress (1): 3.9/5.9 MBProgress (1): 3.9/5.9 MBProgress (1): 3.9/5.9 MBProgress (1): 4.0/5.9 MBProgress (1): 4.0/5.9 MBProgress (1): 4.0/5.9 MBProgress (1): 4.0/5.9 MBProgress (1): 4.0/5.9 MBProgress (1): 4.0/5.9 MBProgress (1): 4.1/5.9 MBProgress (1): 4.1/5.9 MBProgress (1): 4.1/5.9 MBProgress (1): 4.1/5.9 MBProgress (1): 4.1/5.9 MBProgress (1): 4.1/5.9 MBProgress (1): 4.2/5.9 MBProgress (1): 4.2/5.9 MBProgress (1): 4.2/5.9 MBProgress (1): 4.2/5.9 MBProgress (1): 4.2/5.9 MBProgress (1): 4.2/5.9 MBProgress (1): 4.3/5.9 MBProgress (1): 4.3/5.9 MBProgress (1): 4.3/5.9 MBProgress (1): 4.3/5.9 MBProgress (1): 4.3/5.9 MBProgress (1): 4.3/5.9 MBProgress (1): 4.4/5.9 MBProgress (1): 4.4/5.9 MBProgress (1): 4.4/5.9 MBProgress (1): 4.4/5.9 MBProgress (1): 4.4/5.9 MBProgress (1): 4.4/5.9 MBProgress (1): 4.4/5.9 MBProgress (1): 4.5/5.9 MBProgress (1): 4.5/5.9 MBProgress (1): 4.5/5.9 MBProgress (1): 4.5/5.9 MBProgress (1): 4.5/5.9 MBProgress (1): 4.5/5.9 MBProgress (1): 4.6/5.9 MBProgress (1): 4.6/5.9 MBProgress (1): 4.6/5.9 MBProgress (1): 4.6/5.9 MBProgress (1): 4.6/5.9 MBProgress (1): 4.6/5.9 MBProgress (1): 4.7/5.9 MBProgress (1): 4.7/5.9 MBProgress (1): 4.7/5.9 MBProgress (1): 4.7/5.9 MBProgress (1): 4.7/5.9 MBProgress (1): 4.7/5.9 MBProgress (1): 4.8/5.9 MBProgress (1): 4.8/5.9 MBProgress (1): 4.8/5.9 MBProgress (1): 4.8/5.9 MBProgress (1): 4.8/5.9 MBProgress (1): 4.8/5.9 MBProgress (1): 4.9/5.9 MBProgress (1): 4.9/5.9 MBProgress (1): 4.9/5.9 MBProgress (1): 4.9/5.9 MBProgress (1): 4.9/5.9 MBProgress (1): 4.9/5.9 MBProgress (1): 5.0/5.9 MBProgress (1): 5.0/5.9 MBProgress (1): 5.0/5.9 MBProgress (1): 5.0/5.9 MBProgress (1): 5.0/5.9 MBProgress (1): 5.0/5.9 MBProgress (1): 5.0/5.9 MBProgress (1): 5.1/5.9 MBProgress (1): 5.1/5.9 MBProgress (1): 5.1/5.9 MBProgress (1): 5.1/5.9 MBProgress (1): 5.1/5.9 MBProgress (1): 5.1/5.9 MBProgress (1): 5.2/5.9 MBProgress (1): 5.2/5.9 MBProgress (1): 5.2/5.9 MBProgress (1): 5.2/5.9 MBProgress (1): 5.2/5.9 MBProgress (1): 5.2/5.9 MBProgress (1): 5.3/5.9 MBProgress (1): 5.3/5.9 MBProgress (1): 5.3/5.9 MBProgress (1): 5.3/5.9 MBProgress (1): 5.3/5.9 MBProgress (1): 5.3/5.9 MBProgress (1): 5.4/5.9 MBProgress (1): 5.4/5.9 MBProgress (1): 5.4/5.9 MBProgress (1): 5.4/5.9 MBProgress (1): 5.4/5.9 MBProgress (1): 5.4/5.9 MBProgress (1): 5.5/5.9 MBProgress (1): 5.5/5.9 MBProgress (1): 5.5/5.9 MBProgress (1): 5.5/5.9 MBProgress (1): 5.5/5.9 MBProgress (1): 5.5/5.9 MBProgress (1): 5.6/5.9 MBProgress (1): 5.6/5.9 MBProgress (1): 5.6/5.9 MBProgress (1): 5.6/5.9 MBProgress (1): 5.6/5.9 MBProgress (1): 5.6/5.9 MBProgress (1): 5.7/5.9 MBProgress (1): 5.7/5.9 MBProgress (1): 5.7/5.9 MBProgress (1): 5.7/5.9 MBProgress (1): 5.7/5.9 MBProgress (1): 5.7/5.9 MBProgress (1): 5.8/5.9 MBProgress (1): 5.8/5.9 MBProgress (1): 5.8/5.9 MBProgress (1): 5.8/5.9 MBProgress (1): 5.8/5.9 MBProgress (1): 5.8/5.9 MBProgress (1): 5.9/5.9 MBProgress (1): 5.9 MB                        Downloaded from central: https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15on/1.70/bcprov-jdk15on-1.70.jar (5.9 MB at 13 MB/s)
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ sheba-ledger-core-server ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 14 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ sheba-ledger-core-server ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 160 source files with javac [debug parameters release 21] to target/classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/XGBoostModelService.java: /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/XGBoostModelService.java uses or overrides a deprecated API.
+[INFO] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/XGBoostModelService.java: Recompile with -Xlint:deprecation for details.
+[INFO] Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[14,1] cannot find symbol
+  symbol:   static CHAT_MEMORY_RETRIEVAL_SIZE_KEY
+  location: class org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[4,51] package com.shebaledger.core.credit_scoring.service does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[24,19] cannot find symbol
+  symbol:   class XGBoostModelService
+  location: class com.shebaledger.core.chatbot.functions.MemberFinancialFunctions
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[27,36] cannot find symbol
+  symbol:   class XGBoostModelService
+  location: class com.shebaledger.core.chatbot.functions.MemberFinancialFunctions
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[5,40] package io.swagger.v3.oas.models.servers does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[12,12] cannot find symbol
+  symbol:   class OpenAPI
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[2,1] package io.swagger.v3.oas.models does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[3,1] package io.swagger.v3.oas.models.info does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[4,1] package io.swagger.v3.oas.models.security does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[6,44] package org.springframework.data.redis.cache does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[7,49] package org.springframework.data.redis.connection does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[8,43] package org.springframework.data.redis.core does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[9,49] package org.springframework.data.redis.serializer does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[10,49] package org.springframework.data.redis.serializer does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[11,49] package org.springframework.data.redis.serializer does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[17,44] package org.springframework.data.redis.cache does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[23,56] cannot find symbol
+  symbol:   class RedisConnectionFactory
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[23,12] cannot find symbol
+  symbol:   class RedisTemplate
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[37,12] cannot find symbol
+  symbol:   class RedisCacheConfiguration
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[3,43] package org.springframework.data.redis.core does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[12,19] cannot find symbol
+  symbol:   class StringRedisTemplate
+  location: class com.shebaledger.core.security.TokenCacheService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[62,36] cannot find symbol
+  symbol:   class StringRedisTemplate
+  location: class com.shebaledger.core.security.TokenCacheService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[18,37] package org.apache.poi.xssf.usermodel does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[895,44] cannot find symbol
+  symbol:   class Workbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[931,35] cannot find symbol
+  symbol:   class Workbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[953,36] cannot find symbol
+  symbol:   class Workbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[976,35] cannot find symbol
+  symbol:   class Workbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[17,1] package org.apache.poi.ss.usermodel does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[15,26] package com.africastalking does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[16,26] package com.africastalking does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[73,13] cannot find symbol
+  symbol:   class SmsService
+  location: class com.shebaledger.core.service.CommunicationService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[277,40] package com.africastalking.sms does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java:[11,32] package org.jspecify.annotations does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java:[32,49] cannot find symbol
+  symbol:   class NonNull
+  location: class com.shebaledger.core.security.CoreJwtAuthenticationConverter
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[29,13] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[40,21] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[44,17] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[48,17] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[50,17] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[52,17] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[74,9] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.controller.ChatbotController
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[80,13] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.controller.ChatbotController
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[112,9] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.controller.ChatbotController
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[117,13] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.controller.ChatbotController
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[69,9] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[85,36] cannot find symbol
+  symbol:   variable CHAT_MEMORY_RETRIEVAL_SIZE_KEY
+  location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[89,13] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[93,13] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[111,9] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[126,36] cannot find symbol
+  symbol:   variable CHAT_MEMORY_RETRIEVAL_SIZE_KEY
+  location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[129,37] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[133,13] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[40,9] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[42,42] incompatible types: java.lang.String cannot be converted to java.util.UUID
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[50,21] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[61,9] cannot find symbol
+  symbol:   variable log
+  location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[63,42] incompatible types: java.lang.String cannot be converted to java.util.UUID
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[64,50] cannot find symbol
+  symbol:   method findByMember_IdAndStatus(java.lang.String,java.lang.String)
+  location: variable loanRepository of type com.shebaledger.core.repository.LoanRepository
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[89,32] incompatible types: java.time.Instant cannot be converted to java.time.LocalDate
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[13,20] cannot find symbol
+  symbol:   class OpenAPI
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[14,27] cannot find symbol
+  symbol:   class Info
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[19,38] cannot find symbol
+  symbol:   class Server
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[20,38] cannot find symbol
+  symbol:   class SecurityRequirement
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[21,33] cannot find symbol
+  symbol:   class Components
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[23,53] package SecurityScheme does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[22,29] cannot find symbol
+  symbol:   class SecurityScheme
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[24,44] cannot find symbol
+  symbol:   class OAuthFlows
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[24,79] cannot find symbol
+  symbol:   class OAuthFlow
+  location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,9] cannot find symbol
+  symbol:   class Jackson2JsonRedisSerializer
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,62] cannot find symbol
+  symbol:   class Jackson2JsonRedisSerializer
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[28,9] cannot find symbol
+  symbol:   class RedisTemplate
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[28,54] cannot find symbol
+  symbol:   class RedisTemplate
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[30,39] cannot find symbol
+  symbol:   class StringRedisSerializer
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[32,43] cannot find symbol
+  symbol:   class StringRedisSerializer
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,9] cannot find symbol
+  symbol:   class Jackson2JsonRedisSerializer
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,62] cannot find symbol
+  symbol:   class Jackson2JsonRedisSerializer
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[42,16] cannot find symbol
+  symbol:   variable RedisCacheConfiguration
+  location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[45,63] package RedisSerializationContext does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[298,14] cannot find symbol
+  symbol:   class Workbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[298,32] cannot find symbol
+  symbol:   class XSSFWorkbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[299,13] cannot find symbol
+  symbol:   class Sheet
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[306,13] cannot find symbol
+  symbol:   class Row
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[307,13] cannot find symbol
+  symbol:   class CellStyle
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[308,13] cannot find symbol
+  symbol:   class Font
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[313,17] cannot find symbol
+  symbol:   class Cell
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[321,17] cannot find symbol
+  symbol:   class Row
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[591,14] cannot find symbol
+  symbol:   class Workbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[591,32] cannot find symbol
+  symbol:   class XSSFWorkbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[592,13] cannot find symbol
+  symbol:   class Sheet
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[610,13] cannot find symbol
+  symbol:   class Sheet
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[611,13] cannot find symbol
+  symbol:   class Row
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[618,17] cannot find symbol
+  symbol:   class Row
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[682,14] cannot find symbol
+  symbol:   class Workbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[682,32] cannot find symbol
+  symbol:   class XSSFWorkbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[683,13] cannot find symbol
+  symbol:   class Sheet
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[684,13] cannot find symbol
+  symbol:   class Row
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[692,17] cannot find symbol
+  symbol:   class Row
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[841,14] cannot find symbol
+  symbol:   class Workbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[841,32] cannot find symbol
+  symbol:   class XSSFWorkbook
+  location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[907,9] cannot find symbol
+  symbol:   class Sheet
+  location: class com.shebaledger.core.service.ReportService
+[INFO] 100 errors 
+[INFO] -------------------------------------------------------------
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  13.612 s
+[INFO] Finished at: 2026-04-30T07:45:53Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile (default-compile) on project sheba-ledger-core-server: Compilation failure: Compilation failure: 
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[14,1] cannot find symbol
+[ERROR]   symbol:   static CHAT_MEMORY_RETRIEVAL_SIZE_KEY
+[ERROR]   location: class org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[4,51] package com.shebaledger.core.credit_scoring.service does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[24,19] cannot find symbol
+[ERROR]   symbol:   class XGBoostModelService
+[ERROR]   location: class com.shebaledger.core.chatbot.functions.MemberFinancialFunctions
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[27,36] cannot find symbol
+[ERROR]   symbol:   class XGBoostModelService
+[ERROR]   location: class com.shebaledger.core.chatbot.functions.MemberFinancialFunctions
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[5,40] package io.swagger.v3.oas.models.servers does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[12,12] cannot find symbol
+[ERROR]   symbol:   class OpenAPI
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[2,1] package io.swagger.v3.oas.models does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[3,1] package io.swagger.v3.oas.models.info does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[4,1] package io.swagger.v3.oas.models.security does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[6,44] package org.springframework.data.redis.cache does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[7,49] package org.springframework.data.redis.connection does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[8,43] package org.springframework.data.redis.core does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[9,49] package org.springframework.data.redis.serializer does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[10,49] package org.springframework.data.redis.serializer does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[11,49] package org.springframework.data.redis.serializer does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[17,44] package org.springframework.data.redis.cache does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[23,56] cannot find symbol
+[ERROR]   symbol:   class RedisConnectionFactory
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[23,12] cannot find symbol
+[ERROR]   symbol:   class RedisTemplate
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[37,12] cannot find symbol
+[ERROR]   symbol:   class RedisCacheConfiguration
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[3,43] package org.springframework.data.redis.core does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[12,19] cannot find symbol
+[ERROR]   symbol:   class StringRedisTemplate
+[ERROR]   location: class com.shebaledger.core.security.TokenCacheService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[62,36] cannot find symbol
+[ERROR]   symbol:   class StringRedisTemplate
+[ERROR]   location: class com.shebaledger.core.security.TokenCacheService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[18,37] package org.apache.poi.xssf.usermodel does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[895,44] cannot find symbol
+[ERROR]   symbol:   class Workbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[931,35] cannot find symbol
+[ERROR]   symbol:   class Workbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[953,36] cannot find symbol
+[ERROR]   symbol:   class Workbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[976,35] cannot find symbol
+[ERROR]   symbol:   class Workbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[17,1] package org.apache.poi.ss.usermodel does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[15,26] package com.africastalking does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[16,26] package com.africastalking does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[73,13] cannot find symbol
+[ERROR]   symbol:   class SmsService
+[ERROR]   location: class com.shebaledger.core.service.CommunicationService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[277,40] package com.africastalking.sms does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java:[11,32] package org.jspecify.annotations does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java:[32,49] cannot find symbol
+[ERROR]   symbol:   class NonNull
+[ERROR]   location: class com.shebaledger.core.security.CoreJwtAuthenticationConverter
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[29,13] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[40,21] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[44,17] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[48,17] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[50,17] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[52,17] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[74,9] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.controller.ChatbotController
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[80,13] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.controller.ChatbotController
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[112,9] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.controller.ChatbotController
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[117,13] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.controller.ChatbotController
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[69,9] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[85,36] cannot find symbol
+[ERROR]   symbol:   variable CHAT_MEMORY_RETRIEVAL_SIZE_KEY
+[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[89,13] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[93,13] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[111,9] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[126,36] cannot find symbol
+[ERROR]   symbol:   variable CHAT_MEMORY_RETRIEVAL_SIZE_KEY
+[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[129,37] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[133,13] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[40,9] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[42,42] incompatible types: java.lang.String cannot be converted to java.util.UUID
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[50,21] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[61,9] cannot find symbol
+[ERROR]   symbol:   variable log
+[ERROR]   location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[63,42] incompatible types: java.lang.String cannot be converted to java.util.UUID
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[64,50] cannot find symbol
+[ERROR]   symbol:   method findByMember_IdAndStatus(java.lang.String,java.lang.String)
+[ERROR]   location: variable loanRepository of type com.shebaledger.core.repository.LoanRepository
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[89,32] incompatible types: java.time.Instant cannot be converted to java.time.LocalDate
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[13,20] cannot find symbol
+[ERROR]   symbol:   class OpenAPI
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[14,27] cannot find symbol
+[ERROR]   symbol:   class Info
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[19,38] cannot find symbol
+[ERROR]   symbol:   class Server
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[20,38] cannot find symbol
+[ERROR]   symbol:   class SecurityRequirement
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[21,33] cannot find symbol
+[ERROR]   symbol:   class Components
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[23,53] package SecurityScheme does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[22,29] cannot find symbol
+[ERROR]   symbol:   class SecurityScheme
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[24,44] cannot find symbol
+[ERROR]   symbol:   class OAuthFlows
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[24,79] cannot find symbol
+[ERROR]   symbol:   class OAuthFlow
+[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,9] cannot find symbol
+[ERROR]   symbol:   class Jackson2JsonRedisSerializer
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,62] cannot find symbol
+[ERROR]   symbol:   class Jackson2JsonRedisSerializer
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[28,9] cannot find symbol
+[ERROR]   symbol:   class RedisTemplate
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[28,54] cannot find symbol
+[ERROR]   symbol:   class RedisTemplate
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[30,39] cannot find symbol
+[ERROR]   symbol:   class StringRedisSerializer
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[32,43] cannot find symbol
+[ERROR]   symbol:   class StringRedisSerializer
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,9] cannot find symbol
+[ERROR]   symbol:   class Jackson2JsonRedisSerializer
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,62] cannot find symbol
+[ERROR]   symbol:   class Jackson2JsonRedisSerializer
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[42,16] cannot find symbol
+[ERROR]   symbol:   variable RedisCacheConfiguration
+[ERROR]   location: class com.shebaledger.core.config.RedisConfig
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[45,63] package RedisSerializationContext does not exist
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[298,14] cannot find symbol
+[ERROR]   symbol:   class Workbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[298,32] cannot find symbol
+[ERROR]   symbol:   class XSSFWorkbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[299,13] cannot find symbol
+[ERROR]   symbol:   class Sheet
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[306,13] cannot find symbol
+[ERROR]   symbol:   class Row
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[307,13] cannot find symbol
+[ERROR]   symbol:   class CellStyle
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[308,13] cannot find symbol
+[ERROR]   symbol:   class Font
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[313,17] cannot find symbol
+[ERROR]   symbol:   class Cell
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[321,17] cannot find symbol
+[ERROR]   symbol:   class Row
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[591,14] cannot find symbol
+[ERROR]   symbol:   class Workbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[591,32] cannot find symbol
+[ERROR]   symbol:   class XSSFWorkbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[592,13] cannot find symbol
+[ERROR]   symbol:   class Sheet
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[610,13] cannot find symbol
+[ERROR]   symbol:   class Sheet
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[611,13] cannot find symbol
+[ERROR]   symbol:   class Row
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[618,17] cannot find symbol
+[ERROR]   symbol:   class Row
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[682,14] cannot find symbol
+[ERROR]   symbol:   class Workbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[682,32] cannot find symbol
+[ERROR]   symbol:   class XSSFWorkbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[683,13] cannot find symbol
+[ERROR]   symbol:   class Sheet
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[684,13] cannot find symbol
+[ERROR]   symbol:   class Row
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[692,17] cannot find symbol
+[ERROR]   symbol:   class Row
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[841,14] cannot find symbol
+[ERROR]   symbol:   class Workbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[841,32] cannot find symbol
+[ERROR]   symbol:   class XSSFWorkbook
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[907,9] cannot find symbol
+[ERROR]   symbol:   class Sheet
+[ERROR]   location: class com.shebaledger.core.service.ReportService
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

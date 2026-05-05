@@ -8,19 +8,21 @@ version: "3.9"
 #   Identity Server: http://localhost:9000  (OAuth 2.1 / token issuer)
 #   Core Server:     http://localhost:8080/api/swagger-ui.html
 #
-# Default superuser: username=superuser  password=vsla_slm
+# Default superuser: username=superuser  client secret is configured via environment variables
 # ────────────────────────────────────────────────────────────────────────────
 
 services:
 
-  # ── PostgreSQL ─────────────────────────────────────────────────────────
+  # ── PostgreSQL (Vector Enabled) ─────────────────────────────────────────
   postgres:
-    image: postgres:18.0-alpine
+    image: ghcr.io/pgvector/pgvector:postgres18
     container_name: sheba-postgres
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: sheba
-      POSTGRES_PASSWORD: sheba_pass
+      POSTGRES_USER: ${POSTGRES_USER:-sheba}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_MULTIPLE_DATABASES: "sheba_auth,sheba_core"
     ports:
       - "5432:5432"
@@ -31,6 +33,38 @@ services:
       test: ["CMD-SHELL", "pg_isready -U sheba"]
       interval: 10s
       retries: 5
+
+  # ── AI Engine (Self-Bootstrapping Ollama) ──────────────────────────────
+  ai-engine:
+    image: ollama/ollama:latest
+    container_name: sheba-ai-engine
+    restart: unless-stopped
+    volumes:
+      - ai_models:/root/.ollama
+    entrypoint: >
+      /bin/sh -c "
+        ollama serve &
+        echo 'Waiting for Ollama API...' &&
+        while ! curl -s http://localhost:11434/api/tags > /dev/null; do sleep 2; done &&
+        echo 'Ollama API is up!' &&
+        if ! ollama list | grep -q 'llama3.1:8b'; then
+          echo 'Pulling llama3.1:8b...' &&
+          ollama pull llama3.1:8b;
+        else
+          echo 'llama3.1:8b already available.';
+        fi &&
+        if ! ollama list | grep -q 'nomic-embed-text'; then
+          echo 'Pulling nomic-embed-text...' &&
+          ollama pull nomic-embed-text;
+        else
+          echo 'nomic-embed-text already available.';
+        fi &&
+        wait
+      "
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 20s
+      retries: 10
 
   # ── Redis ──────────────────────────────────────────────────────────────
   redis:
@@ -73,7 +107,7 @@ services:
       retries: 10
       start_period: 30s
 
-  # ── Core Server (port 8080) ────────────────────────────────────────────
+  # ── Core Server (port 8080) ───────────────────────────────────────────
   core-server:
     build:
       context: .
@@ -89,6 +123,7 @@ services:
       DB_USER: sheba
       DB_PASS: sheba_pass
       REDIS_HOST: redis
+      SPRING_AI_OLLAMA_BASE_URL: http://ai-engine:11434
       IDENTITY_SERVER_URL: http://identity-server:9000
       BACKUP_LOCAL_PATH: /var/backups/sheba-ledger
       PROFILE_IMAGE_LOCAL_PATH: /var/lib/sheba-ledger/profile-images
@@ -105,10 +140,13 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+      ai-engine:
+        condition: service_healthy
       redis:
         condition: service_healthy
 
 volumes:
   pg_data:
+  ai_models:
   backup_data:
   profile_image_data:

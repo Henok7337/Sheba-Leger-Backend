@@ -262,9 +262,7 @@ public class ReportService {
         Instant start = from != null ? from : Instant.now().minus(365, ChronoUnit.DAYS);
         Instant end = to != null ? to : Instant.now();
 
-        List<Transaction> txs = txRepo.findAll().stream()
-                .filter(t -> !t.getTransactionTimestamp().isBefore(start) && !t.getTransactionTimestamp().isAfter(end))
-                .toList();
+        List<Transaction> txs = txRepo.findByDateRange(start, end);
 
         BigDecimal totalSavings = txs.stream()
                 .filter(t -> t.getType() == Transaction.TransactionType.SAVING)
@@ -746,7 +744,12 @@ public class ReportService {
 
     private List<DefaulterRow> buildDefaulterRows(ReportWindow window) {
         Instant now = Instant.now();
-        List<Loan> loans = window.groupId() != null ? loanRepo.findByGroupId(window.groupId()) : loanRepo.findAll();
+        List<Loan> loans;
+        if (window.groupId() != null) {
+            loans = loanRepo.findByGroupId(window.groupId());
+        } else {
+            loans = loanRepo.findByDateRange(window.from(), window.to());
+        }
 
         return loans.stream()
                 .filter(loan -> isDefaulterLoan(loan, now))

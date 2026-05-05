@@ -455,7 +455,7 @@ public class CommunicationService {
         String sessionId = req.getSessionId();
         String phoneNumber = req.getPhoneNumber();
         String text = req.getText() != null ? req.getText().trim() : "";
-        log.info("USSD callback — session:{} phone:{} text:'{}'", sessionId, phoneNumber, text);
+        log.info("USSD callback — session:{} phone:{} text:'{}'", sessionId, maskPhoneNumber(phoneNumber), text);
         // Identify member
         Optional<Member> member = memberRepo.findByPhoneNumber(phoneNumber);
         // Root menu — no input yet
@@ -483,6 +483,19 @@ public class CommunicationService {
         return smsSendRecordRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size)).map(this::toSmsRecordResponse);
     }
 
+    private static String maskPhoneNumber(String phoneNumber) {
+        if (phoneNumber == null || phoneNumber.isBlank()) {
+            return "UNKNOWN";
+        }
+        String normalized = phoneNumber.replaceAll("\\s+", "");
+        int length = normalized.length();
+        if (length <= 4) {
+            return "****";
+        }
+        int prefixLength = Math.min(4, length - 4);
+        return normalized.substring(0, prefixLength) + "****" + normalized.substring(length - 2);
+    }
+
     /**
      * Fetch messages from Africa's Talking inbox.
      *
@@ -500,15 +513,26 @@ public class CommunicationService {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
                 log.error("Failed to fetch messages from Africa's Talking. Status: {}, Body: {}", response.statusCode(), response.body());
-                throw new RuntimeException("Failed to fetch messages from Africa's Talking. Status: " + response.statusCode());
+                throw new SmsInboxFetchException("Failed to fetch messages from Africa's Talking. Status: " + response.statusCode());
             }
             return objectMapper.readValue(response.body(), SmsInboxResponse.class);
         } catch (IOException | InterruptedException e) {
             log.error("Error communicating with Africa's Talking API", e);
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
+                throw new SmsInboxFetchException("Africa's Talking inbox fetch interrupted", e);
             }
-            throw new RuntimeException("Error communicating with Africa's Talking API", e);
+            throw new SmsInboxFetchException("Error communicating with Africa's Talking API", e);
+        }
+    }
+
+    public static class SmsInboxFetchException extends RuntimeException {
+        public SmsInboxFetchException(String message) {
+            super(message);
+        }
+
+        public SmsInboxFetchException(String message, Throwable cause) {
+            super(message, cause);
         }
     }
 

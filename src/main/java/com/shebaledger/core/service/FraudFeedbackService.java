@@ -73,12 +73,22 @@ public class FraudFeedbackService {
         try {
             com.fasterxml.jackson.databind.JsonNode featuresNode = evidenceData.get("ai_features");
             if (!featuresNode.isArray()) {
+                log.warn("ai_features field is not a JSON array — rejecting payload for safety");
                 return null;
             }
 
             float[] features = new float[featuresNode.size()];
             for (int i = 0; i < featuresNode.size(); i++) {
-                features[i] = (float) featuresNode.get(i).asDouble(0.0);
+                com.fasterxml.jackson.databind.JsonNode elementNode = featuresNode.get(i);
+                
+                // SECURITY: Strict type checking — only accept numeric types, not objects or arrays
+                if (!elementNode.isNumber()) {
+                    log.warn("ai_features[{}] is not a number (type: {}) — rejecting feature vector for safety", i, elementNode.getNodeType());
+                    return null;
+                }
+                
+                // Safe extraction with explicit type validation
+                features[i] = (float) elementNode.asDouble();
             }
             return features;
         } catch (Exception e) {

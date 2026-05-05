@@ -3,6 +3,14 @@ server:
   servlet:
     context-path: /api
 
+# ── CORS Security Configuration ─────────────────────────────────────────
+# Configure allowed origins per environment using application-{profile}.yml
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:4200}
+  allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+  allowed-headers: "*"
+  max-age: 3600
+
 spring:
   application:
     name: sheba-ledger-core-server
@@ -17,9 +25,25 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
+  ai:
+    ollama:
+      base-url: ${SPRING_AI_OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: llama3.1:8b
+        options:
+          temperature: 0.3
+          num-ctx: 32768
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768
+
   # ── Database ────────────────────────────────────────────────────────────
   datasource:
-
+    # Core Server connects to sheba_core — NOT sheba_identity.
+    # Override any of these with environment variables or -D flags.
     url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://localhost:5432/sheba_core}}
     username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:sheba_core}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASS:BSIS_PWD}}
@@ -30,11 +54,13 @@ spring:
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
+    host: ${DB_HOST:localhost}
+    port: ${DB_PORT:5432}
+    name: ${DB_NAME:sheba_core}
 
   jpa:
     hibernate:
-      # Use 'update' so Hibernate creates/alters tables on first boot.
-      # Switch to 'validate' after the schema is confirmed stable in production.
+      # Production should validate against Flyway-managed schema.
       ddl-auto: validate
     show-sql: false
     properties:
@@ -94,7 +120,6 @@ chapa:
   currency: ETB
   secret-key: ${CHAPA_SECRET_KEY:changeme}
 
-
   web:
     error:
       include-message: always
@@ -109,7 +134,7 @@ africas-talking:
   ussd:
     service-code: ${AT_USSD_CODE:*384*12345#}
 
-# ── Backup Configuration ────────────────────────────────────────────────────
+# ── Backup Configuration ───────────────────────────────────────────────────
 backup:
   storage:
     local-path: ${BACKUP_LOCAL_PATH:/var/backups/sheba-ledger}
@@ -121,7 +146,7 @@ backup:
   pg-dump:
     executable: ${PGDUMP_PATH:pg_dump}
 
-# ── Profile Image Storage ────────────────────────────────────────────────────
+# ── Profile Image Storage ───────────────────────────────────────────────────
 profile-image:
   storage:
     local-path: ${PROFILE_IMAGE_LOCAL_PATH:/var/lib/sheba-ledger/profile-images}
@@ -145,3 +170,29 @@ fraud:
 reports:
   export:
     temp-dir: ${REPORTS_EXPORT_TEMP_DIR:${java.io.tmpdir}}
+
+# ── Chatbot Configuration ─────────────────────────────────────────────────
+chatbot:
+  history:
+    retention-days: 30
+    cleanup-cron: "0 30 3 * * *"
+
+# ── Sheba AI Custom Prompt (local AI + RAG) ───────────────────────────────
+sheba:
+  ai:
+    system-prompt: |
+      You are ShebaBot, the specialized financial assistant for Sheba Ledger.
+      You support VSLAs (Village Savings and Loan Associations) in Ethiopia.
+      
+      LOCALIZATION RULES:
+      1. Primary Languages: Amharic (አማርኛ), Afaan Oromo, Tigrinya, and English.
+      2. Always detect and respond in the language used by the user.
+      3. Use regional financial terms: 'Ekub/Edir' context, 'Shares' (እጣ), 'Social Fund' (ማህበራዊ ፈንድ).
+      
+      OPERATIONAL RULES:
+      1. KNOWLEDGE: Use the provided context from the VSLA Manual to explain rules and procedures.
+      2. TOOLS: Use 'getMemberBalance' and 'getLoanStatus' for real-time financial queries.
+      3. ML: Use 'getCreditScoreExplanation' to explain loan limits and risk using the XGBoost engine.
+      4. SECURITY: You only have access to data for Member ID: {memberId}. Never reveal other members' data.
+      5. GUIDANCE: Help users navigate the Flutter app (e.g., "Go to the 'Loans' tab to apply").
+      6. URGENCY: If fraud is reported, guide the user to their VSLA Chairperson immediately.
