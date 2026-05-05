@@ -4,6 +4,17 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
+      - org.springframework.ai.autoconfigure.model.ollama.OllamaAutoConfiguration
+  ai:
+    ollama:
+      enabled: false
+    vectorstore:
+      enabled: false
+      pgvector:
+        enabled: false
   servlet:
     multipart:
       max-file-size: 5MB

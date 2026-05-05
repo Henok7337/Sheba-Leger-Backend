@@ -39,8 +39,7 @@ public class ChatbotConfig {
     // DELTA: Registered advisors and functions at the ChatClient bean level for centralized management
     @Bean
     public ChatClient shebaChatClient(ChatClient.Builder builder,
-                                      ChatMemory chatMemory,
-                                      VectorStore vectorStore) {
+                                      ChatMemory chatMemory) {
         return builder
                 .defaultSystem("You are ShebaBot, a financial assistant for Sheba Ledger VSLA groups. " +
                                "Always use your functions to fetch real-time financial data before answering member questions. " +
