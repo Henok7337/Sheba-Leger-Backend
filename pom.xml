@@ -7,7 +7,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.0.4</version>
+    <version>4.0.6</version>
     <relativePath/>
   </parent>
 
@@ -23,14 +23,14 @@
     <mapstruct.version>1.6.3</mapstruct.version>
     <lombok.version>1.18.46</lombok.version>
 
-    <springdoc.version>2.8.3</springdoc.version>
-    <jasypt.version>3.0.5</jasypt.version>
-    <poi.version>5.4.0</poi.version>
+    <springdoc.version>3.0.3</springdoc.version>
+    <jasypt.version>4.0.4</jasypt.version>
+    <poi.version>5.5.1</poi.version>
 
     <itext.version>8.0.5</itext.version>
-    <testcontainers.version>1.20.4</testcontainers.version>
+    <testcontainers.version>1.21.4</testcontainers.version>
 
-     <xgboost.version>1.7.6</xgboost.version>
+     <xgboost.version>3.2.0</xgboost.version>
     <commons-math.version>3.6.1</commons-math.version>
   </properties>
 
@@ -73,6 +73,7 @@
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
+      <version>42.7.11</version>
       <scope>runtime</scope>
     </dependency>
 
