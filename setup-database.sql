@@ -25,9 +25,10 @@ WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'sheba_core') \gexec
 -- Grant all privileges
 GRANT ALL PRIVILEGES ON DATABASE sheba_core TO sheba;
 
--- Install pgcrypto in the core DB (requires superuser, run as postgres)
+-- Install pgcrypto and vector extensions in the core DB (requires superuser, run as postgres)
 \connect sheba_core
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "vector";
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 \echo ''
