@@ -119,7 +119,7 @@
     
     <!-- ── Caffeine Cache ────────────────────────────────────────────── -->
     <dependency>
-      <groupId>com.github.benmanes.caffeine</groupId>
+      <groupId>com.github.ben-manes.caffeine</groupId>
       <artifactId>caffeine</artifactId>
       <version>3.1.8</version>
     </dependency>
