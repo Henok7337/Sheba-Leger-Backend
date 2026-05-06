@@ -109,11 +109,11 @@ public class ChatbotController {
         @AuthenticationPrincipal Jwt jwt
     ) {
         String conversationId = buildConversationId(jwt.getSubject(), sessionId);
-        List<Message> messages = chatMemory.get(conversationId);
+        List<Message> messages = chatMemory.get(conversationId, 100);
         List<ChatHistoryEntry> history = messages.stream()
             .map(message -> new ChatHistoryEntry(
                 message.getMessageType().getValue(),
-                message.getText()
+                message.getContent()
             ))
             .toList();
         return ResponseEntity.ok(history);
