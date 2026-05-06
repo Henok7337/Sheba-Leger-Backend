@@ -121,6 +121,7 @@
     <dependency>
       <groupId>com.github.benmanes.caffeine</groupId>
       <artifactId>caffeine</artifactId>
+      <version>3.1.8</version>
     </dependency>
 
     <!-- ── Scheduler ─────────────────────────────────────────────────── -->
