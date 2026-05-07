@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 
+@Builder
+@Data
 public class SyncPayloadRequest {
     private UUID groupId;
     @NotNull
@@ -13,6 +15,8 @@ public class SyncPayloadRequest {
     private List<TransactionEntry> transactions;
 
 
+    @Builder
+    @Data
     public static class TransactionEntry {
         private String txId;
         private String memberId;

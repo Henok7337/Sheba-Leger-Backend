@@ -1,5 +1,6 @@
 package com.shebaledger.core.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shebaledger.core.entity.FraudAlert;
@@ -49,17 +50,8 @@ public class SyncIntegrityService {
             // PERFORMANCE: Direct casting instead of BigDecimal string manipulation
             // Jackson typically deserializes amounts as Double, so we multiply by 100 and cast
             Object amountObj = tx.get("amount");
-            long canonicalAmount;
-            if (amountObj instanceof Double) {
-                canonicalAmount = Math.round((Double) amountObj * 100);
-            } else if (amountObj instanceof Integer) {
-                canonicalAmount = ((Integer) amountObj).longValue() * 100;
-            } else if (amountObj instanceof Long) {
-                canonicalAmount = (Long) amountObj;
-            } else {
-                // Fallback to BigDecimal if type is unexpected
-                canonicalAmount = new BigDecimal(amountObj.toString()).multiply(new BigDecimal("100")).longValue();
-            }
+            BigDecimal amountDecimal = new BigDecimal(amountObj.toString());
+            long canonicalAmount = amountDecimal.multiply(new BigDecimal("100")).longValueExact();
             
             // DELIMITED HASHING: Prevents concatenation collisions
             String dataToHash = canonicalAmount + "|" + 
@@ -171,8 +163,9 @@ public class SyncIntegrityService {
 
     private void triggerIntegrityAlert(UUID groupId, UUID memberId, Map<String, Object> txData, String reason) {
         try {
-            // FIX #4: Use JsonNode to let Hibernate/Jackson handle the JSON mapping without double-escaping
-            JsonNode evidenceNode = objectMapper.valueToTree(txData);
+            // FIX #4: Normalize any nested JSON strings so they are stored as structured JSON, not escaped strings.
+            Map<String, Object> normalizedTxData = normalizeTransactionData(txData);
+            JsonNode evidenceNode = objectMapper.valueToTree(normalizedTxData);
 
             VSLAGroup group = new VSLAGroup();
             if (groupId != null) {
@@ -192,12 +185,49 @@ public class SyncIntegrityService {
                     .justification(reason)
                     .description("Local data tampering detected via canonical hash verification.")
                     .isActive(true)
-                    .evidenceData(evidenceNode) 
+                    .evidenceData(evidenceNode)
                     .build();
 
             alertRepository.save(alert);
         } catch (Exception e) {
-            log.error("Error saving integrity alert: {}", e.getMessage());
+            log.error("Error saving integrity alert: {}", e.getMessage(), e);
         }
+    }
+
+    private Map<String, Object> normalizeTransactionData(Map<String, Object> txData) {
+        Map<String, Object> normalized = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : txData.entrySet()) {
+            normalized.put(entry.getKey(), normalizeValue(entry.getValue()));
+        }
+        return normalized;
+    }
+
+    private Object normalizeValue(Object value) {
+        if (value instanceof String s) {
+            String trimmed = s.trim();
+            if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+                try {
+                    return objectMapper.readTree(trimmed);
+                } catch (JsonProcessingException ignored) {
+                    return s;
+                }
+            }
+            return s;
+        }
+        if (value instanceof Map<?, ?> mapValue) {
+            Map<String, Object> nested = new java.util.LinkedHashMap<>();
+            for (Map.Entry<?, ?> nestedEntry : mapValue.entrySet()) {
+                nested.put(String.valueOf(nestedEntry.getKey()), normalizeValue(nestedEntry.getValue()));
+            }
+            return nested;
+        }
+        if (value instanceof List<?> listValue) {
+            List<Object> normalizedList = new java.util.ArrayList<>();
+            for (Object item : listValue) {
+                normalizedList.add(normalizeValue(item));
+            }
+            return normalizedList;
+        }
+        return value;
     }
 }

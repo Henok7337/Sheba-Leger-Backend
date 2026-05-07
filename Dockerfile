@@ -1,5 +1,5 @@
 
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /workspace
 
 COPY pom.xml .
@@ -8,15 +8,14 @@ COPY src src
 RUN apk add --no-cache maven && \
     mvn clean package -DskipTests -q
 
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:25-jre-alpine AS runtime
 WORKDIR /app
 
 RUN addgroup -S sheba && adduser -S sheba -G sheba
 
-COPY --from=build /workspace/target/sheba-ledger-core-server-*.jar app.jar
+COPY --chown=sheba:sheba --from=build /workspace/target/sheba-ledger-core-server-*.jar app.jar
 
-RUN mkdir -p /var/backups/sheba-ledger /tmp/sheba-reports && \
-    chown -R sheba:sheba /var/backups /tmp/sheba-reports /app
+RUN mkdir -p /var/backups/sheba-ledger /tmp/sheba-reports
 
 USER sheba
 

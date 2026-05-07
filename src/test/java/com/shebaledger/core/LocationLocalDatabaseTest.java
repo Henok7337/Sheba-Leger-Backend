@@ -6,6 +6,7 @@ import com.shebaledger.core.repository.LocationRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -20,8 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         properties = {
                 "spring.datasource.url=jdbc:h2:mem:locationTestDb;MODE=PostgreSQL;DATABASE_TO_UPPER=false;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS public",
                 "spring.quartz.job-store-type=memory",
-                "spring.quartz.properties.org.quartz.jobStore.class=org.quartz.simpl.RAMJobStore"
+                "spring.quartz.properties.org.quartz.jobStore.class=org.quartz.simpl.RAMJobStore",
+                "spring.autoconfigure.exclude=org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration"
         })
+@Import(com.shebaledger.test.config.ChatbotTestConfig.class)
 @ActiveProfiles("local")
 class LocationLocalDatabaseTest {
 

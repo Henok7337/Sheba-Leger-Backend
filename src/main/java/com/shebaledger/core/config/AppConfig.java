@@ -51,6 +51,11 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(ex.getMessage()));
     }
 
+    @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleEntityNotFound(jakarta.persistence.EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(ex.getMessage()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> handleBadRequest(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(ex.getMessage()));
@@ -74,12 +79,15 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(HttpMessageNotReadableException ex) {
-        String message = ex.getMostSpecificCause().getMessage();
-        if (message == null || message.isBlank()) {
-            message = ex.getMessage();
-        }
+        log.debug("Malformed JSON request body: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Malformed JSON request body: " + message));
+                .body(ApiResponse.error("Malformed JSON request body"));
+    }
+
+    @ExceptionHandler(ArithmeticException.class)
+    public ResponseEntity<ApiResponse<Void>> handleArithmetic(ArithmeticException ex) {
+        log.warn("Arithmetic error in request handling: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Invalid numeric operation in request processing"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

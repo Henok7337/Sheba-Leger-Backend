@@ -9,10 +9,24 @@ jobs:
   build:
     name: maven-build
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Debug git status
+        run: |
+          echo "Git status:"
+          git status
+          echo "Git log:"
+          git log --oneline -5
+          echo "Current branch:"
+          git branch --show-current
 
       - name: Set up Java
         uses: actions/setup-java@v4
