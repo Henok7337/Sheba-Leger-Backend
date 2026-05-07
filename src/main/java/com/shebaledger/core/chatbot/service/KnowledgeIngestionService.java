@@ -4,6 +4,7 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.io.Resource;
@@ -24,6 +25,7 @@ import java.util.List;
  * OPTIMIZATION: Added idempotency check to prevent duplicate embeddings on every startup.
  */
 @Service
+@ConditionalOnProperty(prefix = "spring.ai", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class KnowledgeIngestionService {
 
     private static final Logger log = LoggerFactory.getLogger(KnowledgeIngestionService.class);
@@ -91,13 +93,7 @@ public class KnowledgeIngestionService {
 
                 // 3. Transform: Chunking (800 token size with 50 token overlap)
                 // This ensures the AI can pinpoint specific rules in the SDS/SRS.
-                TokenTextSplitter splitter = TokenTextSplitter.builder()
-                        .withChunkSize(800)
-                        .withMinChunkSizeChars(200)
-                        .withMinChunkLengthToEmbed(50)
-                        .withMaxNumChunks(100)
-                        .withKeepSeparator(true)
-                        .build();
+                TokenTextSplitter splitter = new TokenTextSplitter(800, 50, 0, 100, true);
                 List<Document> chunks = splitter.apply(rawDocuments);
 
                 // 4. Enrich: Tag chunks with their filename so the AI knows the source

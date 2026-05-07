@@ -3,7 +3,6 @@ package com.shebaledger.core.chatbot.config;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -28,13 +27,9 @@ public class NoOpVectorStoreConfiguration {
             }
 
             @Override
-            public void delete(List<String> ids) {
+            public Optional<Boolean> delete(List<String> ids) {
                 // No-op: vector store is disabled in the active profile.
-            }
-
-            @Override
-            public void delete(Filter.Expression expression) {
-                // No-op: vector store is disabled in the active profile.
+                return Optional.of(false);
             }
 
             @Override

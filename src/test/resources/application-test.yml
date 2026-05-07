@@ -9,6 +9,7 @@ spring:
       - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
       - org.springframework.ai.autoconfigure.model.ollama.OllamaAutoConfiguration
   ai:
+    enabled: false
     ollama:
       enabled: false
     vectorstore:

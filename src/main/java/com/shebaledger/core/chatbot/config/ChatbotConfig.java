@@ -5,18 +5,18 @@ import io.netty.channel.ChannelOption;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.scheduler.Schedulers;
 import reactor.netty.http.client.HttpClient;
 
 import java.time.Duration;
 
 @Configuration
+@ConditionalOnProperty(prefix = "spring.ai", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class ChatbotConfig {
 
     // DELTA: Swapped InMemoryChatMemory for our new Persistent database-backed memory
@@ -46,9 +46,8 @@ public class ChatbotConfig {
                                "Respond with empathy and in the member's preferred language.")
                 .defaultAdvisors(
                         MessageChatMemoryAdvisor.builder(chatMemory)
-                                .conversationId(ChatMemory.DEFAULT_CONVERSATION_ID)
-                                .order(0)
-                                .scheduler(Schedulers.boundedElastic())
+                                .withConversationId("default-conversation")
+                                .withOrder(0)
                                 .build()
                 )
                 .build();

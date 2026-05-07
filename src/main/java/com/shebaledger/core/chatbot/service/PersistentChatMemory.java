@@ -43,7 +43,7 @@ public class PersistentChatMemory implements ChatMemory {
         ChatHistory entity = ChatHistory.builder()
                 .conversationId(conversationId)
                 .messageType(type)
-                .content(message.getText())
+                .content(message.getContent())
                 .build();
         
         repository.save(entity);
@@ -61,7 +61,7 @@ public class PersistentChatMemory implements ChatMemory {
             return ChatHistory.builder()
                     .conversationId(conversationId)
                     .messageType(type)
-                    .content(msg.getText())
+                    .content(msg.getContent())
                     .build();
         }).collect(Collectors.toList());
 
@@ -69,13 +69,13 @@ public class PersistentChatMemory implements ChatMemory {
     }
 
     @Override
-    public List<Message> get(String conversationId) {
-        log.debug("Retrieving conversation history for conversation: {}", conversationId);
+    public List<Message> get(String conversationId, int limit) {
+        log.debug("Retrieving conversation history for conversation: {} with limit: {}", conversationId, limit);
 
         List<ChatHistory> history = repository.findByConversationIdOrderByCreatedAtAsc(conversationId);
         
-        if (history.size() > MAX_MEMORY_MESSAGES) {
-            history = history.subList(history.size() - MAX_MEMORY_MESSAGES, history.size());
+        if (history.size() > limit) {
+            history = history.subList(history.size() - limit, history.size());
         }
         
         return history.stream().map(h -> {
