@@ -7,17 +7,9 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-/**
- * ChatbotInitializer ensures that the AI's "Static Knowledge" (VSLA Manuals, SRS, SDS)
- * is synchronized with the PostgreSQL Vector Store on application startup.
- * 
- * OPTIMIZATION: Added idempotency check to prevent duplicate embedding generation
- * on every restart. This is critical when using local Ollama instances.
- */
 @Slf4j
 @Configuration
-@ConditionalOnProperty(prefix = "spring.ai.vectorstore", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "spring.ai.vectorstore", name = "enabled", havingValue = "true", matchIfMissing = false)
 @RequiredArgsConstructor
 public class ChatbotInitializer {
 

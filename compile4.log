@@ -1,566 +1,0 @@
-[INFO] Scanning for projects...
-[INFO] 
-[INFO] --------------< com.shebaledger:sheba-ledger-core-server >--------------
-[INFO] Building Sheba Ledger Core Server 1.0.0
-[INFO]   from pom.xml
-[INFO] --------------------------------[ jar ]---------------------------------
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/springframework/boot/spring-boot-starter-validation/3.4.0/spring-boot-starter-validation-3.4.0.pom
-Downloading from central: https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-starter-validation/3.4.0/spring-boot-starter-validation-3.4.0.pom
-Progress (1): 994 BProgress (1): 2.5 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-starter-validation/3.4.0/spring-boot-starter-validation-3.4.0.pom (2.5 kB at 23 kB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/hibernate/validator/hibernate-validator/8.0.1.Final/hibernate-validator-8.0.1.Final.pom
-Downloading from central: https://repo.maven.apache.org/maven2/org/hibernate/validator/hibernate-validator/8.0.1.Final/hibernate-validator-8.0.1.Final.pom
-Progress (1): 973 BProgress (1): 2.4 kBProgress (1): 4.8 kBProgress (1): 8.4 kBProgress (1): 10 kB Progress (1): 15 kB                   Downloaded from central: https://repo.maven.apache.org/maven2/org/hibernate/validator/hibernate-validator/8.0.1.Final/hibernate-validator-8.0.1.Final.pom (15 kB at 581 kB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/hibernate/validator/hibernate-validator-parent/8.0.1.Final/hibernate-validator-parent-8.0.1.Final.pom
-Downloading from central: https://repo.maven.apache.org/maven2/org/hibernate/validator/hibernate-validator-parent/8.0.1.Final/hibernate-validator-parent-8.0.1.Final.pom
-Progress (1): 885 BProgress (1): 2.9 kBProgress (1): 4.8 kBProgress (1): 6.7 kBProgress (1): 8.2 kBProgress (1): 10 kB Progress (1): 13 kBProgress (1): 14 kBProgress (1): 16 kBProgress (1): 18 kBProgress (1): 22 kBProgress (1): 29 kBProgress (1): 34 kBProgress (1): 36 kBProgress (1): 39 kBProgress (1): 45 kBProgress (1): 48 kBProgress (1): 52 kBProgress (1): 56 kBProgress (1): 59 kBProgress (1): 65 kBProgress (1): 69 kBProgress (1): 72 kBProgress (1): 75 kBProgress (1): 79 kBProgress (1): 81 kB                   Downloaded from central: https://repo.maven.apache.org/maven2/org/hibernate/validator/hibernate-validator-parent/8.0.1.Final/hibernate-validator-parent-8.0.1.Final.pom (81 kB at 2.4 MB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/jboss/arquillian/arquillian-bom/1.7.0.Alpha10/arquillian-bom-1.7.0.Alpha10.pom
-Downloading from central: https://repo.maven.apache.org/maven2/org/jboss/arquillian/arquillian-bom/1.7.0.Alpha10/arquillian-bom-1.7.0.Alpha10.pom
-Progress (1): 1.0 kBProgress (1): 3.7 kBProgress (1): 10 kB Progress (1): 10 kB                   Downloaded from central: https://repo.maven.apache.org/maven2/org/jboss/arquillian/arquillian-bom/1.7.0.Alpha10/arquillian-bom-1.7.0.Alpha10.pom (10 kB at 452 kB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/jboss/shrinkwrap/shrinkwrap-bom/1.2.6/shrinkwrap-bom-1.2.6.pom
-Downloading from central: https://repo.maven.apache.org/maven2/org/jboss/shrinkwrap/shrinkwrap-bom/1.2.6/shrinkwrap-bom-1.2.6.pom
-Progress (1): 986 BProgress (1): 3.4 kBProgress (1): 4.0 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/org/jboss/shrinkwrap/shrinkwrap-bom/1.2.6/shrinkwrap-bom-1.2.6.pom (4.0 kB at 142 kB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/jboss/shrinkwrap/resolver/shrinkwrap-resolver-bom/3.1.4/shrinkwrap-resolver-bom-3.1.4.pom
-Downloading from central: https://repo.maven.apache.org/maven2/org/jboss/shrinkwrap/resolver/shrinkwrap-resolver-bom/3.1.4/shrinkwrap-resolver-bom-3.1.4.pom
-Progress (1): 975 BProgress (1): 4.0 kBProgress (1): 6.8 kBProgress (1): 7.0 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/org/jboss/shrinkwrap/resolver/shrinkwrap-resolver-bom/3.1.4/shrinkwrap-resolver-bom-3.1.4.pom (7.0 kB at 368 kB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/apache/maven/maven/3.6.3/maven-3.6.3.pom
-Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/maven/3.6.3/maven-3.6.3.pom
-Progress (1): 710 BProgress (1): 1.6 kBProgress (1): 3.1 kBProgress (1): 5.0 kBProgress (1): 6.4 kBProgress (1): 13 kB Progress (1): 18 kBProgress (1): 20 kBProgress (1): 23 kBProgress (1): 26 kBProgress (1): 26 kB                   Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/maven/3.6.3/maven-3.6.3.pom (26 kB at 1.1 MB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/jboss/shrinkwrap/descriptors/shrinkwrap-descriptors-bom/2.0.0/shrinkwrap-descriptors-bom-2.0.0.pom
-Downloading from central: https://repo.maven.apache.org/maven2/org/jboss/shrinkwrap/descriptors/shrinkwrap-descriptors-bom/2.0.0/shrinkwrap-descriptors-bom-2.0.0.pom
-Progress (1): 1.1 kBProgress (1): 4.4 kBProgress (1): 5.2 kB                    Downloaded from central: https://repo.maven.apache.org/maven2/org/jboss/shrinkwrap/descriptors/shrinkwrap-descriptors-bom/2.0.0/shrinkwrap-descriptors-bom-2.0.0.pom (5.2 kB at 180 kB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.pom
-Downloading from central: https://repo.maven.apache.org/maven2/jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.pom
-Progress (1): 1.0 kBProgress (1): 3.1 kBProgress (1): 5.1 kBProgress (1): 8.4 kBProgress (1): 11 kB Progress (1): 11 kB                   Downloaded from central: https://repo.maven.apache.org/maven2/jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.pom (11 kB at 423 kB/s)
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/springframework/boot/spring-boot-starter-validation/3.4.0/spring-boot-starter-validation-3.4.0.jar
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/hibernate/validator/hibernate-validator/8.0.1.Final/hibernate-validator-8.0.1.Final.jar
-Downloading from spring-milestones: https://repo.spring.io/milestone/jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.jar
-Downloading from spring-milestones: https://repo.spring.io/milestone/org/jboss/logging/jboss-logging/3.6.1.Final/jboss-logging-3.6.1.Final.jar
-Downloading from central: https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-starter-validation/3.4.0/spring-boot-starter-validation-3.4.0.jar
-Progress (1): 0.9/4.8 kBProgress (1): 2.3/4.8 kBProgress (1): 3.6/4.8 kBProgress (1): 4.8 kB                        Downloaded from central: https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-starter-validation/3.4.0/spring-boot-starter-validation-3.4.0.jar (4.8 kB at 280 kB/s)
-Downloading from central: https://repo.maven.apache.org/maven2/org/hibernate/validator/hibernate-validator/8.0.1.Final/hibernate-validator-8.0.1.Final.jar
-Downloading from central: https://repo.maven.apache.org/maven2/jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.jar
-Downloading from central: https://repo.maven.apache.org/maven2/org/jboss/logging/jboss-logging/3.6.1.Final/jboss-logging-3.6.1.Final.jar
-Progress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (1): 0.1/1.3 MBProgress (2): 0.1/1.3 MB | 0.9/93 kBProgress (2): 0.1/1.3 MB | 2.3/93 kBProgress (2): 0.1/1.3 MB | 3.6/93 kBProgress (2): 0.1/1.3 MB | 5.0/93 kBProgress (2): 0.1/1.3 MB | 5.0/93 kBProgress (2): 0.1/1.3 MB | 5.0/93 kBProgress (2): 0.1/1.3 MB | 5.0/93 kBProgress (2): 0.1/1.3 MB | 5.0/93 kBProgress (2): 0.1/1.3 MB | 6.4/93 kBProgress (2): 0.1/1.3 MB | 7.7/93 kBProgress (2): 0.1/1.3 MB | 8.2/93 kBProgress (2): 0.1/1.3 MB | 9.6/93 kBProgress (2): 0.1/1.3 MB | 11/93 kB Progress (2): 0.1/1.3 MB | 12/93 kBProgress (2): 0.1/1.3 MB | 14/93 kBProgress (2): 0.1/1.3 MB | 15/93 kBProgress (2): 0.1/1.3 MB | 15/93 kBProgress (2): 0.1/1.3 MB | 15/93 kBProgress (2): 0.1/1.3 MB | 15/93 kBProgress (2): 0.1/1.3 MB | 15/93 kBProgress (2): 0.1/1.3 MB | 15/93 kBProgress (2): 0.1/1.3 MB | 16/93 kBProgress (2): 0.1/1.3 MB | 18/93 kBProgress (2): 0.1/1.3 MB | 19/93 kBProgress (2): 0.1/1.3 MB | 21/93 kBProgress (2): 0.1/1.3 MB | 22/93 kBProgress (2): 0.1/1.3 MB | 23/93 kBProgress (2): 0.1/1.3 MB | 25/93 kBProgress (2): 0.1/1.3 MB | 26/93 kBProgress (2): 0.1/1.3 MB | 26/93 kBProgress (2): 0.1/1.3 MB | 26/93 kBProgress (2): 0.1/1.3 MB | 26/93 kBProgress (2): 0.2/1.3 MB | 26/93 kBProgress (2): 0.2/1.3 MB | 27/93 kBProgress (2): 0.2/1.3 MB | 29/93 kBProgress (2): 0.2/1.3 MB | 30/93 kBProgress (2): 0.2/1.3 MB | 31/93 kBProgress (2): 0.2/1.3 MB | 33/93 kBProgress (2): 0.2/1.3 MB | 34/93 kBProgress (2): 0.2/1.3 MB | 36/93 kBProgress (2): 0.2/1.3 MB | 37/93 kBProgress (2): 0.2/1.3 MB | 38/93 kBProgress (2): 0.2/1.3 MB | 40/93 kBProgress (2): 0.2/1.3 MB | 41/93 kBProgress (2): 0.2/1.3 MB | 41/93 kBProgress (2): 0.2/1.3 MB | 41/93 kBProgress (2): 0.2/1.3 MB | 41/93 kBProgress (2): 0.2/1.3 MB | 41/93 kBProgress (2): 0.2/1.3 MB | 42/93 kBProgress (2): 0.2/1.3 MB | 44/93 kBProgress (2): 0.2/1.3 MB | 45/93 kBProgress (2): 0.2/1.3 MB | 47/93 kBProgress (2): 0.2/1.3 MB | 48/93 kBProgress (2): 0.2/1.3 MB | 49/93 kBProgress (2): 0.2/1.3 MB | 51/93 kBProgress (2): 0.2/1.3 MB | 52/93 kBProgress (2): 0.2/1.3 MB | 53/93 kBProgress (2): 0.2/1.3 MB | 53/93 kBProgress (2): 0.2/1.3 MB | 53/93 kBProgress (3): 0.2/1.3 MB | 53/93 kB | 0.9/62 kBProgress (3): 0.2/1.3 MB | 55/93 kB | 0.9/62 kBProgress (3): 0.2/1.3 MB | 59/93 kB | 0.9/62 kBProgress (3): 0.2/1.3 MB | 63/93 kB | 0.9/62 kBProgress (3): 0.2/1.3 MB | 67/93 kB | 0.9/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 0.9/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 2.3/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 3.6/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 5.0/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 6.4/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 7.7/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 9.1/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 10/62 kB Progress (3): 0.2/1.3 MB | 72/93 kB | 12/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 13/62 kBProgress (3): 0.2/1.3 MB | 72/93 kB | 13/62 kBProgress (3): 0.2/1.3 MB | 76/93 kB | 13/62 kBProgress (3): 0.2/1.3 MB | 80/93 kB | 13/62 kBProgress (3): 0.2/1.3 MB | 84/93 kB | 13/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 13/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 15/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 15/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 17/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 18/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 20/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 21/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 22/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 24/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 25/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 26/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 28/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 29/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 31/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 32/62 kBProgress (3): 0.2/1.3 MB | 89/93 kB | 32/62 kBProgress (3): 0.3/1.3 MB | 89/93 kB | 32/62 kBProgress (3): 0.3/1.3 MB | 93/93 kB | 32/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 32/62 kB   Progress (3): 0.3/1.3 MB | 93 kB | 32/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 32/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 32/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 33/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 35/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 36/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 37/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 39/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 40/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 41/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 43/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 44/62 kBProgress (3): 0.3/1.3 MB | 93 kB | 46/62 kB                                           Downloaded from central: https://repo.maven.apache.org/maven2/jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.jar (93 kB at 765 kB/s)
-Progress (2): 0.3/1.3 MB | 46/62 kBProgress (2): 0.3/1.3 MB | 46/62 kBProgress (2): 0.3/1.3 MB | 47/62 kBProgress (2): 0.3/1.3 MB | 48/62 kBProgress (2): 0.3/1.3 MB | 50/62 kBProgress (2): 0.3/1.3 MB | 51/62 kBProgress (2): 0.3/1.3 MB | 52/62 kBProgress (2): 0.3/1.3 MB | 54/62 kBProgress (2): 0.3/1.3 MB | 55/62 kBProgress (2): 0.3/1.3 MB | 59/62 kBProgress (2): 0.3/1.3 MB | 62 kB                                   Downloaded from central: https://repo.maven.apache.org/maven2/org/jboss/logging/jboss-logging/3.6.1.Final/jboss-logging-3.6.1.Final.jar (62 kB at 507 kB/s)
-Progress (1): 0.3/1.3 MBProgress (1): 0.4/1.3 MBProgress (1): 0.4/1.3 MBProgress (1): 0.4/1.3 MBProgress (1): 0.4/1.3 MBProgress (1): 0.4/1.3 MBProgress (1): 0.4/1.3 MBProgress (1): 0.4/1.3 MBProgress (1): 0.5/1.3 MBProgress (1): 0.5/1.3 MBProgress (1): 0.5/1.3 MBProgress (1): 0.5/1.3 MBProgress (1): 0.5/1.3 MBProgress (1): 0.5/1.3 MBProgress (1): 0.6/1.3 MBProgress (1): 0.6/1.3 MBProgress (1): 0.6/1.3 MBProgress (1): 0.6/1.3 MBProgress (1): 0.6/1.3 MBProgress (1): 0.6/1.3 MBProgress (1): 0.7/1.3 MBProgress (1): 0.7/1.3 MBProgress (1): 0.7/1.3 MBProgress (1): 0.7/1.3 MBProgress (1): 0.7/1.3 MBProgress (1): 0.7/1.3 MBProgress (1): 0.8/1.3 MBProgress (1): 0.8/1.3 MBProgress (1): 0.8/1.3 MBProgress (1): 0.8/1.3 MBProgress (1): 0.8/1.3 MBProgress (1): 0.8/1.3 MBProgress (1): 0.9/1.3 MBProgress (1): 0.9/1.3 MBProgress (1): 0.9/1.3 MBProgress (1): 0.9/1.3 MBProgress (1): 0.9/1.3 MBProgress (1): 0.9/1.3 MBProgress (1): 1.0/1.3 MBProgress (1): 1.0/1.3 MBProgress (1): 1.0/1.3 MBProgress (1): 1.0/1.3 MBProgress (1): 1.0/1.3 MBProgress (1): 1.0/1.3 MBProgress (1): 1.1/1.3 MBProgress (1): 1.1/1.3 MBProgress (1): 1.1/1.3 MBProgress (1): 1.1/1.3 MBProgress (1): 1.1/1.3 MBProgress (1): 1.1/1.3 MBProgress (1): 1.2/1.3 MBProgress (1): 1.2/1.3 MBProgress (1): 1.2/1.3 MBProgress (1): 1.2/1.3 MBProgress (1): 1.2/1.3 MBProgress (1): 1.2/1.3 MBProgress (1): 1.3/1.3 MBProgress (1): 1.3/1.3 MBProgress (1): 1.3/1.3 MBProgress (1): 1.3/1.3 MBProgress (1): 1.3/1.3 MBProgress (1): 1.3 MB                        Downloaded from central: https://repo.maven.apache.org/maven2/org/hibernate/validator/hibernate-validator/8.0.1.Final/hibernate-validator-8.0.1.Final.jar (1.3 MB at 7.1 MB/s)
-[INFO] 
-[INFO] --- resources:3.3.1:resources (default-resources) @ sheba-ledger-core-server ---
-[INFO] Copying 2 resources from src/main/resources to target/classes
-[INFO] Copying 14 resources from src/main/resources to target/classes
-[INFO] 
-[INFO] --- compiler:3.13.0:compile (default-compile) @ sheba-ledger-core-server ---
-[INFO] Recompiling the module because of changed source code.
-[INFO] Compiling 160 source files with javac [debug parameters release 21] to target/classes
-[INFO] Annotation processing is enabled because one or more processors were found
-  on the class path. A future release of javac may disable annotation processing
-  unless at least one processor is specified by name (-processor), or a search
-  path is specified (--processor-path, --processor-module-path), or annotation
-  processing is enabled explicitly (-proc:only, -proc:full).
-  Use -Xlint:-options to suppress this message.
-  Use -proc:none to disable annotation processing.
-[INFO] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/XGBoostModelService.java: /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/XGBoostModelService.java uses or overrides a deprecated API.
-[INFO] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/XGBoostModelService.java: Recompile with -Xlint:deprecation for details.
-[INFO] Some messages have been simplified; recompile with -Xdiags:verbose to get full output
-[INFO] -------------------------------------------------------------
-[ERROR] COMPILATION ERROR : 
-[INFO] -------------------------------------------------------------
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[14,1] cannot find symbol
-  symbol:   static CHAT_MEMORY_RETRIEVAL_SIZE_KEY
-  location: class org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[4,51] package com.shebaledger.core.credit_scoring.service does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[24,19] cannot find symbol
-  symbol:   class XGBoostModelService
-  location: class com.shebaledger.core.chatbot.functions.MemberFinancialFunctions
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[27,36] cannot find symbol
-  symbol:   class XGBoostModelService
-  location: class com.shebaledger.core.chatbot.functions.MemberFinancialFunctions
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[5,40] package io.swagger.v3.oas.models.servers does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[12,12] cannot find symbol
-  symbol:   class OpenAPI
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[2,1] package io.swagger.v3.oas.models does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[3,1] package io.swagger.v3.oas.models.info does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[4,1] package io.swagger.v3.oas.models.security does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[6,44] package org.springframework.data.redis.cache does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[7,49] package org.springframework.data.redis.connection does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[8,43] package org.springframework.data.redis.core does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[9,49] package org.springframework.data.redis.serializer does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[10,49] package org.springframework.data.redis.serializer does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[11,49] package org.springframework.data.redis.serializer does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[17,44] package org.springframework.data.redis.cache does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[23,56] cannot find symbol
-  symbol:   class RedisConnectionFactory
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[23,12] cannot find symbol
-  symbol:   class RedisTemplate
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[37,12] cannot find symbol
-  symbol:   class RedisCacheConfiguration
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[3,43] package org.springframework.data.redis.core does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[12,19] cannot find symbol
-  symbol:   class StringRedisTemplate
-  location: class com.shebaledger.core.security.TokenCacheService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[62,36] cannot find symbol
-  symbol:   class StringRedisTemplate
-  location: class com.shebaledger.core.security.TokenCacheService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[6,31] package com.itextpdf.kernel.pdf does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[7,27] package com.itextpdf.layout does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[8,35] package com.itextpdf.layout.element does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[9,35] package com.itextpdf.layout.element does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[18,37] package org.apache.poi.xssf.usermodel does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[895,44] cannot find symbol
-  symbol:   class Workbook
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[931,35] cannot find symbol
-  symbol:   class Workbook
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[953,36] cannot find symbol
-  symbol:   class Workbook
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[976,35] cannot find symbol
-  symbol:   class Workbook
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[997,48] cannot find symbol
-  symbol:   class Document
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1036,40] cannot find symbol
-  symbol:   class Document
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1058,41] cannot find symbol
-  symbol:   class Document
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1080,40] cannot find symbol
-  symbol:   class Document
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1376,45] cannot find symbol
-  symbol:   class Document
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1397,44] cannot find symbol
-  symbol:   class Document
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1419,43] cannot find symbol
-  symbol:   class Document
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[17,1] package org.apache.poi.ss.usermodel does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[15,26] package com.africastalking does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[16,26] package com.africastalking does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[73,13] cannot find symbol
-  symbol:   class SmsService
-  location: class com.shebaledger.core.service.CommunicationService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[277,40] package com.africastalking.sms does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java:[11,32] package org.jspecify.annotations does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java:[32,49] cannot find symbol
-  symbol:   class NonNull
-  location: class com.shebaledger.core.security.CoreJwtAuthenticationConverter
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[29,13] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[40,21] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[44,17] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[48,17] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[50,17] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[52,17] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[74,9] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.controller.ChatbotController
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[80,13] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.controller.ChatbotController
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[112,9] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.controller.ChatbotController
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[117,13] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.controller.ChatbotController
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[69,9] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[85,36] cannot find symbol
-  symbol:   variable CHAT_MEMORY_RETRIEVAL_SIZE_KEY
-  location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[89,13] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[93,13] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[111,9] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[126,36] cannot find symbol
-  symbol:   variable CHAT_MEMORY_RETRIEVAL_SIZE_KEY
-  location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[129,37] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[133,13] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[40,9] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[42,42] incompatible types: java.lang.String cannot be converted to java.util.UUID
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[50,21] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[61,9] cannot find symbol
-  symbol:   variable log
-  location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[63,42] incompatible types: java.lang.String cannot be converted to java.util.UUID
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[64,50] cannot find symbol
-  symbol:   method findByMember_IdAndStatus(java.lang.String,java.lang.String)
-  location: variable loanRepository of type com.shebaledger.core.repository.LoanRepository
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[89,32] incompatible types: java.time.Instant cannot be converted to java.time.LocalDate
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[13,20] cannot find symbol
-  symbol:   class OpenAPI
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[14,27] cannot find symbol
-  symbol:   class Info
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[19,38] cannot find symbol
-  symbol:   class Server
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[20,38] cannot find symbol
-  symbol:   class SecurityRequirement
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[21,33] cannot find symbol
-  symbol:   class Components
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[23,53] package SecurityScheme does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[22,29] cannot find symbol
-  symbol:   class SecurityScheme
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[24,44] cannot find symbol
-  symbol:   class OAuthFlows
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[24,79] cannot find symbol
-  symbol:   class OAuthFlow
-  location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,9] cannot find symbol
-  symbol:   class Jackson2JsonRedisSerializer
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,62] cannot find symbol
-  symbol:   class Jackson2JsonRedisSerializer
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[28,9] cannot find symbol
-  symbol:   class RedisTemplate
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[28,54] cannot find symbol
-  symbol:   class RedisTemplate
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[30,39] cannot find symbol
-  symbol:   class StringRedisSerializer
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[32,43] cannot find symbol
-  symbol:   class StringRedisSerializer
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,9] cannot find symbol
-  symbol:   class Jackson2JsonRedisSerializer
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,62] cannot find symbol
-  symbol:   class Jackson2JsonRedisSerializer
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[42,16] cannot find symbol
-  symbol:   variable RedisCacheConfiguration
-  location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[45,63] package RedisSerializationContext does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[298,14] cannot find symbol
-  symbol:   class Workbook
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[298,32] cannot find symbol
-  symbol:   class XSSFWorkbook
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[299,13] cannot find symbol
-  symbol:   class Sheet
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[306,13] cannot find symbol
-  symbol:   class Row
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[307,13] cannot find symbol
-  symbol:   class CellStyle
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[308,13] cannot find symbol
-  symbol:   class Font
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[313,17] cannot find symbol
-  symbol:   class Cell
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[321,17] cannot find symbol
-  symbol:   class Row
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[345,14] cannot find symbol
-  symbol:   class PdfWriter
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[345,37] cannot find symbol
-  symbol:   class PdfWriter
-  location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[346,37] package com.itextpdf.kernel.pdf does not exist
-[INFO] 100 errors 
-[INFO] -------------------------------------------------------------
-[INFO] ------------------------------------------------------------------------
-[INFO] BUILD FAILURE
-[INFO] ------------------------------------------------------------------------
-[INFO] Total time:  13.124 s
-[INFO] Finished at: 2026-04-30T07:43:59Z
-[INFO] ------------------------------------------------------------------------
-[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile (default-compile) on project sheba-ledger-core-server: Compilation failure: Compilation failure: 
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[14,1] cannot find symbol
-[ERROR]   symbol:   static CHAT_MEMORY_RETRIEVAL_SIZE_KEY
-[ERROR]   location: class org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[4,51] package com.shebaledger.core.credit_scoring.service does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[24,19] cannot find symbol
-[ERROR]   symbol:   class XGBoostModelService
-[ERROR]   location: class com.shebaledger.core.chatbot.functions.MemberFinancialFunctions
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/functions/MemberFinancialFunctions.java:[27,36] cannot find symbol
-[ERROR]   symbol:   class XGBoostModelService
-[ERROR]   location: class com.shebaledger.core.chatbot.functions.MemberFinancialFunctions
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[5,40] package io.swagger.v3.oas.models.servers does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[12,12] cannot find symbol
-[ERROR]   symbol:   class OpenAPI
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[2,1] package io.swagger.v3.oas.models does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[3,1] package io.swagger.v3.oas.models.info does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[4,1] package io.swagger.v3.oas.models.security does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[6,44] package org.springframework.data.redis.cache does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[7,49] package org.springframework.data.redis.connection does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[8,43] package org.springframework.data.redis.core does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[9,49] package org.springframework.data.redis.serializer does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[10,49] package org.springframework.data.redis.serializer does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[11,49] package org.springframework.data.redis.serializer does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[17,44] package org.springframework.data.redis.cache does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[23,56] cannot find symbol
-[ERROR]   symbol:   class RedisConnectionFactory
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[23,12] cannot find symbol
-[ERROR]   symbol:   class RedisTemplate
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[37,12] cannot find symbol
-[ERROR]   symbol:   class RedisCacheConfiguration
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[3,43] package org.springframework.data.redis.core does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[12,19] cannot find symbol
-[ERROR]   symbol:   class StringRedisTemplate
-[ERROR]   location: class com.shebaledger.core.security.TokenCacheService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/TokenCacheService.java:[62,36] cannot find symbol
-[ERROR]   symbol:   class StringRedisTemplate
-[ERROR]   location: class com.shebaledger.core.security.TokenCacheService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[6,31] package com.itextpdf.kernel.pdf does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[7,27] package com.itextpdf.layout does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[8,35] package com.itextpdf.layout.element does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[9,35] package com.itextpdf.layout.element does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[18,37] package org.apache.poi.xssf.usermodel does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[895,44] cannot find symbol
-[ERROR]   symbol:   class Workbook
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[931,35] cannot find symbol
-[ERROR]   symbol:   class Workbook
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[953,36] cannot find symbol
-[ERROR]   symbol:   class Workbook
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[976,35] cannot find symbol
-[ERROR]   symbol:   class Workbook
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[997,48] cannot find symbol
-[ERROR]   symbol:   class Document
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1036,40] cannot find symbol
-[ERROR]   symbol:   class Document
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1058,41] cannot find symbol
-[ERROR]   symbol:   class Document
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1080,40] cannot find symbol
-[ERROR]   symbol:   class Document
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1376,45] cannot find symbol
-[ERROR]   symbol:   class Document
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1397,44] cannot find symbol
-[ERROR]   symbol:   class Document
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[1419,43] cannot find symbol
-[ERROR]   symbol:   class Document
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[17,1] package org.apache.poi.ss.usermodel does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[15,26] package com.africastalking does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[16,26] package com.africastalking does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[73,13] cannot find symbol
-[ERROR]   symbol:   class SmsService
-[ERROR]   location: class com.shebaledger.core.service.CommunicationService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/CommunicationService.java:[277,40] package com.africastalking.sms does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java:[11,32] package org.jspecify.annotations does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/security/CoreJwtAuthenticationConverter.java:[32,49] cannot find symbol
-[ERROR]   symbol:   class NonNull
-[ERROR]   location: class com.shebaledger.core.security.CoreJwtAuthenticationConverter
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[29,13] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[40,21] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[44,17] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[48,17] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[50,17] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/config/ChatbotInitializer.java:[52,17] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.config.ChatbotInitializer
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[74,9] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.controller.ChatbotController
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[80,13] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.controller.ChatbotController
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[112,9] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.controller.ChatbotController
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/controller/ChatbotController.java:[117,13] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.controller.ChatbotController
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[69,9] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[85,36] cannot find symbol
-[ERROR]   symbol:   variable CHAT_MEMORY_RETRIEVAL_SIZE_KEY
-[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[89,13] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[93,13] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[111,9] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[126,36] cannot find symbol
-[ERROR]   symbol:   variable CHAT_MEMORY_RETRIEVAL_SIZE_KEY
-[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[129,37] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/chatbot/service/ShebaChatService.java:[133,13] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.chatbot.service.ShebaChatService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[40,9] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[42,42] incompatible types: java.lang.String cannot be converted to java.util.UUID
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[50,21] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[61,9] cannot find symbol
-[ERROR]   symbol:   variable log
-[ERROR]   location: class com.shebaledger.core.financial.service.FinancialIntelligenceService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[63,42] incompatible types: java.lang.String cannot be converted to java.util.UUID
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[64,50] cannot find symbol
-[ERROR]   symbol:   method findByMember_IdAndStatus(java.lang.String,java.lang.String)
-[ERROR]   location: variable loanRepository of type com.shebaledger.core.repository.LoanRepository
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/financial/service/FinancialIntelligenceService.java:[89,32] incompatible types: java.time.Instant cannot be converted to java.time.LocalDate
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[13,20] cannot find symbol
-[ERROR]   symbol:   class OpenAPI
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[14,27] cannot find symbol
-[ERROR]   symbol:   class Info
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[19,38] cannot find symbol
-[ERROR]   symbol:   class Server
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[20,38] cannot find symbol
-[ERROR]   symbol:   class SecurityRequirement
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[21,33] cannot find symbol
-[ERROR]   symbol:   class Components
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[23,53] package SecurityScheme does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[22,29] cannot find symbol
-[ERROR]   symbol:   class SecurityScheme
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[24,44] cannot find symbol
-[ERROR]   symbol:   class OAuthFlows
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/OpenApiConfig.java:[24,79] cannot find symbol
-[ERROR]   symbol:   class OAuthFlow
-[ERROR]   location: class com.shebaledger.core.config.OpenApiConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,9] cannot find symbol
-[ERROR]   symbol:   class Jackson2JsonRedisSerializer
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,62] cannot find symbol
-[ERROR]   symbol:   class Jackson2JsonRedisSerializer
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[28,9] cannot find symbol
-[ERROR]   symbol:   class RedisTemplate
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[28,54] cannot find symbol
-[ERROR]   symbol:   class RedisTemplate
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[30,39] cannot find symbol
-[ERROR]   symbol:   class StringRedisSerializer
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[32,43] cannot find symbol
-[ERROR]   symbol:   class StringRedisSerializer
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,9] cannot find symbol
-[ERROR]   symbol:   class Jackson2JsonRedisSerializer
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,62] cannot find symbol
-[ERROR]   symbol:   class Jackson2JsonRedisSerializer
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[42,16] cannot find symbol
-[ERROR]   symbol:   variable RedisCacheConfiguration
-[ERROR]   location: class com.shebaledger.core.config.RedisConfig
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[45,63] package RedisSerializationContext does not exist
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[298,14] cannot find symbol
-[ERROR]   symbol:   class Workbook
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[298,32] cannot find symbol
-[ERROR]   symbol:   class XSSFWorkbook
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[299,13] cannot find symbol
-[ERROR]   symbol:   class Sheet
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[306,13] cannot find symbol
-[ERROR]   symbol:   class Row
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[307,13] cannot find symbol
-[ERROR]   symbol:   class CellStyle
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[308,13] cannot find symbol
-[ERROR]   symbol:   class Font
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[313,17] cannot find symbol
-[ERROR]   symbol:   class Cell
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[321,17] cannot find symbol
-[ERROR]   symbol:   class Row
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[345,14] cannot find symbol
-[ERROR]   symbol:   class PdfWriter
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[345,37] cannot find symbol
-[ERROR]   symbol:   class PdfWriter
-[ERROR]   location: class com.shebaledger.core.service.ReportService
-[ERROR] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/ReportService.java:[346,37] package com.itextpdf.kernel.pdf does not exist
-[ERROR] -> [Help 1]
-[ERROR] 
-[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
-[ERROR] Re-run Maven using the -X switch to enable full debug logging.
-[ERROR] 
-[ERROR] For more information about the errors and possible solutions, please read the following articles:
-[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

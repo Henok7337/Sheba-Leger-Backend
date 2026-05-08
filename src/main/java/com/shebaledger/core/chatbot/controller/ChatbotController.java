@@ -37,7 +37,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/chatbot")
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "spring.ai", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "spring.ai", name = "enabled", havingValue = "true", matchIfMissing = false)
 @Tag(name = "Chatbot", description = "Localized AI Assistant for VSLAs")
 public class ChatbotController {
 
