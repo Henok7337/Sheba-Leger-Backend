@@ -8,6 +8,7 @@ import jakarta.annotation.PostConstruct;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.HexFormat;
 
 /**
@@ -51,7 +52,11 @@ public class ChapaSignatureVerifier {
             byte[] hashBytes = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
             String calculatedSignature = HexFormat.of().formatHex(hashBytes);
 
-            return calculatedSignature.equalsIgnoreCase(signature);
+            // Use constant-time comparison to prevent timing attacks
+            return MessageDigest.isEqual(
+                calculatedSignature.getBytes(StandardCharsets.UTF_8),
+                signature.getBytes(StandardCharsets.UTF_8)
+            );
         } catch (Exception e) {
             log.error("Error verifying Chapa signature", e);
             return false;

@@ -18,11 +18,16 @@ DO $$ BEGIN
     END IF;
 END $$;
 
--- Create the Core Server database (separate from sheba_identity)
+-- Create the Auth database for identity server
+SELECT 'CREATE DATABASE sheba_auth OWNER sheba'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'sheba_auth') \gexec
+
+-- Create the Core Server database
 SELECT 'CREATE DATABASE sheba_core OWNER sheba'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'sheba_core') \gexec
 
 -- Grant all privileges
+GRANT ALL PRIVILEGES ON DATABASE sheba_auth TO sheba;
 GRANT ALL PRIVILEGES ON DATABASE sheba_core TO sheba;
 
 -- Install pgcrypto and vector extensions in the core DB (requires superuser, run as postgres)

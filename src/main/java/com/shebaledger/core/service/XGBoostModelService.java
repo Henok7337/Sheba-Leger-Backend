@@ -32,7 +32,7 @@ public class XGBoostModelService {
     private static final int MINI_BATCH_SIZE = 50; // Retrain after 50 verified examples
     private static final int MAX_BUFFER_SIZE = 1000; // Don't let buffer grow too large
 
-    private Booster booster;
+    private volatile Booster booster;
     private volatile boolean modelLoaded = false;
     private final Object predictionLock = new Object();
     private final float THRESHOLD = 0.8f; // 80% certainty threshold
@@ -136,56 +136,89 @@ public class XGBoostModelService {
 
             log.info("Starting mini-batch learning with {} examples", examples.size());
 
-            float[][] features = new float[examples.size()][];
-            float[] labels = new float[examples.size()];
-
-            for (int i = 0; i < examples.size(); i++) {
-                features[i] = examples.get(i).features;
-                labels[i] = examples.get(i).label;
-            }
-
-            // Flatten the feature matrix into a single vector for DMatrix
-            int cols = features[0].length;
-            float[] flattened = new float[examples.size() * cols];
-            for (int i = 0; i < examples.size(); i++) {
-                System.arraycopy(features[i], 0, flattened, i * cols, cols);
-            }
-
-            // Create training matrix
-            DMatrix trainMatrix = null;
+            // BLUE-GREEN SWAP: Create new booster instance for training
+            Booster newBooster = null;
             try {
-                trainMatrix = new DMatrix(flattened, examples.size(), cols);
-                trainMatrix.setLabel(labels);
+                // Clone the current model as base for incremental learning
+                newBooster = new Booster(booster.toByteArray());
 
-                // Retrain with existing model as base (incremental learning)
-                Map<String, Object> params = Map.of(
-                    "objective", "binary:logistic",
-                    "max_depth", 6,
-                    "eta", 0.1,
-                    "subsample", 0.8,
-                    "colsample_bytree", 0.8
-                );
+                float[][] features = new float[examples.size()][];
+                float[] labels = new float[examples.size()];
 
-                for (int i = 0; i < 10; i++) { // 10 boosting rounds
-                    booster.update(trainMatrix, i);
+                for (int i = 0; i < examples.size(); i++) {
+                    features[i] = examples.get(i).features;
+                    labels[i] = examples.get(i).label;
                 }
 
-                // Save new model version
-                saveModelVersion();
-            } finally {
-                if (trainMatrix != null) {
+                // Flatten the feature matrix into a single vector for DMatrix
+                int cols = features[0].length;
+                float[] flattened = new float[examples.size() * cols];
+                for (int i = 0; i < examples.size(); i++) {
+                    System.arraycopy(features[i], 0, flattened, i * cols, cols);
+                }
+
+                // Create training matrix
+                DMatrix trainMatrix = null;
+                try {
+                    trainMatrix = new DMatrix(flattened, examples.size(), cols);
+                    trainMatrix.setLabel(labels);
+
+                    // Retrain with new booster instance
+                    Map<String, Object> params = Map.of(
+                        "objective", "binary:logistic",
+                        "max_depth", 6,
+                        "eta", 0.1,
+                        "subsample", 0.8,
+                        "colsample_bytree", 0.8
+                    );
+
+                    for (int i = 0; i < 10; i++) { // 10 boosting rounds
+                        newBooster.update(trainMatrix, i);
+                    }
+
+                    // ATOMIC SWAP: Replace active booster only after training is complete
+                    Booster oldBooster = booster;
+                    booster = newBooster;
+                    newBooster = null; // Prevent disposal
+
+                    // Dispose old booster in background
+                    if (oldBooster != null) {
+                        trainingExecutor.submit(() -> {
+                            try {
+                                oldBooster.dispose();
+                            } catch (Exception e) {
+                                log.warn("Failed to dispose old booster: {}", e.getMessage());
+                            }
+                        });
+                    }
+
+                    // Save new model version
+                    saveModelVersion();
+
+                } finally {
+                    if (trainMatrix != null) {
+                        try {
+                            trainMatrix.dispose();
+                        } catch (Exception disposeEx) {
+                            log.warn("Failed to dispose training DMatrix: {}", disposeEx.getMessage());
+                        }
+                    }
+                }
+
+            } catch (Exception e) {
+                log.error("Mini-batch learning failed: {}", e.getMessage());
+                // Dispose failed booster
+                if (newBooster != null) {
                     try {
-                        trainMatrix.dispose();
+                        newBooster.dispose();
                     } catch (Exception disposeEx) {
-                        log.warn("Failed to dispose training DMatrix: {}", disposeEx.getMessage());
+                        log.warn("Failed to dispose failed booster: {}", disposeEx.getMessage());
                     }
                 }
             }
 
             log.info("Mini-batch learning completed. Model updated to version {}", modelVersion);
 
-        } catch (Exception e) {
-            log.error("Mini-batch learning failed: {}", e.getMessage());
         } finally {
             lock.writeLock().unlock();
         }

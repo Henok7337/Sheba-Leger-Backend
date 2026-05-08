@@ -28,9 +28,9 @@ public class PaymentProcessingService {
         Transaction tx = transactionRepository.findByIdForUpdate(transactionId)
             .orElseThrow(() -> new EntityNotFoundException("Transaction not found"));
 
-        // 2. Idempotency Check: If already synced, ignore duplicate webhook
-        if (tx.getSyncStatus() == Transaction.SyncStatus.SYNCED) {
-            log.info("Transaction {} already processed. Ignoring duplicate webhook.", txRef);
+        // 2. Only process strictly PENDING transactions
+        if (tx.getSyncStatus() != Transaction.SyncStatus.PENDING) {
+            log.info("Transaction {} is already finalized with status {}. Ignoring webhook.", txRef, tx.getSyncStatus());
             return;
         }
 

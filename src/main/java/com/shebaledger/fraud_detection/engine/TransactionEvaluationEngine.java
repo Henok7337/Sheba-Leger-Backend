@@ -12,6 +12,8 @@ import com.shebaledger.core.model.FraudAssessment;
 import com.shebaledger.core.repository.ShadowEvaluationResultRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -112,6 +114,7 @@ public class TransactionEvaluationEngine {
      * SHADOW MODE: Runs experimental filters alongside production for testing.
      * Results are logged and persisted for A/B testing analytics.
      */
+    @Async
     private void runShadowEvaluation(Map<String, Object> transactionData, UUID tenantId, UUID memberId, Transaction transaction) {
         if (shadowFilters.isEmpty()) {
             return;
@@ -210,9 +213,13 @@ public class TransactionEvaluationEngine {
                 .isActive(true)
                 .build();
 
-            alertRepository.save(alert);
-            log.warn("FRAUD ALERT PERSISTED: {} | Source: {} | Risk: {}",
-                rule.getRuleName(), (isAiTriggered ? "XGBoost" : "Heuristic"), score);
+            try {
+                alertRepository.save(alert);
+                log.warn("FRAUD ALERT PERSISTED: {} | Source: {} | Risk: {}",
+                    rule.getRuleName(), (isAiTriggered ? "XGBoost" : "Heuristic"), score);
+            } catch (DataIntegrityViolationException e) {
+                log.debug("Duplicate alert for transaction {} and rule {} already exists", txId, rule.getRuleName());
+            }
 
         } catch (Exception e) {
             log.error("Failed to persist fraud alert: {}", e.getMessage());

@@ -73,15 +73,28 @@ public class ChapaWebhookController {
                                "charge.success".equalsIgnoreCase(payload.event());
 
             if (isSuccess) {
+                Transaction transaction = transactionRepository.findById(transactionId).orElse(null);
+                if (transaction == null) {
+                    log.warn("Transaction {} not found while processing webhook success event.", txRef);
+                    return ResponseEntity.ok("Transaction not found; webhook ignored");
+                }
+
+                if (transaction.getSyncStatus() != Transaction.SyncStatus.PENDING) {
+                    log.info("Transaction {} webhook received but current status is {}. Skipping processing.", txRef, transaction.getSyncStatus());
+                    return ResponseEntity.ok("Transaction already finalized");
+                }
+
                 paymentProcessingService.processSuccessfulPayment(txRef);
                 return ResponseEntity.ok("Transaction Processed Successfully");
             } else {
                 Transaction transaction = transactionRepository.findByIdForUpdate(transactionId)
                         .orElse(null);
-                if (transaction != null) {
+                if (transaction != null && transaction.getSyncStatus() == Transaction.SyncStatus.PENDING) {
                     transaction.setSyncStatus(Transaction.SyncStatus.FAILED);
                     transactionRepository.save(transaction);
                     log.warn("Transaction {} status updated to FAILED.", txRef);
+                } else if (transaction != null) {
+                    log.info("Transaction {} failure webhook ignored because current status is {}.", txRef, transaction.getSyncStatus());
                 } else {
                     log.warn("Transaction {} not found for failure update.", txRef);
                 }
