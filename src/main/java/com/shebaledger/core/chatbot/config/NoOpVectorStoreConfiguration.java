@@ -13,11 +13,11 @@ import java.util.List;
 import java.util.Optional;
 
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnMissingBean(VectorStore.class)
-@ConditionalOnProperty(prefix = "spring.ai.vectorstore", name = "enabled", havingValue = "false")
+@ConditionalOnProperty(prefix = "spring.ai.vectorstore", name = "enabled", havingValue = "false", matchIfMissing = true)
 public class NoOpVectorStoreConfiguration {
 
     @Bean
+    @ConditionalOnMissingBean(VectorStore.class)
     public VectorStore noOpVectorStore() {
         return new VectorStore() {
 

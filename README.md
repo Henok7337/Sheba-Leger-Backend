@@ -38,12 +38,12 @@ the `Authorization` header on every protected request.
 
 ### Prerequisites
 
-| Tool | Minimum version |
-|------|----------------|
-| Java | 21             |
-| Maven | 3.9+          |
-| PostgreSQL | 18+      |
-| Redis | 8.6+            |
+| Tool | Minimum version                                  |
+|------|--------------------------------------------------|
+| Java | 25                                               |
+| Maven | 3.9+                                             |
+| PostgreSQL | 18+                                              |
+| Redis | 8.6+                                             |
 | Africa's Talking account | valid sandbox or production credentials required |
 
 ### 1. Create the database and start Redis

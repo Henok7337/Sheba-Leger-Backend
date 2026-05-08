@@ -25,7 +25,7 @@ import java.util.List;
  * OPTIMIZATION: Added idempotency check to prevent duplicate embeddings on every startup.
  */
 @Service
-@ConditionalOnProperty(prefix = "spring.ai", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "spring.ai.vectorstore", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class KnowledgeIngestionService {
 
     private static final Logger log = LoggerFactory.getLogger(KnowledgeIngestionService.class);
