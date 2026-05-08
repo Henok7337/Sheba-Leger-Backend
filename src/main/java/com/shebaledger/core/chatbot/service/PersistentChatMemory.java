@@ -12,8 +12,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.StringJoiner;
 import java.util.stream.Collectors;
 
 /**
@@ -25,7 +27,8 @@ import java.util.stream.Collectors;
 @Service
 public class PersistentChatMemory implements ChatMemory {
 
-    private static final int MAX_MEMORY_MESSAGES = 15;
+    private static final int MAX_RAW_MESSAGES = 4;
+    private static final int MAX_SUMMARY_CHARS = 1000;
     private final ChatHistoryRepository repository;
 
     public PersistentChatMemory(ChatHistoryRepository repository) {
@@ -70,22 +73,64 @@ public class PersistentChatMemory implements ChatMemory {
 
     @Override
     public List<Message> get(String conversationId, int limit) {
-        int safeLimit = Math.min(MAX_MEMORY_MESSAGES, Math.max(1, limit));
-        log.debug("Retrieving conversation history for conversation: {} with requested limit: {}, effective limit: {}", conversationId, limit, safeLimit);
+        log.debug("Retrieving conversation history for conversation: {} with requested limit: {}", conversationId, limit);
 
         List<ChatHistory> history = repository.findByConversationIdOrderByCreatedAtAsc(conversationId);
-        
-        if (history.size() > safeLimit) {
-            history = history.subList(history.size() - safeLimit, history.size());
+        if (history.isEmpty()) {
+            return Collections.emptyList();
         }
-        
-        return history.stream().map(h -> {
+
+        int rawLimit = Math.min(MAX_RAW_MESSAGES, Math.max(1, limit));
+        List<Message> messages = new ArrayList<>();
+
+        if (history.size() > rawLimit) {
+            List<ChatHistory> olderMessages = history.subList(0, history.size() - rawLimit);
+            String summary = summarizeOlderMessages(olderMessages);
+            if (!summary.isBlank()) {
+                messages.add(new SystemMessage(summary));
+            }
+            history = history.subList(history.size() - rawLimit, history.size());
+        }
+
+        messages.addAll(history.stream().map(h -> {
             switch (h.getMessageType()) {
                 case "USER": return new UserMessage(h.getContent());
                 case "SYSTEM": return new SystemMessage(h.getContent());
                 default: return new AssistantMessage(h.getContent());
             }
-        }).collect(Collectors.toList());
+        }).collect(Collectors.toList()));
+
+        return messages;
+    }
+
+    private String summarizeOlderMessages(List<ChatHistory> olderMessages) {
+        StringJoiner joiner = new StringJoiner(" | ");
+        int length = 0;
+
+        for (ChatHistory message : olderMessages) {
+            String prefix = switch (message.getMessageType()) {
+                case "USER" -> "User";
+                case "SYSTEM" -> "System";
+                default -> "Assistant";
+            };
+            String content = message.getContent().replaceAll("\\s+", " ").trim();
+            if (content.length() > 120) {
+                content = content.substring(0, 117).trim() + "...";
+            }
+
+            String snippet = prefix + ": " + content;
+            if (length + snippet.length() > MAX_SUMMARY_CHARS) {
+                break;
+            }
+            joiner.add(snippet);
+            length += snippet.length();
+        }
+
+        String summary = joiner.toString();
+        if (summary.isBlank()) {
+            return "Previous conversation context is available.";
+        }
+        return "Summary of earlier conversation: " + summary;
     }
 
     @Override

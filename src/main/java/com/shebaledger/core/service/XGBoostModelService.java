@@ -266,7 +266,9 @@ public class XGBoostModelService {
         lock.readLock().lock();
         DMatrix matrix = null;
         try {
-            if (featureArray == null || featureArray.length == 0) {
+            if (featureArray == null || featureArray.length != 7) {
+                log.warn("Invalid feature vector length for XGBoost prediction: {}. Using heuristic fallback.",
+                        featureArray == null ? 0 : featureArray.length);
                 return heuristicFallbackPrediction(featureArray);
             }
 

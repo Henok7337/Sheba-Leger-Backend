@@ -11,7 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +22,11 @@ public class ChapaPaymentAdapter implements PaymentGateway {
 
     private final RestClient restClient;
     private final TransactionRepository transactionRepository;
+
+    private final AtomicInteger consecutiveFailures = new AtomicInteger(0);
+    private volatile long circuitOpenUntil = 0L;
+    private static final int MAX_CONSECUTIVE_FAILURES = 3;
+    private static final Duration CIRCUIT_OPEN_DURATION = Duration.ofSeconds(60);
 
     @Value("${chapa.secret-key}")
     private String secretKey;
@@ -43,6 +50,7 @@ public class ChapaPaymentAdapter implements PaymentGateway {
             throw new IllegalArgumentException("Transaction " + txRef + " is not in a valid state for initialization: " + transaction.getSyncStatus());
         }
 
+        ensureCircuitClosed();
         String url = baseUrl + "/transaction/initialize";
         
         String[] names = fullName.split(" ", 2);
@@ -72,13 +80,19 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                     .body(ChapaInitResponse.class);
 
             if (response != null && "success".equalsIgnoreCase(response.status())) {
+                onChapaCallSuccess();
                 return response.data().checkoutUrl();
             }
+            onChapaCallFailure();
             throw new RuntimeException("Chapa Init Failed: " + (response != null ? response.message() : "No response"));
+        } catch (IllegalStateException e) {
+            log.warn("Chapa circuit open while initializing deposit for txRef {}: {}", txRef, e.getMessage());
+            throw new RuntimeException("Payment gateway temporarily unavailable", e);
         } catch (IllegalArgumentException e) {
             log.error("Invalid transaction reference for Chapa initializeDeposit: {}", txRef, e);
             throw e;
         } catch (Exception e) {
+            onChapaCallFailure();
             log.error("Error initializing Chapa payment for txRef: {}", txRef, e);
             throw new RuntimeException("Payment service currently unavailable");
         }
@@ -103,6 +117,7 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                 accountName, accountNumber, amount, currency, txRef, bankCode
         );
 
+        ensureCircuitClosed();
         try {
             ChapaTransferResponse response = restClient.post()
                     .uri(url)
@@ -111,8 +126,18 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                     .retrieve()
                     .body(ChapaTransferResponse.class);
 
-            return response != null && "success".equalsIgnoreCase(response.status());
+            boolean success = response != null && "success".equalsIgnoreCase(response.status());
+            if (success) {
+                onChapaCallSuccess();
+            } else {
+                onChapaCallFailure();
+            }
+            return success;
+        } catch (IllegalStateException e) {
+            log.warn("Chapa circuit open while transferring funds for txRef {}: {}", txRef, e.getMessage());
+            return false;
         } catch (Exception e) {
+            onChapaCallFailure();
             log.error("Chapa Transfer Failed for txRef: {}", txRef, e);
             return false;
         }
@@ -128,11 +153,37 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                     .header("Authorization", "Bearer " + secretKey)
                     .retrieve()
                     .body(ChapaVerifyResponse.class);
-            
-            return response != null && response.data() != null && "success".equalsIgnoreCase(response.data().transactionStatus());
+
+            boolean verified = response != null && response.data() != null && "success".equalsIgnoreCase(response.data().transactionStatus());
+            if (verified) {
+                onChapaCallSuccess();
+            } else {
+                onChapaCallFailure();
+            }
+            return verified;
         } catch (Exception e) {
+            onChapaCallFailure();
             log.error("Manual verification failed for txRef: {}", txRef, e);
             return false;
+        }
+    }
+
+    private void ensureCircuitClosed() {
+        long now = System.currentTimeMillis();
+        if (circuitOpenUntil > now) {
+            throw new IllegalStateException("Payment gateway circuit is open until " + circuitOpenUntil);
+        }
+    }
+
+    private void onChapaCallSuccess() {
+        consecutiveFailures.set(0);
+    }
+
+    private void onChapaCallFailure() {
+        int failures = consecutiveFailures.incrementAndGet();
+        if (failures >= MAX_CONSECUTIVE_FAILURES) {
+            circuitOpenUntil = System.currentTimeMillis() + CIRCUIT_OPEN_DURATION.toMillis();
+            log.warn("Chapa circuit breaker opened for {} ms after {} consecutive failures.", CIRCUIT_OPEN_DURATION.toMillis(), failures);
         }
     }
 

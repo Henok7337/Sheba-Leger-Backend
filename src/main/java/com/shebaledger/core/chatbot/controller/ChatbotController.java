@@ -158,7 +158,7 @@ public class ChatbotController {
         summary = "Stream a message from ShebaBot (Server-Sent Events)",
         description = "Asynchronous endpoint that returns text chunks via SSE for improved perceived latency. Ideal for local LLMs."
     )
-    public Flux<String> askStream(
+    public Flux<ServerSentEvent<String>> askStream(
         @Valid @RequestBody ChatRequest request,
         @AuthenticationPrincipal Jwt jwt
     ) {
@@ -166,9 +166,10 @@ public class ChatbotController {
         log.debug("Streaming chat request received for conversation: {}", conversationId);
 
         return chatService.streamChat(conversationId, jwt, request.message())
+                .map(chunk -> ServerSentEvent.builder(chunk).build())
                 .onErrorResume(e -> {
                     log.error("Error streaming chat response for conversation {}: {}", conversationId, e.getMessage(), e);
-                    return Flux.just("Error generating response.");
+                    return Flux.just(ServerSentEvent.builder("Error generating response.").build());
                 });
     }
 
