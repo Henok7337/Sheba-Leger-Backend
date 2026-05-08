@@ -1,7 +1,9 @@
 package com.shebaledger.core.integration.payment.chapa;
 
+import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.integration.payment.PaymentGateway;
 import com.shebaledger.core.integration.payment.chapa.dto.*;
+import com.shebaledger.core.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class ChapaPaymentAdapter implements PaymentGateway {
 
     private final RestClient restClient;
+    private final TransactionRepository transactionRepository;
 
     @Value("${chapa.secret-key}")
     private String secretKey;
@@ -32,6 +35,14 @@ public class ChapaPaymentAdapter implements PaymentGateway {
 
     @Override
     public String initializeDeposit(UUID memberId, BigDecimal amount, String txRef, String email, String fullName, String returnUrl) {
+        UUID transactionId = parseTransactionId(txRef);
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new IllegalArgumentException("Transaction not found for txRef: " + txRef));
+
+        if (transaction.getSyncStatus() != Transaction.SyncStatus.PENDING) {
+            throw new IllegalArgumentException("Transaction " + txRef + " is not in a valid state for initialization: " + transaction.getSyncStatus());
+        }
+
         String url = baseUrl + "/transaction/initialize";
         
         String[] names = fullName.split(" ", 2);
@@ -64,9 +75,23 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                 return response.data().checkoutUrl();
             }
             throw new RuntimeException("Chapa Init Failed: " + (response != null ? response.message() : "No response"));
+        } catch (IllegalArgumentException e) {
+            log.error("Invalid transaction reference for Chapa initializeDeposit: {}", txRef, e);
+            throw e;
         } catch (Exception e) {
             log.error("Error initializing Chapa payment for txRef: {}", txRef, e);
             throw new RuntimeException("Payment service currently unavailable");
+        }
+    }
+
+    private UUID parseTransactionId(String txRef) {
+        if (txRef == null || txRef.isBlank()) {
+            throw new IllegalArgumentException("Transaction reference is required");
+        }
+        try {
+            return UUID.fromString(txRef);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Malformed transaction reference: " + txRef, ex);
         }
     }
 

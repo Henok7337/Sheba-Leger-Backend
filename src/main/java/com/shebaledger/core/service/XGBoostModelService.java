@@ -33,6 +33,8 @@ public class XGBoostModelService {
     private static final int MAX_BUFFER_SIZE = 1000; // Don't let buffer grow too large
 
     private Booster booster;
+    private volatile boolean modelLoaded = false;
+    private final Object predictionLock = new Object();
     private final float THRESHOLD = 0.8f; // 80% certainty threshold
 
     // ACTIVE LEARNING: Mini-batch buffer for retraining
@@ -74,8 +76,10 @@ public class XGBoostModelService {
             // Loading the model from the directory we just discussed
             InputStream is = new ClassPathResource("models/sheba_fraud_model.json").getInputStream();
             this.booster = XGBoost.loadModel(is);
+            this.modelLoaded = true;
             log.info("✅ Sheba Fraud AI Model loaded successfully into Spring Boot 4.0.3");
         } catch (Exception e) {
+            this.modelLoaded = false;
             log.error("❌ Critical Error: Could not load XGBoost model. Fraud detection will be degraded. Error: {}", e.getMessage());
         }
     }
@@ -248,7 +252,7 @@ public class XGBoostModelService {
     }
 
     public boolean isModelLoaded() {
-        return booster != null;
+        return modelLoaded && booster != null;
     }
 
     public boolean isFraudulent(float[] featureArray) {
@@ -262,16 +266,24 @@ public class XGBoostModelService {
         lock.readLock().lock();
         DMatrix matrix = null;
         try {
-            if (booster == null || featureArray == null || featureArray.length == 0) {
-                return 0.0f;
+            if (featureArray == null || featureArray.length == 0) {
+                return heuristicFallbackPrediction(featureArray);
             }
 
-            matrix = new DMatrix(featureArray, 1, featureArray.length);
-            float[][] predictions = booster.predict(matrix);
-            return predictions.length > 0 && predictions[0].length > 0 ? predictions[0][0] : 0.0f;
+            if (booster == null) {
+                return heuristicFallbackPrediction(featureArray);
+            }
+
+            synchronized (predictionLock) {
+                matrix = new DMatrix(featureArray, 1, featureArray.length);
+                float[][] predictions = booster.predict(matrix);
+                return predictions.length > 0 && predictions[0].length > 0
+                        ? predictions[0][0]
+                        : heuristicFallbackPrediction(featureArray);
+            }
         } catch (Exception e) {
             log.error("AI Prediction failed: {}", e.getMessage(), e);
-            return 0.0f;
+            return heuristicFallbackPrediction(featureArray);
         } finally {
             if (matrix != null) {
                 try {
@@ -282,6 +294,19 @@ public class XGBoostModelService {
             }
             lock.readLock().unlock();
         }
+    }
+
+    private float heuristicFallbackPrediction(float[] featureArray) {
+        if (featureArray == null || featureArray.length == 0) {
+            return 0.0f;
+        }
+
+        float amount = featureArray.length > 1 ? featureArray[1] : 0f;
+        float velocityStep = featureArray.length > 0 ? featureArray[0] : 0f;
+        float probability = Math.min(1f, (amount / 1_000_000f) + (velocityStep / 10_000f));
+
+        log.warn("XGBoost model unavailable or prediction error encountered; using heuristic fallback probability={}", probability);
+        return probability;
     }
 
     /**

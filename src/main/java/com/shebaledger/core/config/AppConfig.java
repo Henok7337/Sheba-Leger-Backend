@@ -35,7 +35,10 @@ class WebConfig {
 
     @Bean
     public RestClient restClient() {
-        return RestClient.builder().build();
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(5_000);
+        requestFactory.setReadTimeout(10_000);
+        return RestClient.builder().requestFactory(requestFactory).build();
     }
 }
 

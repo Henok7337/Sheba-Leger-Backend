@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 @Service
 public class PersistentChatMemory implements ChatMemory {
 
-    private static final int MAX_MEMORY_MESSAGES = 100;
+    private static final int MAX_MEMORY_MESSAGES = 15;
     private final ChatHistoryRepository repository;
 
     public PersistentChatMemory(ChatHistoryRepository repository) {
@@ -70,12 +70,13 @@ public class PersistentChatMemory implements ChatMemory {
 
     @Override
     public List<Message> get(String conversationId, int limit) {
-        log.debug("Retrieving conversation history for conversation: {} with limit: {}", conversationId, limit);
+        int safeLimit = Math.min(MAX_MEMORY_MESSAGES, Math.max(1, limit));
+        log.debug("Retrieving conversation history for conversation: {} with requested limit: {}, effective limit: {}", conversationId, limit, safeLimit);
 
         List<ChatHistory> history = repository.findByConversationIdOrderByCreatedAtAsc(conversationId);
         
-        if (history.size() > limit) {
-            history = history.subList(history.size() - limit, history.size());
+        if (history.size() > safeLimit) {
+            history = history.subList(history.size() - safeLimit, history.size());
         }
         
         return history.stream().map(h -> {

@@ -55,29 +55,35 @@ public class ChapaWebhookController {
             
             log.info("Processing webhook for Transaction Reference: {} with status: {} and event: {}", txRef, payload.status(), payload.event());
 
+            if (txRef == null || txRef.isBlank()) {
+                log.error("Chapa webhook payload missing txRef: {}", rawBody);
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing or empty transaction reference");
+            }
+
+            UUID transactionId;
+            try {
+                transactionId = UUID.fromString(txRef);
+            } catch (IllegalArgumentException invalidUuid) {
+                log.error("Malformed transaction reference in Chapa webhook: {}", txRef, invalidUuid);
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed transaction reference");
+            }
+
             // Check for success in either status field or event field
             boolean isSuccess = "success".equalsIgnoreCase(payload.status()) ||
                                "charge.success".equalsIgnoreCase(payload.event());
 
             if (isSuccess) {
-                // Use the PaymentProcessingService for idempotent processing
                 paymentProcessingService.processSuccessfulPayment(txRef);
                 return ResponseEntity.ok("Transaction Processed Successfully");
             } else {
-                // Handle failed transactions by updating status
-                try {
-                    UUID transactionId = UUID.fromString(txRef);
-                    Transaction transaction = transactionRepository.findByIdForUpdate(transactionId)
-                            .orElse(null);
-                    if (transaction != null) {
-                        transaction.setSyncStatus(Transaction.SyncStatus.FAILED);
-                        transactionRepository.save(transaction);
-                        log.warn("Transaction {} status updated to FAILED.", txRef);
-                    } else {
-                        log.warn("Transaction {} not found for failure update.", txRef);
-                    }
-                } catch (IllegalArgumentException invalidUuid) {
-                    log.warn("Invalid transaction reference in Chapa webhook: {}", txRef, invalidUuid);
+                Transaction transaction = transactionRepository.findByIdForUpdate(transactionId)
+                        .orElse(null);
+                if (transaction != null) {
+                    transaction.setSyncStatus(Transaction.SyncStatus.FAILED);
+                    transactionRepository.save(transaction);
+                    log.warn("Transaction {} status updated to FAILED.", txRef);
+                } else {
+                    log.warn("Transaction {} not found for failure update.", txRef);
                 }
                 return ResponseEntity.ok("Failure Acknowledged");
             }

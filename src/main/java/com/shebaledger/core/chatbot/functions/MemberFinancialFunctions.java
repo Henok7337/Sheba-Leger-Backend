@@ -2,12 +2,14 @@ package com.shebaledger.core.chatbot.functions;
 
 import com.shebaledger.core.financial.service.FinancialIntelligenceService;
 import com.shebaledger.core.service.XGBoostModelService;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Description;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
-import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -34,7 +36,7 @@ public class MemberFinancialFunctions {
     @Description("Get current savings and shares balance for the authenticated member")
     public Function<MemberRequest, MemberFinancialResponse> getMemberBalance() {
         return request -> {
-            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
+            String memberId = currentMemberId();
             var summary = financialService.getMemberSummary(memberId);
             return new MemberFinancialResponse(
                     summary.totalShares(),
@@ -48,7 +50,7 @@ public class MemberFinancialFunctions {
     @Description("Check loan balance, interest, and next repayment date for the member")
     public Function<MemberRequest, LoanResponse> getLoanStatus() {
         return request -> {
-            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
+            String memberId = currentMemberId();
             var loan = financialService.getActiveLoan(memberId);
             if (loan == null) {
                 return new LoanResponse(BigDecimal.ZERO, null, "No active loan found");
@@ -65,7 +67,7 @@ public class MemberFinancialFunctions {
     @Description("Explain credit score, risk category, and loan eligibility reasoning based on the XGBoost model")
     public Function<MemberRequest, CreditScoreResponse> getCreditScoreExplanation() {
         return request -> {
-            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
+            String memberId = currentMemberId();
             var scoreResult = scoringService.evaluateMember(memberId);
             return new CreditScoreResponse(
                     scoreResult.score(),
@@ -76,7 +78,16 @@ public class MemberFinancialFunctions {
         };
     }
 
-    public record MemberRequest(String memberId) {}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record MemberRequest() {}
+
+    private String currentMemberId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated() || authentication.getName() == null) {
+            throw new IllegalStateException("Authenticated member identifier is required for financial tool execution");
+        }
+        return authentication.getName();
+    }
 
     public record MemberFinancialResponse(
             BigDecimal totalShares,

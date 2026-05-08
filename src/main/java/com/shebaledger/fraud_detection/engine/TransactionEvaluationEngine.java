@@ -8,6 +8,7 @@ import com.shebaledger.core.entity.ShadowEvaluationResult;
 import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.repository.FraudAlertRepository;
 import com.shebaledger.core.repository.FraudRuleRepository;
+import com.shebaledger.core.model.FraudAssessment;
 import com.shebaledger.core.repository.ShadowEvaluationResultRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,39 +50,54 @@ public class TransactionEvaluationEngine {
 
             log.info("Evaluating AI & Heuristic risk for User: {} in Tenant: {}", memberId, tenantId);
 
+            EvaluationContext context = new EvaluationContext();
+            context.putMemberStats(memberId, Map.of(
+                    "groupId", tenantId,
+                    "transactionId", transaction.getId(),
+                    "transactionAmount", transaction.getAmount(),
+                    "transactionType", transaction.getType() != null ? transaction.getType().name() : "UNKNOWN"
+            ));
+            context.putTransactions(memberId, List.of(transaction));
+
             // 1. Fetch active rules for this tenant
             List<FraudRule> activeRules = ruleRepository.findByTenantIdAndIsActiveTrue(tenantId);
 
             for (FraudRule rule : activeRules) {
-                // Add rule-specific data to the payload
                 Map<String, Object> enrichedData = new HashMap<>(transactionData);
                 enrichedData.put("threshold", rule.getThresholdValue().doubleValue());
-                
-                // 2. Execute filters matching the rule category
-                registeredFilters.stream()
-                    .filter(f -> f.supports(rule.getCategory()))
-                    .forEach(filter -> {
-                        double riskScore = filter.calculateRisk(enrichedData);
-                        double requiredThreshold;
 
-                        // ACTIVE LEARNING: Check if AI is uncertain and prioritize for human review
-                        boolean isUncertain = enrichedData.containsKey("ai_uncertain") &&
-                                             (Boolean) enrichedData.get("ai_uncertain");
+                for (RuleFilter filter : registeredFilters) {
+                    if (!filter.supports(rule.getCategory())) {
+                        continue;
+                    }
 
-                        if (isUncertain) {
-                            // Reduce threshold for uncertain predictions to ensure human review
-                            requiredThreshold = 0.3;
-                            log.info("AI uncertainty detected for member {} - prioritizing for human review", memberId);
-                        } else {
-                            // 3. AI-Specific Threshold logic
-                            // We use the 0.8 threshold we agreed on for AI to reduce false alarms
-                            requiredThreshold = (filter instanceof XGBoostFilter) ? 0.8 : 0.6;
-                        }
+                    FraudAssessment assessment = filter.evaluateWithContext(transaction, rule, context);
+                    double riskScore;
+                    String reason;
 
-                        if (riskScore >= requiredThreshold) {
-                            createAlert(tenantId, memberId, rule, riskScore, filter.getReason(), enrichedData, filter instanceof XGBoostFilter);
-                        }
-                    });
+                    if (assessment != null && assessment.getReason() != null && !assessment.getReason().equals("evaluate() is not supported by this filter")) {
+                        riskScore = assessment.getRiskScore();
+                        reason = assessment.getReason();
+                    } else {
+                        riskScore = filter.calculateRisk(enrichedData);
+                        reason = filter.getReason();
+                    }
+
+                    double requiredThreshold;
+                    boolean isUncertain = enrichedData.containsKey("ai_uncertain") &&
+                                         Boolean.TRUE.equals(enrichedData.get("ai_uncertain"));
+
+                    if (isUncertain) {
+                        requiredThreshold = 0.3;
+                        log.info("AI uncertainty detected for member {} - prioritizing for human review", memberId);
+                    } else {
+                        requiredThreshold = (filter instanceof XGBoostFilter) ? 0.8 : 0.6;
+                    }
+
+                    if (riskScore >= requiredThreshold) {
+                        createAlert(tenantId, memberId, rule, riskScore, reason, enrichedData, filter instanceof XGBoostFilter);
+                    }
+                }
             }
 
             // SHADOW MODE: Run experimental filters for A/B testing (no alerts created)
