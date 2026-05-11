@@ -140,7 +140,7 @@ public class XGBoostModelService {
             Booster newBooster = null;
             try {
                 // Clone the current model as base for incremental learning
-                newBooster = new Booster(booster.toByteArray());
+                newBooster = XGBoost.loadModel(booster.toByteArray());
 
                 float[][] features = new float[examples.size()][];
                 float[] labels = new float[examples.size()];

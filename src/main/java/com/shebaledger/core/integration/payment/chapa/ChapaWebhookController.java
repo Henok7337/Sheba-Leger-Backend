@@ -57,54 +57,43 @@ public class ChapaWebhookController {
 
             if (txRef == null || txRef.isBlank()) {
                 log.error("Chapa webhook payload missing txRef: {}", rawBody);
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing or empty transaction reference");
+                return ResponseEntity.ok("Webhook Acknowledged - Processing Error");
             }
 
-            UUID transactionId;
-            try {
-                transactionId = UUID.fromString(txRef);
-            } catch (IllegalArgumentException invalidUuid) {
-                log.error("Malformed transaction reference in Chapa webhook: {}", txRef, invalidUuid);
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed transaction reference");
-            }
-
-            // Check for success in either status field or event field
             boolean isSuccess = "success".equalsIgnoreCase(payload.status()) ||
                                "charge.success".equalsIgnoreCase(payload.event());
 
             if (isSuccess) {
-                Transaction transaction = transactionRepository.findById(transactionId).orElse(null);
-                if (transaction == null) {
-                    log.warn("Transaction {} not found while processing webhook success event.", txRef);
-                    return ResponseEntity.ok("Transaction not found; webhook ignored");
+                try {
+                    paymentProcessingService.processSuccessfulPayment(txRef);
+                    return ResponseEntity.ok("Transaction Processed Successfully");
+                } catch (Exception processingError) {
+                    log.error("Failed to process successful payment for webhook {}", txRef, processingError);
+                    return ResponseEntity.ok("Webhook Acknowledged - Processing Error");
                 }
-
-                if (transaction.getSyncStatus() != Transaction.SyncStatus.PENDING) {
-                    log.info("Transaction {} webhook received but current status is {}. Skipping processing.", txRef, transaction.getSyncStatus());
-                    return ResponseEntity.ok("Transaction already finalized");
-                }
-
-                paymentProcessingService.processSuccessfulPayment(txRef);
-                return ResponseEntity.ok("Transaction Processed Successfully");
             } else {
-                Transaction transaction = transactionRepository.findByIdForUpdate(transactionId)
-                        .orElse(null);
-                if (transaction != null && transaction.getSyncStatus() == Transaction.SyncStatus.PENDING) {
-                    transaction.setSyncStatus(Transaction.SyncStatus.FAILED);
-                    transactionRepository.save(transaction);
-                    log.warn("Transaction {} status updated to FAILED.", txRef);
-                } else if (transaction != null) {
-                    log.info("Transaction {} failure webhook ignored because current status is {}.", txRef, transaction.getSyncStatus());
-                } else {
-                    log.warn("Transaction {} not found for failure update.", txRef);
+                try {
+                    UUID transactionId = UUID.fromString(txRef);
+                    Transaction transaction = transactionRepository.findByIdForUpdate(transactionId)
+                            .orElse(null);
+                    if (transaction != null && transaction.getSyncStatus() == Transaction.SyncStatus.PENDING) {
+                        transaction.setSyncStatus(Transaction.SyncStatus.FAILED);
+                        transactionRepository.save(transaction);
+                        log.warn("Transaction {} status updated to FAILED.", txRef);
+                    } else if (transaction != null) {
+                        log.info("Transaction {} failure webhook ignored because current status is {}.", txRef, transaction.getSyncStatus());
+                    } else {
+                        log.warn("Transaction {} not found for failure update.", txRef);
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    log.warn("Skipping failure update for malformed transaction reference: {}", txRef);
                 }
                 return ResponseEntity.ok("Failure Acknowledged");
             }
 
         } catch (Exception e) {
             log.error("Error processing Chapa webhook payload", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Webhook processing failed; please retry");
+            return ResponseEntity.ok("Webhook Acknowledged - Processing Error");
         }
     }
 }

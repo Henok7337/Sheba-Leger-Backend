@@ -80,19 +80,28 @@ public class PersistentChatMemory implements ChatMemory {
             return Collections.emptyList();
         }
 
-        int rawLimit = Math.min(MAX_RAW_MESSAGES, Math.max(1, limit));
-        List<Message> messages = new ArrayList<>();
-
-        if (history.size() > rawLimit) {
-            List<ChatHistory> olderMessages = history.subList(0, history.size() - rawLimit);
-            String summary = summarizeOlderMessages(olderMessages);
-            if (!summary.isBlank()) {
-                messages.add(new SystemMessage(summary));
-            }
-            history = history.subList(history.size() - rawLimit, history.size());
+        int requestedLimit = Math.max(1, limit);
+        if (history.size() <= requestedLimit) {
+            return history.stream().map(h -> {
+                switch (h.getMessageType()) {
+                    case "USER": return new UserMessage(h.getContent());
+                    case "SYSTEM": return new SystemMessage(h.getContent());
+                    default: return new AssistantMessage(h.getContent());
+                }
+            }).collect(Collectors.toList());
         }
 
-        messages.addAll(history.stream().map(h -> {
+        int rawLimit = Math.min(requestedLimit, MAX_RAW_MESSAGES);
+        List<Message> messages = new ArrayList<>();
+
+        List<ChatHistory> olderMessages = history.subList(0, history.size() - rawLimit);
+        String summary = summarizeOlderMessages(olderMessages);
+        if (!summary.isBlank()) {
+            messages.add(new SystemMessage(summary));
+        }
+        List<ChatHistory> recentMessages = history.subList(history.size() - rawLimit, history.size());
+
+        messages.addAll(recentMessages.stream().map(h -> {
             switch (h.getMessageType()) {
                 case "USER": return new UserMessage(h.getContent());
                 case "SYSTEM": return new SystemMessage(h.getContent());
