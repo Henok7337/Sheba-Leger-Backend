@@ -6,6 +6,7 @@ import com.shebaledger.core.repository.SmsTemplateRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@ConditionalOnProperty(prefix = "spring.ai", name = "enabled", havingValue = "true", matchIfMissing = false)
 @RequiredArgsConstructor
 public class AdminTranslationService {
 
@@ -44,7 +46,6 @@ public class AdminTranslationService {
                         .templateName(masterTemplate.getTemplateName() + "_" + lang.name())
                         .type(masterTemplate.getType())
                         .body(translatedBody)
-                        .language(lang.name())
                         .active(true)
                         .description("AI Generated translation for " + lang.name())
                         .build();

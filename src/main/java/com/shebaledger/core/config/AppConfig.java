@@ -31,13 +31,13 @@ class WebConfig {
     @Primary
     public ObjectMapper objectMapper() {
         ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule()); [cite: 181]
+        mapper.registerModule(new JavaTimeModule());
         return mapper;
     }
 
     @Bean
     public RestClient restClient() {
-        return RestClient.builder().build(); [cite: 182]
+        return RestClient.builder().build();
     }
 }
 
@@ -60,22 +60,22 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(NoSuchElementException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(ex.getMessage())); [cite: 182]
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(ex.getMessage()));
     }
 
     @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleEntityNotFound(jakarta.persistence.EntityNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(ex.getMessage())); [cite: 182]
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(ex.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> handleBadRequest(IllegalArgumentException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(ex.getMessage())); [cite: 182]
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(ex.getMessage()));
     }
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiResponse<Void>> handleIllegalState(IllegalStateException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(ex.getMessage())); [cite: 183]
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(ex.getMessage()));
     }
 
     /**
@@ -85,7 +85,7 @@ class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
         String details = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
-                .collect(Collectors.joining(", ")); [cite: 183]
+                .collect(Collectors.joining(", "));
         
         String message = localizedMessageService.get("error.validation.failed", details);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(message));
@@ -93,7 +93,7 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleConstraint(ConstraintViolationException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Constraint violation: " + ex.getMessage())); [cite: 183]
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Constraint violation: " + ex.getMessage()));
     }
 
     /**
@@ -101,45 +101,45 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(HttpMessageNotReadableException ex) {
-        log.debug("Malformed JSON request body: {}", ex.getMessage()); [cite: 184]
+        log.debug("Malformed JSON request body: {}", ex.getMessage());
         String message = localizedMessageService.get("error.json.malformed");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(ArithmeticException.class)
     public ResponseEntity<ApiResponse<Void>> handleArithmetic(ArithmeticException ex) {
-        log.warn("Arithmetic error in request handling: {}", ex.getMessage(), ex); [cite: 184]
+        log.warn("Arithmetic error in request handling: {}", ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Invalid numeric operation"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
-        log.debug("Access denied: {}", ex.getMessage()); [cite: 184]
+        log.debug("Access denied: {}", ex.getMessage());
         String message = localizedMessageService.get("api.error.forbidden");
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiResponse<Void>> handleAuth(AuthenticationException ex) {
-        log.debug("Authentication failed: {}", ex.getMessage()); [cite: 185]
+        log.debug("Authentication failed: {}", ex.getMessage());
         String message = localizedMessageService.get("api.error.unauthorized");
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiResponse<Void>> handleResponseStatus(ResponseStatusException ex) {
-        String message = ex.getReason() != null ? ex.getReason() : ex.getMessage(); [cite: 185]
+        String message = ex.getReason() != null ? ex.getReason() : ex.getMessage();
         return ResponseEntity.status(ex.getStatusCode()).body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNoResource(NoResourceFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("Resource not found")); [cite: 185]
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("Resource not found"));
     }
 
     @ExceptionHandler(NoHandlerFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNoHandler(NoHandlerFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("Endpoint not found")); [cite: 185]
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("Endpoint not found"));
     }
 
     /**
@@ -148,7 +148,7 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex, WebRequest request) {
-        log.error("Unhandled technical exception at {}: {}", request.getDescription(false), ex.getMessage(), ex); [cite: 186]
+        log.error("Unhandled technical exception at {}: {}", request.getDescription(false), ex.getMessage(), ex);
         String message = localizedMessageService.get("api.error.generic");
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(message));
     }
