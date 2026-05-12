@@ -66,7 +66,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/auth/token").permitAll()
                         .requestMatchers(HttpMethod.POST, "/communication/ussd/callback", "/v1/communication/ussd/callback").permitAll()
-                        // All other API endpoints MUST be authenticated via Identity Server
+                        .requestMatchers("/v1/chatbot/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(bearerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

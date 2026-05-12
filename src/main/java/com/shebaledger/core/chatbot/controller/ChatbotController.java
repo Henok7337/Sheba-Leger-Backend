@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +36,7 @@ import java.util.Map;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/chatbot")
+@RequestMapping("/v1/chatbot")
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "spring.ai", name = "enabled", havingValue = "true", matchIfMissing = false)
 @Tag(name = "Chatbot", description = "Localized AI Assistant for VSLAs")
@@ -43,7 +44,7 @@ public class ChatbotController {
 
     private final ShebaChatService chatService;
     private final ChatMemory chatMemory;
-    private final KnowledgeIngestionService ingestionService;
+    private final ObjectProvider<KnowledgeIngestionService> ingestionServiceProvider;
 
     /**
      * Request DTO with validation annotations.
@@ -128,6 +129,13 @@ public class ChatbotController {
     @Operation(summary = "Admin: Trigger manual PGVector knowledge ingestion")
     public ResponseEntity<Map<String, String>> triggerIngestion() {
         try {
+            KnowledgeIngestionService ingestionService = ingestionServiceProvider.getIfAvailable();
+            if (ingestionService == null) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "status", "error",
+                    "message", "Knowledge ingestion is not enabled in this deployment"
+                ));
+            }
             ingestionService.ingest();
             return ResponseEntity.ok(Map.of(
                 "status", "success",
