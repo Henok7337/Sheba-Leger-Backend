@@ -89,6 +89,21 @@ public class ProfileImageService {
         memberProfileImageRepository.delete(profileImage);
     }
 
+    @Transactional(readOnly = true)
+    public ProfileImageResponse getProfileImage(String identityUserId) {
+        Member member = findMember(identityUserId);
+        MemberProfileImage profileImage = memberProfileImageRepository.findByMemberId(member.getId())
+                .orElseThrow(() -> new NoSuchElementException("Profile image not found for member: " + member.getId()));
+
+        return new ProfileImageResponse(
+                member.getId(),
+                profileImage.getFileName(),
+                profileImage.getContentType(),
+                profileImage.getOriginalFilename(),
+                profileImage.getUploadedAt()
+        );
+    }
+
     private Member findMember(String identityUserId) {
         if (identityUserId == null || identityUserId.isBlank()) {
             throw new IllegalArgumentException("Authenticated identity user id is required");
