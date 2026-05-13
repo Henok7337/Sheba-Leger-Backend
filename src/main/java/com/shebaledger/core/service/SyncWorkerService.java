@@ -5,6 +5,7 @@ import com.shebaledger.core.entity.SyncRecord;
 import com.shebaledger.core.repository.SyncRecordRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,7 @@ public class SyncWorkerService {
 
     private final SyncRecordRepository syncRepo;
 
+    @Async
     @Transactional
     public void performSync(UUID syncId, ManualSyncRequest req) {
         try {

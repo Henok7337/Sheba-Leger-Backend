@@ -58,6 +58,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query("SELECT t FROM Transaction t WHERE t.id = :id")
     java.util.Optional<Transaction> findByIdForUpdate(@Param("id") UUID id);
 
-    @Query("SELECT t FROM Transaction t WHERE t.syncStatus = :status AND t.createdAt < :cutoff")
-    List<Transaction> findStalePendingTransactions(@Param("status") Transaction.SyncStatus status, @Param("cutoff") Instant cutoff);
+    @Query("SELECT t.member.id, SUM(t.amount) FROM Transaction t " +
+           "WHERE t.member.id IN :mids AND t.type = 'SAVING' GROUP BY t.member.id")
+    List<Object[]> sumSavingsByMembers(@Param("mids") List<UUID> memberIds);
+
+    @Query("SELECT t.member.id, COUNT(t) FROM Transaction t WHERE t.member.id IN :mids " +
+           "AND t.transactionTimestamp > :since GROUP BY t.member.id")
+    List<Object[]> countRecentByMembers(@Param("mids") List<UUID> memberIds, @Param("since") Instant since);
+
+    @Query("SELECT t FROM Transaction t WHERE t.syncStatus = :status AND t.transactionTimestamp < :cutoff")
+    List<Transaction> findStalePendingTransactions(@Param("status") Transaction.SyncStatus syncStatus, @Param("cutoff") Instant cutoff);
 }

@@ -27,6 +27,10 @@ spring:
     auto-startup: false
   cache:
     type: none
+  ai:
+    enabled: false
+    vectorstore:
+      enabled: false
   data:
     redis:
       host: localhost

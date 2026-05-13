@@ -241,48 +241,24 @@ public class MeetingManagementService {
     public MeetingResponseModels.MeetingAccordionResponse getAccordion(UUID meetingId) {
         Meeting meeting = assertMeetingExists(meetingId);
         UUID groupId = meeting.getGroup().getId();
-        
-        // BATCH OPTIMIZATION: Fetch all data for all members at once, not N times
-        List<Member> members = memberRepository.findByGroup_Id(groupId);
-        
-        // 1. Fetch all contributions for this meeting in one query, indexed by member ID
-        List<Map<String, Object>> contributionsByMember = contributionRepository.sumAmountByMeetingGroupedByMember(meetingId);
-        Map<UUID, BigDecimal> contributionMap = new java.util.HashMap<>();
-        for (Map<String, Object> row : contributionsByMember) {
-            Object memberIdObj = row.get("memberId");
-            Object amountObj = row.get("totalAmount");
-            if (memberIdObj != null && amountObj != null) {
-                UUID memberId = (UUID) memberIdObj;
-                BigDecimal amount = amountObj instanceof BigDecimal ? 
-                    (BigDecimal) amountObj : new BigDecimal(amountObj.toString());
-                contributionMap.put(memberId, amount);
-            }
-        }
-        
-        // 2. Fetch all active/overdue loans for the group in one query
-        List<Loan> loans = loanRepository.findActiveOrOverdueByGroupId(groupId);
-        Map<UUID, Long> loanCountMap = new java.util.HashMap<>();
-        for (Loan loan : loans) {
-            loanCountMap.put(loan.getMember().getId(), 
-                loanCountMap.getOrDefault(loan.getMember().getId(), 0L) + 1);
-        }
-        
-        // 3. Batch-fetch credit scores from Identity Server in a single HTTP request
-        List<String> identityUserIds = members.stream()
-                .map(Member::getIdentityUserId)
+
+        // Query the aggregate member totals directly in the database instead of loading all rows into memory.
+        List<MemberRepository.MemberAccordionTotals> totals = memberRepository.findAccordionTotalsByGroupIdAndMeetingId(groupId, meetingId);
+
+        List<String> identityUserIds = totals.stream()
+                .map(MemberRepository.MemberAccordionTotals::getIdentityUserId)
                 .filter(java.util.Objects::nonNull)
                 .toList();
         Map<String, Integer> creditScores = identityServerClient.fetchMemberCreditScoresBatch(identityUserIds);
-        
-        List<MeetingResponseModels.MemberAccordionResponse> rows = members.stream()
+
+        List<MeetingResponseModels.MemberAccordionResponse> rows = totals.stream()
                 .map(member -> {
-                    // Use batch-fetched score or fall back to local consistency score
                     Integer risk = creditScores.getOrDefault(member.getIdentityUserId(), member.getConsistencyScore());
-                    long activeLoans = loanCountMap.getOrDefault(member.getId(), 0L);
-                    BigDecimal contribution = contributionMap.getOrDefault(member.getId(), BigDecimal.ZERO);
-                    
+                    long activeLoans = member.getActiveLoanCount() != null ? member.getActiveLoanCount() : 0L;
+                    BigDecimal contribution = member.getTotalContribution() != null ? member.getTotalContribution() : BigDecimal.ZERO;
+
                     return new MeetingResponseModels.MemberAccordionResponse(
-                            member.getId(),
+                            member.getMemberId(),
                             member.getFullName(),
                             contribution,
                             risk,

@@ -3,6 +3,8 @@ package com.shebaledger.core.dto.request;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
+@Builder
+@Data
 public class ResolveAlertRequest {
     @NotBlank
     @Size(max = 500)

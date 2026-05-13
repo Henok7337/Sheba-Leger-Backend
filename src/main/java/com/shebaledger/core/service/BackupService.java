@@ -7,10 +7,12 @@ import com.shebaledger.core.entity.BackupRecord;
 import com.shebaledger.core.repository.BackupRecordRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.io.*;
 import java.nio.file.*;
+import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.*;
@@ -34,8 +36,12 @@ public class BackupService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BackupService.class);
     private final BackupRecordRepository backupRepo;
     private final AuditService auditService;
-    @Value("${spring.datasource.url}")
-    private String datasourceUrl;
+    @Value("${DB_HOST:localhost}")
+    private String dbHost;
+    @Value("${DB_PORT:5432}")
+    private int dbPort;
+    @Value("${DB_NAME:sheba_core}")
+    private String dbName;
     @Value("${spring.datasource.username}")
     private String dbUser;
     @Value("${spring.datasource.password}")
@@ -88,8 +94,8 @@ public class BackupService {
         BackupRecord restoreRecord = BackupRecord.builder().type(backup.getType()).startedAt(Instant.now()).status(BackupRecord.BackupStatus.RESTORING).label("RESTORE from " + backup.getBackupId()).storageLocation(backup.getStorageLocation()).build();
         restoreRecord = backupRepo.save(restoreRecord);
         final UUID restoreRecordId = restoreRecord.getBackupId();
-        // Run restore asynchronously
-        Thread.startVirtualThread(() -> performRestore(backupId, restoreRecordId, actorId));
+        // Run restore asynchronously with automatic context propagation
+        performRestore(backupId, restoreRecordId, actorId);
         auditService.log(actorId, "BACKUP_RESTORE_TRIGGERED", "BackupRecord", backupId, null, null);
         return toResponse(restoreRecord);
     }
@@ -119,9 +125,16 @@ public class BackupService {
             Path dir = Files.createDirectories(Paths.get(backupPath));
             String fn = "sheba-core-" + record.getBackupId() + ".sql.gz";
             Path fp = dir.resolve(fn);
-            // Build pg_dump command
-            String dbName = extractDbName(datasourceUrl);
-            ProcessBuilder pb = new ProcessBuilder(pgDump, "--host", extractHost(datasourceUrl), "--port", extractPort(datasourceUrl), "--username", dbUser, "--format", "custom", "--compress", "9", "--file", fp.toString(), dbName);
+            // Build pg_dump command using explicit configuration values
+            ProcessBuilder pb = new ProcessBuilder(
+                    pgDump,
+                    "--host", dbHost,
+                    "--port", String.valueOf(dbPort),
+                    "--username", dbUser,
+                    "--format", "custom",
+                    "--compress", "9",
+                    "--file", fp.toString(),
+                    dbName);
             pb.environment().put("PGPASSWORD", dbPass);
             pb.redirectErrorStream(true);
             Process process = pb.start();
@@ -147,12 +160,19 @@ public class BackupService {
         return backupRepo.save(record);
     }
 
+    @Async
     private void performRestore(UUID sourceBackupId, UUID restoreRecordId, String actorId) {
         try {
             BackupRecord source = backupRepo.findById(sourceBackupId).orElseThrow();
             BackupRecord restore = backupRepo.findById(restoreRecordId).orElseThrow();
-            String dbName = extractDbName(datasourceUrl);
-            ProcessBuilder pb = new ProcessBuilder("pg_restore", "--host", extractHost(datasourceUrl), "--port", extractPort(datasourceUrl), "--username", dbUser, "--dbname", dbName, "--clean", source.getStorageLocation());
+            ProcessBuilder pb = new ProcessBuilder(
+                    "pg_restore",
+                    "--host", dbHost,
+                    "--port", String.valueOf(dbPort),
+                    "--username", dbUser,
+                    "--dbname", dbName,
+                    "--clean",
+                    source.getStorageLocation());
             pb.environment().put("PGPASSWORD", dbPass);
             pb.redirectErrorStream(true);
             Process process = pb.start();
@@ -205,27 +225,19 @@ public class BackupService {
 
     private String sha256(Path file) throws Exception {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
-        md.update(Files.readAllBytes(file));
+        try (InputStream is = Files.newInputStream(file);
+             DigestInputStream dis = new DigestInputStream(is, md)) {
+            byte[] buffer = new byte[8192];
+            while (dis.read(buffer) != -1) {
+                // stream through file without loading all bytes into memory
+            }
+        }
         byte[] hash = md.digest();
         StringBuilder sb = new StringBuilder();
         for (byte b : hash) sb.append(String.format("%02x", b));
         return sb.toString();
     }
 
-    private String extractDbName(String url) {
-        return url.substring(url.lastIndexOf('/') + 1).split("\\?")[0];
-    }
-
-    private String extractHost(String url) {
-        String rest = url.replace("jdbc:postgresql://", "");
-        return rest.split(":")[0];
-    }
-
-    private String extractPort(String url) {
-        String rest = url.replace("jdbc:postgresql://", "");
-        String portAndDb = rest.split(":")[1];
-        return portAndDb.split("/")[0];
-    }
 
     private BackupRecordResponse toResponse(BackupRecord b) {
         return BackupRecordResponse.builder().backupId(b.getBackupId()).type(b.getType().name()).status(b.getStatus().name()).label(b.getLabel()).startedAt(b.getStartedAt()).completedAt(b.getCompletedAt()).durationMs(b.getDurationMs()).sizeBytes(b.getSizeBytes()).storageLocation(b.getStorageLocation()).checksum(b.getChecksum()).errorDetail(b.getErrorDetail()).build();

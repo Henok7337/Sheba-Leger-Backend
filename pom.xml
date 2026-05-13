@@ -30,9 +30,22 @@
     <itext.version>8.0.5</itext.version>
     <testcontainers.version>1.21.4</testcontainers.version>
 
-     <xgboost.version>3.2.0</xgboost.version>
+    <xgboost.version>3.2.0</xgboost.version>
     <commons-math.version>3.6.1</commons-math.version>
+    <spring-ai.version>1.0.0-M3</spring-ai.version>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
 
@@ -44,6 +57,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+
+    <!-- ── WebFlux (For WebClient) ──────────────────────────────────── -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webflux</artifactId>
     </dependency>
 
     <!-- ── Security / OAuth 2.1 Resource Server ─────────────────────── -->
@@ -96,6 +115,13 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-cache</artifactId>
+    </dependency>
+    
+    <!-- ── Caffeine Cache ────────────────────────────────────────────── -->
+    <dependency>
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
+      <version>3.1.8</version>
     </dependency>
 
     <!-- ── Scheduler ─────────────────────────────────────────────────── -->
@@ -178,7 +204,7 @@
     </dependency>
 
      <!-- ── Fraud detection ────────────────────────────────────────────── -->
-<dependency>
+    <dependency>
       <groupId>ml.dmlc</groupId>
       <artifactId>xgboost4j_2.12</artifactId>
       <version>${xgboost.version}</version>
@@ -187,6 +213,20 @@
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-math3</artifactId>
       <version>${commons-math.version}</version>
+    </dependency>
+
+    <!-- ── Spring AI ────────────────────────────────────────────────── -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-pdf-document-reader</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-pgvector-store</artifactId>
     </dependency>
 
     <!-- ── Test ──────────────────────────────────────────────────────── -->
@@ -307,6 +347,14 @@
     <repository>
       <id>jitpack.io</id>
       <url>https://jitpack.io</url>
+    </repository>
+    <repository>
+      <id>spring-milestones</id>
+      <name>Spring Milestones</name>
+      <url>https://repo.spring.io/milestone</url>
+      <snapshots>
+        <enabled>false</enabled>
+      </snapshots>
     </repository>
   </repositories>
 

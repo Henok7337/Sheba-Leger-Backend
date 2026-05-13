@@ -9,6 +9,7 @@ import com.shebaledger.core.repository.*;
   
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -59,15 +60,17 @@ private final CommunicationService communicationService;
     /*  Analyse a single incoming transaction (called during sync)          */
     /* ------------------------------------------------------------------ */
     @Transactional
-    public void analyzeIncomingTransaction(SyncPayloadRequest.TransactionEntry entry) {
+    public void analyzeIncomingTransaction(SyncPayloadRequest.TransactionEntry entry, 
+                                           Map<UUID, BigDecimal> savingsSums, 
+                                           Map<UUID, Long> recentCounts) {
         if (entry.getMemberId() == null) return;
         UUID memberId = UUID.fromString(entry.getMemberId());
         
         // Run lightweight heuristic checks first
-        checkVelocity(memberId, entry);
-        checkRoundNumber(memberId, entry);
+        checkVelocity(memberId, entry, recentCounts);
+        checkRoundNumber(memberId, entry, savingsSums);
         checkDuplicate(entry);
-        checkUnusualWithdrawal(memberId, entry);
+        checkUnusualWithdrawal(memberId, entry, savingsSums);
         
         // NOTE: Advanced AI model analysis (XGBoost, Benford, etc.) runs separately.
         // During real-time sync, we skip the sophisticated FraudEngineService.runAdvancedAnalysis()
@@ -95,8 +98,9 @@ private final CommunicationService communicationService;
 
     /**
      * Runs advanced fraud analysis on a pre-mapped transaction payload.
-     * Safe to call from virtual threads after entity data extraction.
+     * Safe to call from background context with automatic context propagation via @Async.
      */
+    @Async
     public void runAdvancedAnalysisOnPayload(Map<String, Object> payload, Transaction transaction) {
         try {
             // Pass the flat map directly to the engine
@@ -183,8 +187,8 @@ private final CommunicationService communicationService;
     /* ------------------------------------------------------------------ */
     /*  Internal fraud rules                                                */
     /* ------------------------------------------------------------------ */
-    private void checkVelocity(UUID memberId, SyncPayloadRequest.TransactionEntry entry) {
-        long recent = txRepo.countRecentByMember(memberId, Instant.now().minus(1, ChronoUnit.HOURS));
+    private void checkVelocity(UUID memberId, SyncPayloadRequest.TransactionEntry entry, Map<UUID, Long> recentCounts) {
+        long recent = recentCounts.getOrDefault(memberId, 0L);
         if (recent >= velocityLimit) {
             FraudAlert alert = createAlert(memberId, entry, FraudAlert.Severity.CRITICAL, FraudAlert.AlertType.VELOCITY_VIOLATION, String.format("Member performed %d transactions in the last hour (limit: %d)", recent, velocityLimit));
             if (alert.getSeverity() == FraudAlert.Severity.CRITICAL) {
@@ -193,8 +197,8 @@ private final CommunicationService communicationService;
         }
     }
 
-    private void checkRoundNumber(UUID memberId, SyncPayloadRequest.TransactionEntry entry) {
-        BigDecimal avgSavings = txRepo.sumSavingsByMember(memberId);
+    private void checkRoundNumber(UUID memberId, SyncPayloadRequest.TransactionEntry entry, Map<UUID, BigDecimal> savingsSums) {
+        BigDecimal avgSavings = savingsSums.get(memberId);
         if (avgSavings == null || avgSavings.compareTo(BigDecimal.ZERO) == 0) return;
         // Check if the amount is a round number (divisible by 100 with no remainder)
         boolean isRound = entry.getAmount().remainder(BigDecimal.valueOf(100)).compareTo(BigDecimal.ZERO) == 0;
@@ -210,18 +214,37 @@ private final CommunicationService communicationService;
 
     private void checkDuplicate(SyncPayloadRequest.TransactionEntry entry) {
         if (entry.getTxId() == null) return;
+        
+        UUID txId;
         try {
-            UUID txId = UUID.fromString(entry.getTxId());
-            if (txRepo.existsById(txId)) {
-                createAlert(entry.getMemberId() != null ? UUID.fromString(entry.getMemberId()) : null, entry, FraudAlert.Severity.HIGH, FraudAlert.AlertType.DUPLICATE_TRANSACTION, "Transaction ID " + txId + " already exists in the ledger");
+            txId = UUID.fromString(entry.getTxId());
+        } catch (IllegalArgumentException ex) {
+            // SECURITY: Malformed UUID format indicates potential tampering or structural attack.
+            // Flag this immediately as a CRITICAL integrity violation instead of silently ignoring.
+            UUID memberId = null;
+            try {
+                if (entry.getMemberId() != null) {
+                    memberId = UUID.fromString(entry.getMemberId());
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Keep memberId null if also malformed
             }
-        } catch (IllegalArgumentException ignored) {
+            
+            log.error("STRUCTURAL INTEGRITY BREACH: Malformed transaction ID format detected from member {} — potential tampering", memberId);
+            createAlert(memberId, entry, FraudAlert.Severity.CRITICAL, FraudAlert.AlertType.INSIDER_FRAUD, 
+                "Malformed transaction ID format '" + entry.getTxId() + "' — indicates data structural tampering or attack");
+            return;
         }
-        /* invalid UUID */ }
+        
+        // Check for duplicate using the validated UUID
+        if (txRepo.existsById(txId)) {
+            createAlert(entry.getMemberId() != null ? UUID.fromString(entry.getMemberId()) : null, entry, FraudAlert.Severity.HIGH, FraudAlert.AlertType.DUPLICATE_TRANSACTION, "Transaction ID " + txId + " already exists in the ledger");
+        }
+    }
 
-    private void checkUnusualWithdrawal(UUID memberId, SyncPayloadRequest.TransactionEntry entry) {
+    private void checkUnusualWithdrawal(UUID memberId, SyncPayloadRequest.TransactionEntry entry, Map<UUID, BigDecimal> savingsSums) {
         if (!"WITHDRAWAL".equals(entry.getType())) return;
-        BigDecimal avgSavings = txRepo.sumSavingsByMember(memberId);
+        BigDecimal avgSavings = savingsSums.get(memberId);
         if (avgSavings == null) return;
         BigDecimal threshold = avgSavings.multiply(BigDecimal.valueOf(3));
         if (entry.getAmount().compareTo(threshold) > 0) {

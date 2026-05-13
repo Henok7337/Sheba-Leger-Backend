@@ -1,0 +1,28 @@
+spring:
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  redis:
+    ssl:
+      enabled: true
+  data:
+    redis:
+      ssl:
+        enabled: true
+  springdoc:
+    api-docs:
+      enabled: false
+    swagger-ui:
+      enabled: false
+
+# ── CORS Configuration (Production) ─────────────────────────────────────
+# Production CORS should be restricted to only your frontend domains
+# Override via CORS_ALLOWED_ORIGINS environment variable if needed
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:https://app.example.com,https://admin.example.com}
+  allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+  allowed-headers: Authorization,Content-Type,Accept
+  max-age: 3600

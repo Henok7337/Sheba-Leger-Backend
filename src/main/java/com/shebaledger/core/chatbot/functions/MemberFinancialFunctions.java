@@ -1,0 +1,100 @@
+package com.shebaledger.core.chatbot.functions;
+
+import com.shebaledger.core.financial.service.FinancialIntelligenceService;
+import com.shebaledger.core.service.XGBoostModelService;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Description;
+
+import java.math.BigDecimal;
+import java.util.Objects;
+import java.util.function.Function;
+
+/**
+ * MemberFinancialFunctions provides the "Agentic" tools for ShebaBot.
+ * It bridges the LLM with the Core Server's financial database and ML scoring engine.
+ *
+ * SECURITY: The tool request includes the authenticated memberId explicitly.
+ * The chat service injects the memberId into the prompt so the model can only
+ * use the current session's member identifier.
+ */
+@Configuration
+public class MemberFinancialFunctions {
+
+    private final FinancialIntelligenceService financialService;
+    private final XGBoostModelService scoringService;
+
+    public MemberFinancialFunctions(FinancialIntelligenceService financialService,
+                                   XGBoostModelService scoringService) {
+        this.financialService = financialService;
+        this.scoringService = scoringService;
+    }
+
+    @Bean
+    @Description("Get current savings and shares balance for the authenticated member")
+    public Function<MemberRequest, MemberFinancialResponse> getMemberBalance() {
+        return request -> {
+            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
+            var summary = financialService.getMemberSummary(memberId);
+            return new MemberFinancialResponse(
+                    summary.totalShares(),
+                    summary.savingsBalance(),
+                    summary.currency()
+            );
+        };
+    }
+
+    @Bean
+    @Description("Check loan balance, interest, and next repayment date for the member")
+    public Function<MemberRequest, LoanResponse> getLoanStatus() {
+        return request -> {
+            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
+            var loan = financialService.getActiveLoan(memberId);
+            if (loan == null) {
+                return new LoanResponse(BigDecimal.ZERO, null, "No active loan found");
+            }
+            return new LoanResponse(
+                    loan.getRemainingBalance(),
+                    loan.getNextDueDate(),
+                    loan.getStatus()
+            );
+        };
+    }
+
+    @Bean
+    @Description("Explain credit score, risk category, and loan eligibility reasoning based on the XGBoost model")
+    public Function<MemberRequest, CreditScoreResponse> getCreditScoreExplanation() {
+        return request -> {
+            String memberId = Objects.requireNonNull(request.memberId(), "memberId must be supplied by the authenticated chat session");
+            var scoreResult = scoringService.evaluateMember(memberId);
+            return new CreditScoreResponse(
+                    scoreResult.score(),
+                    scoreResult.riskCategory(),
+                    BigDecimal.valueOf(scoreResult.eligibilityLimit()),
+                    scoreResult.recommendationText()
+            );
+        };
+    }
+
+    public record MemberRequest(String memberId) {}
+
+    public record MemberFinancialResponse(
+            BigDecimal totalShares,
+            BigDecimal savingsBalance,
+            String currency
+    ) {}
+
+    public record LoanResponse(
+            BigDecimal remainingBalance,
+            java.time.LocalDate nextDueDate,
+            String status
+    ) {}
+
+    public record CreditScoreResponse(
+            Integer score,
+            String riskCategory,
+            BigDecimal eligibilityLimit,
+            String recommendationText
+    ) {}
+}
+

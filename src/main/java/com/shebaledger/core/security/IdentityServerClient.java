@@ -14,6 +14,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -245,40 +246,52 @@ public class IdentityServerClient {
             return new HashMap<>();
         }
 
-        try {
-            // Build comma-separated list of IDs
-            String idsList = String.join(",", identityUserIds);
-            String path = "/v1/members/credit-scores?ids=" + UriUtils.encodeQueryParam(idsList, StandardCharsets.UTF_8);
-            
-            ResponseEntity<Map<String, Object>> response = get(path, mapType());
-            Map<String, Object> body = response.getBody();
-            
-            if (body == null || body.isEmpty()) {
-                return new HashMap<>();
-            }
+        List<String> sanitizedIds = identityUserIds.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(id -> !id.isBlank())
+                .toList();
 
-            // Convert response to Map<userId, creditScore>
-            Map<String, Integer> scores = new HashMap<>();
-            for (Map.Entry<String, Object> entry : body.entrySet()) {
-                try {
-                    int score;
-                    if (entry.getValue() instanceof Number n) {
-                        score = n.intValue();
-                    } else if (entry.getValue() instanceof String s) {
-                        score = Integer.parseInt(s);
-                    } else {
-                        continue;
-                    }
-                    scores.put(entry.getKey(), score);
-                } catch (Exception ignored) {
-                    // Skip entries that can't be converted
-                }
-            }
-            return scores;
-        } catch (Exception ex) {
-            log.debug("Batch credit score fetch failed: {}", ex.getMessage());
+        if (sanitizedIds.isEmpty()) {
             return new HashMap<>();
         }
+
+        final int batchSize = 25;
+        Map<String, Integer> scores = new HashMap<>();
+
+        for (int start = 0; start < sanitizedIds.size(); start += batchSize) {
+            int end = Math.min(start + batchSize, sanitizedIds.size());
+            List<String> batch = sanitizedIds.subList(start, end);
+            String idsList = String.join(",", batch);
+            String path = "/v1/members/credit-scores?ids=" + UriUtils.encodeQueryParam(idsList, StandardCharsets.UTF_8);
+
+            try {
+                ResponseEntity<Map<String, Object>> response = get(path, mapType());
+                Map<String, Object> body = response.getBody();
+                if (body == null || body.isEmpty()) {
+                    continue;
+                }
+
+                for (Map.Entry<String, Object> entry : body.entrySet()) {
+                    try {
+                        int score;
+                        if (entry.getValue() instanceof Number n) {
+                            score = n.intValue();
+                        } else if (entry.getValue() instanceof String s) {
+                            score = Integer.parseInt(s);
+                        } else {
+                            continue;
+                        }
+                        scores.put(entry.getKey(), score);
+                    } catch (Exception ignored) {
+                        // Skip entries that can't be converted
+                    }
+                }
+            } catch (Exception ex) {
+                log.debug("Batch credit score fetch failed for batch {}-{}: {}", start, end, ex.getMessage());
+            }
+        }
+        return scores;
     }
 
     @SuppressWarnings("unchecked")

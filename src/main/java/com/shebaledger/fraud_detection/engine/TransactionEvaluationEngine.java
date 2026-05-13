@@ -38,8 +38,14 @@ public class TransactionEvaluationEngine {
 
     public void evaluate(Map<String, Object> transactionData, Transaction transaction) {
         try {
-            UUID tenantId = UUID.fromString(transactionData.get("tenantId").toString());
-            UUID memberId = UUID.fromString(transactionData.get("memberId").toString());
+            // Extract IDs safely from transaction entity instead of brittle map parsing
+            if (transaction == null || transaction.getGroup() == null || transaction.getMember() == null) {
+                log.warn("Transaction or referenced entities are null, skipping evaluation");
+                return;
+            }
+            
+            UUID tenantId = transaction.getGroup().getId();
+            UUID memberId = transaction.getMember().getId();
 
             log.info("Evaluating AI & Heuristic risk for User: {} in Tenant: {}", memberId, tenantId);
 
