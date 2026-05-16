@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -26,6 +27,13 @@ public class ProfileController {
 
     public ProfileController(ProfileImageService profileImageService) {
         this.profileImageService = profileImageService;
+    }
+
+    @GetMapping("/image")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<ProfileImageResponse>> getProfileImage(@AuthenticationPrincipal Jwt jwt) {
+        ProfileImageResponse response = profileImageService.getProfileImage(jwt.getSubject());
+        return ResponseEntity.ok(ApiResponse.ok("Profile image retrieved", response));
     }
 
     @PostMapping(value = "/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
