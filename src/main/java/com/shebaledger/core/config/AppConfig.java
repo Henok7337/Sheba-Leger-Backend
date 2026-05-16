@@ -3,7 +3,10 @@ package com.shebaledger.core.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.shebaledger.core.dto.response.ApiResponse;
+import com.shebaledger.core.i18n.exception.LocalizedBusinessException;
+import com.shebaledger.core.i18n.service.LocalizedMessageService;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -18,11 +21,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import java.time.Duration;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
-/* ── RestClient configuration ──────────────────────────────────────────── */
+
+/* ── Web Configuration ──────────────────────────────────────────── */
 @Configuration
 class WebConfig {
     @Bean
@@ -39,12 +41,22 @@ class WebConfig {
     }
 }
 
-/* ── Global Exception Handler ────────────────────────────────────────────── */
+/* ── Global Exception Handler with i18n Support ───────────────────── */
 @RestControllerAdvice
+@RequiredArgsConstructor
 class GlobalExceptionHandler {
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
+    
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private final LocalizedMessageService localizedMessageService;
+
+    /**
+     * Handles custom business exceptions by translating the key provided in the logic.
+     */
+    @ExceptionHandler(LocalizedBusinessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleLocalizedBusiness(LocalizedBusinessException ex) {
+        String translatedMessage = localizedMessageService.get(ex.getMessageKey(), ex.getArgs());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(translatedMessage));
+    }
 
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(NoSuchElementException ex) {
@@ -66,10 +78,17 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(ex.getMessage()));
     }
 
+    /**
+     * Translates standard validation errors (e.g., @NotBlank, @Size) for the mobile UI.
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
-        String msg = ex.getBindingResult().getFieldErrors().stream().map(e -> e.getField() + ": " + e.getDefaultMessage()).collect(Collectors.joining(", "));
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Validation failed: " + msg));
+        String details = ex.getBindingResult().getFieldErrors().stream()
+                .map(e -> e.getField() + ": " + e.getDefaultMessage())
+                .collect(Collectors.joining(", "));
+        
+        String message = localizedMessageService.get("error.validation.failed", details);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -77,29 +96,34 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Constraint violation: " + ex.getMessage()));
     }
 
+    /**
+     * Translates malformed JSON errors using the i18n bundle.
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(HttpMessageNotReadableException ex) {
         log.debug("Malformed JSON request body: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Malformed JSON request body"));
+        String message = localizedMessageService.get("error.json.malformed");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(ArithmeticException.class)
     public ResponseEntity<ApiResponse<Void>> handleArithmetic(ArithmeticException ex) {
         log.warn("Arithmetic error in request handling: {}", ex.getMessage(), ex);
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Invalid numeric operation in request processing"));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Invalid numeric operation"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
         log.debug("Access denied: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error("Access denied: insufficient permissions"));
+        String message = localizedMessageService.get("api.error.forbidden");
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiResponse<Void>> handleAuth(AuthenticationException ex) {
         log.debug("Authentication failed: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error("Authentication required"));
+        String message = localizedMessageService.get("api.error.unauthorized");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -118,9 +142,14 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("Endpoint not found"));
     }
 
+    /**
+     * Technical catch-all: Returns a user-friendly translated generic message 
+     * while logging the English stack trace for developers.
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex, WebRequest request) {
-        log.error("Unhandled exception at {}: {}", request.getDescription(false), ex.getMessage(), ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error("An unexpected error occurred. Please try again."));
+        log.error("Unhandled technical exception at {}: {}", request.getDescription(false), ex.getMessage(), ex);
+        String message = localizedMessageService.get("api.error.generic");
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(message));
     }
 }
