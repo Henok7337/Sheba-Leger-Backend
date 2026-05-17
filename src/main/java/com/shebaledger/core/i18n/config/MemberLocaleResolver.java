@@ -32,19 +32,29 @@ public class MemberLocaleResolver {
         if (language == null) return Locale.ENGLISH;
         
         return switch (language) {
-            case AMHARIC -> new Locale("am");
-            case OROMO -> new Locale("om");
-            case TIGRINYA -> new Locale("ti");
+            case AMHARIC -> Locale.forLanguageTag("am");
+            case OROMO -> Locale.forLanguageTag("om");
+            case TIGRINYA -> Locale.forLanguageTag("ti");
             default -> Locale.ENGLISH;
         };
     }
 
     /**
-     * Map a string code (from JWT or Header) to our internal Enum.
+     * Map a string code (from JWT or Accept-Language Header) to our internal Enum.
+     * Uses robust parsing to strip away regional variations (e.g., "am-ET" becomes "am").
      */
     public Member.Language fromCode(String code) {
-        if (code == null) return Member.Language.ENGLISH;
-        return switch (code.toLowerCase()) {
+        if (code == null || code.isBlank()) {
+            return Member.Language.ENGLISH;
+        }
+
+        // Standardize headers that use underscores instead of hyphens (e.g., "am_ET" -> "am-ET")
+        String standardizedCode = code.replace("_", "-").trim();
+
+        // Use Java standard BCP 47 parsing to extract the lower-case two-letter base language code
+        String baseLanguage = Locale.forLanguageTag(standardizedCode).getLanguage();
+
+        return switch (baseLanguage) {
             case "am" -> Member.Language.AMHARIC;
             case "om" -> Member.Language.OROMO;
             case "ti" -> Member.Language.TIGRINYA;
