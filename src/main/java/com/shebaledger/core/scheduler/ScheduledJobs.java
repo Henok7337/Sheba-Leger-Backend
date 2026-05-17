@@ -45,6 +45,20 @@ public class ScheduledJobs {
     }
 
     /* ------------------------------------------------------------------ */
+    /*  Incremental backup — every 12 hours                                */
+    /* ------------------------------------------------------------------ */
+    @Scheduled(cron = "${backup.schedule.incremental-cron:0 0 */12 * * *}")
+    @ConditionalOnProperty(name = "backup.schedule.auto-enabled", havingValue = "true", matchIfMissing = true)
+    public void runScheduledIncrementalBackup() {
+        log.info("=== [SCHEDULER] Incremental backup job starting ===");
+        try {
+            backupService.runIncrementalBackup();
+        } catch (Exception ex) {
+            log.error("[SCHEDULER] Incremental backup failed: {}", ex.getMessage(), ex);
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
     /*  Automatic sync — every 15 minutes                                  */
     /* ------------------------------------------------------------------ */
     @Scheduled(cron = "${sync.auto.cron:0 */15 * * * *}")

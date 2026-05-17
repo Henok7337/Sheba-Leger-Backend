@@ -107,6 +107,8 @@ public class ReportService {
                                BigDecimal loans,
                                BigDecimal finalPayOut) {}
 
+    private static final String UNASSIGNED_REGION = "UNASSIGNED";
+
     /* ------------------------------------------------------------------ */
     /*  All Reports Summary                                                 */
     /* ------------------------------------------------------------------ */
@@ -127,6 +129,31 @@ public class ReportService {
                 .generatedAt(Instant.now())
                 .build();
     }
+
+            /* ------------------------------------------------------------------ */
+            /*  Ledger Summary                                                     */
+            /* ------------------------------------------------------------------ */
+            public LedgerSummaryResponse getLedgerSummary() {
+            long totalGroups = groupRepo.count();
+            long activeGroups = groupRepo.countByStatus(VSLAGroup.GroupStatus.ACTIVE);
+            BigDecimal totalCapital = groupRepo.sumTotalCapitalAll();
+            BigDecimal outstandingLoans = loanRepo.findByStatus(Loan.LoanStatus.ACTIVE).stream()
+                .map(loan -> safeOutstandingBalance(loan.getPrincipal(), loan.getAmountRepaid()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .add(loanRepo.findByStatus(Loan.LoanStatus.OVERDUE).stream()
+                    .map(loan -> safeOutstandingBalance(loan.getPrincipal(), loan.getAmountRepaid()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+            long defaulters = loanRepo.findByStatus(Loan.LoanStatus.DEFAULTED).size();
+
+            return new LedgerSummaryResponse(
+                totalGroups,
+                activeGroups,
+                totalCapital != null ? totalCapital : BigDecimal.ZERO,
+                outstandingLoans,
+                defaulters,
+                Instant.now()
+            );
+            }
 
     /* ------------------------------------------------------------------ */
     /*  Group Performance                                                   */
@@ -169,6 +196,53 @@ public class ReportService {
                     .build();
         }).collect(Collectors.toList());
     }
+
+    private BigDecimal safeOutstandingBalance(BigDecimal principal, BigDecimal repaid) {
+        BigDecimal safePrincipal = principal != null ? principal : BigDecimal.ZERO;
+        BigDecimal safeRepaid = repaid != null ? repaid : BigDecimal.ZERO;
+        return safePrincipal.subtract(safeRepaid).max(BigDecimal.ZERO);
+    }
+
+        /* ------------------------------------------------------------------ */
+        /*  Regional Distribution                                              */
+        /* ------------------------------------------------------------------ */
+        @Cacheable(value = "reports", key = "#region != null ? 'regional_' + #region : 'regional_all'")
+        public List<RegionalDistributionResponse> getRegionalDistribution(String region) {
+        String normalizedRegion = region != null ? region.trim() : null;
+        if (normalizedRegion != null && normalizedRegion.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'region' must not be blank");
+        }
+
+        List<VSLAGroup> groups = groupRepo.findAllWithLocation();
+        BigDecimal overallCapital = groups.stream()
+            .map(group -> safeCapital(group.getTotalCapital()))
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, List<VSLAGroup>> groupsByRegion = groups.stream()
+            .collect(Collectors.groupingBy(this::resolveRegionName, LinkedHashMap::new, Collectors.toList()));
+
+        return groupsByRegion.entrySet().stream()
+            .filter(entry -> normalizedRegion == null || entry.getKey().equalsIgnoreCase(normalizedRegion))
+            .map(entry -> {
+                BigDecimal regionCapital = entry.getValue().stream()
+                    .map(group -> safeCapital(group.getTotalCapital()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal capitalPercentage = overallCapital.signum() == 0
+                    ? BigDecimal.ZERO
+                    : regionCapital.multiply(BigDecimal.valueOf(100))
+                    .divide(overallCapital, 2, RoundingMode.HALF_UP);
+
+                return new RegionalDistributionResponse(
+                    entry.getKey(),
+                    entry.getValue().size(),
+                    regionCapital,
+                    capitalPercentage
+                );
+            })
+            .sorted(Comparator.comparing(RegionalDistributionResponse::totalCapital, Comparator.reverseOrder())
+                .thenComparing(RegionalDistributionResponse::region, String.CASE_INSENSITIVE_ORDER))
+            .toList();
+        }
 
     /* ------------------------------------------------------------------ */
     /*  Loan Performance                                                    */
@@ -219,6 +293,17 @@ public class ReportService {
                 .defaultRatePct(defaultRate)
                 .generatedAt(Instant.now())
                 .build();
+    }
+
+    private String resolveRegionName(VSLAGroup group) {
+        if (group.getLocation() == null || group.getLocation().getRegion() == null || group.getLocation().getRegion().isBlank()) {
+            return UNASSIGNED_REGION;
+        }
+        return group.getLocation().getRegion().trim();
+    }
+
+    private BigDecimal safeCapital(BigDecimal capital) {
+        return capital != null ? capital : BigDecimal.ZERO;
     }
 
     /* ------------------------------------------------------------------ */

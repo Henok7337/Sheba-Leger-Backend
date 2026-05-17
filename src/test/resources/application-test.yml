@@ -67,7 +67,7 @@ sheba:
 
 backup:
   storage:
-    local-path: /tmp/sheba-test-backup
+    local-path: ${java.io.tmpdir}/sheba-test-backup
     max-retention-days: 1
     max-backups: 5
   schedule:

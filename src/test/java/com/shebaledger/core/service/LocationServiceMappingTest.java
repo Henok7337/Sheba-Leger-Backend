@@ -35,11 +35,13 @@ class LocationServiceMappingTest {
     private AuditService auditService;
     @Mock
     private IdentityServerClient identityServerClient;
+        @Mock
+        private RegionalDistributionService regionalDistributionService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        locationService = new LocationService(locationRepo, groupRepo, auditService, identityServerClient);
+                locationService = new LocationService(locationRepo, groupRepo, auditService, identityServerClient, regionalDistributionService);
     }
 
     @Test

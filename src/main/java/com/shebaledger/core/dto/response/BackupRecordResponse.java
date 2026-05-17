@@ -9,13 +9,17 @@ public class BackupRecordResponse {
     private String type;
     private String status;
     private String label;
+    private String location;
     private String storageLocation;
     private String checksum;
     private String errorDetail;
+    private Instant timestamp;
     private Instant startedAt;
     private Instant completedAt;
     private Long durationMs;
     private Long sizeBytes;
+    private String sizeDisplay;
+    private String durationDisplay;
 
 
     @java.lang.SuppressWarnings("all")
@@ -54,6 +58,12 @@ public class BackupRecordResponse {
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         private Long sizeBytes;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String sizeDisplay;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String durationDisplay;
 
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
@@ -147,8 +157,25 @@ public class BackupRecordResponse {
 
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
+        public BackupRecordResponse.BackupRecordResponseBuilder sizeDisplay(final String sizeDisplay) {
+            this.sizeDisplay = sizeDisplay;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public BackupRecordResponse.BackupRecordResponseBuilder durationDisplay(final String durationDisplay) {
+            this.durationDisplay = durationDisplay;
+            return this;
+        }
+
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
         public BackupRecordResponse build() {
-            return new BackupRecordResponse(this.backupId, this.type, this.status, this.label, this.storageLocation, this.checksum, this.errorDetail, this.startedAt, this.completedAt, this.durationMs, this.sizeBytes);
+            BackupRecordResponse r = new BackupRecordResponse(this.backupId, this.type, this.status, this.label, this.storageLocation, this.checksum, this.errorDetail, this.startedAt, this.completedAt, this.durationMs, this.sizeBytes);
+            r.setSizeDisplay(this.sizeDisplay);
+            r.setDurationDisplay(this.durationDisplay);
+            return r;
         }
 
         @java.lang.Override
@@ -191,6 +218,12 @@ public class BackupRecordResponse {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
+    public String getLocation() {
+        return this.location;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
     public String getStorageLocation() {
         return this.storageLocation;
     }
@@ -205,6 +238,12 @@ public class BackupRecordResponse {
     @lombok.Generated
     public String getErrorDetail() {
         return this.errorDetail;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public Instant getTimestamp() {
+        return this.timestamp;
     }
 
     @java.lang.SuppressWarnings("all")
@@ -233,6 +272,18 @@ public class BackupRecordResponse {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
+    public String getSizeDisplay() {
+        return this.sizeDisplay;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public String getDurationDisplay() {
+        return this.durationDisplay;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
     public void setBackupId(final UUID backupId) {
         this.backupId = backupId;
     }
@@ -257,6 +308,12 @@ public class BackupRecordResponse {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
+    public void setLocation(final String location) {
+        this.location = location;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
     public void setStorageLocation(final String storageLocation) {
         this.storageLocation = storageLocation;
     }
@@ -271,6 +328,12 @@ public class BackupRecordResponse {
     @lombok.Generated
     public void setErrorDetail(final String errorDetail) {
         this.errorDetail = errorDetail;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public void setTimestamp(final Instant timestamp) {
+        this.timestamp = timestamp;
     }
 
     @java.lang.SuppressWarnings("all")
@@ -295,6 +358,18 @@ public class BackupRecordResponse {
     @lombok.Generated
     public void setSizeBytes(final Long sizeBytes) {
         this.sizeBytes = sizeBytes;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public void setSizeDisplay(final String sizeDisplay) {
+        this.sizeDisplay = sizeDisplay;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public void setDurationDisplay(final String durationDisplay) {
+        this.durationDisplay = durationDisplay;
     }
 
     @java.lang.Override

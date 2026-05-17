@@ -22,6 +22,7 @@ public class LocationService {
     private final VSLAGroupRepository groupRepo;
     private final AuditService auditService;
     private final IdentityServerClient identityServerClient;
+    private final RegionalDistributionService regionalDistributionService;
 
     /* ------------------------------------------------------------------ */
     /*  CRUD                                                                */
@@ -73,6 +74,7 @@ public class LocationService {
                 .build();
         loc = locationRepo.save(loc);
         auditService.log(actorId, "LOCATION_CREATED", "Location", loc.getId(), null, loc.getRegion());
+        regionalDistributionService.refreshAfterLocationChange();
         return toResponse(loc);
     }
 
@@ -124,6 +126,7 @@ public class LocationService {
         if (req.getStatus() != null) loc.setStatus(Location.LocationStatus.valueOf(req.getStatus()));
         loc = locationRepo.save(loc);
         auditService.log(actorId, "LOCATION_UPDATED", "Location", id, pre, loc.getRegion());
+        regionalDistributionService.refreshAfterLocationChange();
         return toResponse(loc);
     }
 
@@ -136,6 +139,7 @@ public class LocationService {
         }
         locationRepo.delete(loc);
         auditService.log(actorId, "LOCATION_DELETED", "Location", id, loc.getRegion(), null);
+        regionalDistributionService.refreshAfterLocationChange();
     }
 
     /* ------------------------------------------------------------------ */
