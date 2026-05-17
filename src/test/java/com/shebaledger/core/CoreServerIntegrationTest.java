@@ -140,6 +140,17 @@ class CoreServerIntegrationTest {
                .andExpect(jsonPath("$.success").value(true));
     }
 
+        @Test
+        void ledgerSummary_auditor_allowed() throws Exception {
+                mockMvc.perform(get("/v1/reports/ledger-summary").with(auditor()))
+                           .andExpect(status().isOk())
+                           .andExpect(jsonPath("$.success").value(true))
+                           .andExpect(jsonPath("$.data.totalCapitalETB").exists())
+                           .andExpect(jsonPath("$.data.outstandingLoansETB").exists())
+                           .andExpect(jsonPath("$.data.activeGroups").exists())
+                           .andExpect(jsonPath("$.data.totalDefaulters").exists());
+        }
+
     @Test
     void groupPerformance_auditor_allowed() throws Exception {
         mockMvc.perform(get("/v1/reports/group-performance").with(auditor()))

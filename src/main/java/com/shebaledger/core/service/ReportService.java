@@ -130,6 +130,31 @@ public class ReportService {
                 .build();
     }
 
+            /* ------------------------------------------------------------------ */
+            /*  Ledger Summary                                                     */
+            /* ------------------------------------------------------------------ */
+            public LedgerSummaryResponse getLedgerSummary() {
+            long totalGroups = groupRepo.count();
+            long activeGroups = groupRepo.countByStatus(VSLAGroup.GroupStatus.ACTIVE);
+            BigDecimal totalCapital = groupRepo.sumTotalCapitalAll();
+            BigDecimal outstandingLoans = loanRepo.findByStatus(Loan.LoanStatus.ACTIVE).stream()
+                .map(loan -> safeOutstandingBalance(loan.getPrincipal(), loan.getAmountRepaid()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .add(loanRepo.findByStatus(Loan.LoanStatus.OVERDUE).stream()
+                    .map(loan -> safeOutstandingBalance(loan.getPrincipal(), loan.getAmountRepaid()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+            long defaulters = loanRepo.findByStatus(Loan.LoanStatus.DEFAULTED).size();
+
+            return new LedgerSummaryResponse(
+                totalGroups,
+                activeGroups,
+                totalCapital != null ? totalCapital : BigDecimal.ZERO,
+                outstandingLoans,
+                defaulters,
+                Instant.now()
+            );
+            }
+
     /* ------------------------------------------------------------------ */
     /*  Group Performance                                                   */
     /* ------------------------------------------------------------------ */
@@ -170,6 +195,12 @@ public class ReportService {
                     .locationName(g.getLocation() != null ? g.getLocation().getRegion() : null)
                     .build();
         }).collect(Collectors.toList());
+    }
+
+    private BigDecimal safeOutstandingBalance(BigDecimal principal, BigDecimal repaid) {
+        BigDecimal safePrincipal = principal != null ? principal : BigDecimal.ZERO;
+        BigDecimal safeRepaid = repaid != null ? repaid : BigDecimal.ZERO;
+        return safePrincipal.subtract(safeRepaid).max(BigDecimal.ZERO);
     }
 
         /* ------------------------------------------------------------------ */

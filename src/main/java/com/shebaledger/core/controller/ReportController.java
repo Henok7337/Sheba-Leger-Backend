@@ -31,6 +31,12 @@ public class ReportController {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getAllReportsSummary()));
     }
 
+    @GetMapping("/ledger-summary")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
+    public ResponseEntity<ApiResponse<LedgerSummaryResponse>> getLedgerSummary() {
+        return ResponseEntity.ok(ApiResponse.ok(reportService.getLedgerSummary()));
+    }
+
     /* ------------------------------------------------------------------ */
     /*  Group Performance                                                   */
     /* ------------------------------------------------------------------ */
