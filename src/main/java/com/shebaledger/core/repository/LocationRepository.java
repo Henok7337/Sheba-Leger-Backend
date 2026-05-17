@@ -10,8 +10,10 @@ import java.util.UUID;
 
 @Repository
 public interface LocationRepository extends JpaRepository<Location, UUID> {
-    Optional<Location> findByLocationName(String name);
-    List<Location>     findByRegion(String region);
-    List<Location>     findByStatus(Location.LocationStatus status);
-    boolean            existsByLocationName(String name);
+    List<Location> findByTenantId(UUID tenantId);
+    List<Location> findByTenantIdAndRegion(UUID tenantId, String region);
+    List<Location> findByTenantIdAndStatus(UUID tenantId, Location.LocationStatus status);
+    List<Location> findByRegion(String region);
+    List<Location> findByStatus(Location.LocationStatus status);
+    boolean existsByTenantIdAndRegionAndSubcityAndWoredaAndKebele(UUID tenantId, String region, String subcity, String woreda, String kebele);
 }

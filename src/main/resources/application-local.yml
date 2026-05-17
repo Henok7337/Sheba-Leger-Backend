@@ -17,7 +17,7 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
     baseline-on-migrate: true
     baseline-version: 0

@@ -165,7 +165,7 @@ public class ReportService {
                     .averageLoanRiskScore(avgRisk != null ? avgRisk : 0.0)
                     .shareValue(g.getShareValue())
                     .interestRate(g.getInterestRate())
-                    .locationName(g.getLocation() != null ? g.getLocation().getLocationName() : null)
+                    .locationName(g.getLocation() != null ? g.getLocation().getRegion() : null)
                     .build();
         }).collect(Collectors.toList());
     }

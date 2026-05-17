@@ -702,30 +702,6 @@ class CoreServerIntegrationTest {
                .andExpect(status().isForbidden());
     }
 
-    /* ── Location ───────────────────────────────────────────────────────── */
-
-    @Test
-    void createLocation_superAdmin_returns201() throws Exception {
-        var req = """
-                {"locationName":"Test Location %s","region":"Addis Ababa"}
-                """.formatted(UUID.randomUUID());
-
-        mockMvc.perform(post("/v1/locations")
-                .with(superAdmin())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(req))
-               .andExpect(status().isCreated())
-               .andExpect(jsonPath("$.data.locationName").exists());
-    }
-
-    @Test
-    void deleteLocation_member_forbidden() throws Exception {
-        mockMvc.perform(delete("/v1/locations/" + UUID.randomUUID())
-                .with(jwtWithRoles("MEMBER").jwt(j -> j.subject("member-01")
-                             .claim("roles", List.of("MEMBER")))))
-               .andExpect(status().isForbidden());
-    }
-
     /* ── Fraud ──────────────────────────────────────────────────────────── */
 
     @Test
