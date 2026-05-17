@@ -89,6 +89,13 @@ class BackupController {
         return ResponseEntity.ok(ApiResponse.ok(backupService.restoreFromBackup(backupId, r, jwt.getSubject())));
     }
 
+    /* --  Delete backup ----------------------------------------------- */
+    @DeleteMapping("/{backupId}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<BackupRecordResponse>> deleteBackup(@PathVariable UUID backupId, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.ok("Backup deleted successfully", backupService.deleteBackup(backupId, jwt.getSubject())));
+    }
+
     /* --  History  ------------------------------------------------------ */
     @GetMapping("/history")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
@@ -108,6 +115,19 @@ class BackupController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
     public ResponseEntity<ApiResponse<BackupRecordResponse>> getLatestBackup() {
         return backupService.getLatestSuccessfulBackup().map(b -> ResponseEntity.ok(ApiResponse.ok(b))).orElse(ResponseEntity.ok(ApiResponse.error("No successful backup found")));
+    }
+
+    /* --  Backup schedule ---------------------------------------------- */
+    @GetMapping("/schedule")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<BackupScheduleResponse>> getBackupSchedule() {
+        return ResponseEntity.ok(ApiResponse.ok(backupService.getBackupSchedule()));
+    }
+
+    @PutMapping("/schedule")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<BackupScheduleResponse>> updateBackupSchedule(@Valid @RequestBody BackupScheduleUpdateRequest req, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.ok(backupService.updateBackupSchedule(req, jwt.getSubject())));
     }
 
     @java.lang.SuppressWarnings("all")

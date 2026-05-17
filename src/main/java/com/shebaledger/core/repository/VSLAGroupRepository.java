@@ -20,6 +20,9 @@ public interface VSLAGroupRepository extends JpaRepository<VSLAGroup, UUID> {
     @Query("SELECT g FROM VSLAGroup g WHERE g.location.id = :locationId")
     List<VSLAGroup> findByLocationId(@Param("locationId") UUID locationId);
 
+    @Query("SELECT g FROM VSLAGroup g LEFT JOIN FETCH g.location")
+    List<VSLAGroup> findAllWithLocation();
+
     @Query("SELECT SUM(g.totalCapital) FROM VSLAGroup g WHERE g.status = 'ACTIVE'")
     BigDecimal sumTotalCapitalActive();
 }

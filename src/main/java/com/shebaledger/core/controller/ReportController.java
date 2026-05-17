@@ -2,6 +2,7 @@ package com.shebaledger.core.controller;
 
 import com.shebaledger.core.dto.response.*;
 import com.shebaledger.core.service.ReportService;
+import com.shebaledger.core.service.RegionalDistributionService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -19,6 +20,7 @@ import java.util.*;
 @SecurityRequirement(name = "oauth2")
 public class ReportController {
     private final ReportService reportService;
+    private final RegionalDistributionService regionalDistributionService;
 
     /* ------------------------------------------------------------------ */
     /*  Summary                                                             */
@@ -36,6 +38,13 @@ public class ReportController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
     public ResponseEntity<ApiResponse<List<GroupPerformanceResponse>>> getGroupPerformance(@RequestParam(required = false) UUID locationId, @RequestParam(required = false) UUID groupId) {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getGroupPerformance(locationId, groupId)));
+    }
+
+    @GetMapping("/regional-distribution")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
+    public ResponseEntity<ApiResponse<List<RegionalDistributionResponse>>> getRegionalDistribution(
+            @RequestParam(required = false) String region) {
+        return ResponseEntity.ok(ApiResponse.ok(regionalDistributionService.getRegionalDistribution(region)));
     }
 
     /* ------------------------------------------------------------------ */
@@ -140,7 +149,8 @@ public class ReportController {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public ReportController(final ReportService reportService) {
+    public ReportController(final ReportService reportService, final RegionalDistributionService regionalDistributionService) {
         this.reportService = reportService;
+        this.regionalDistributionService = regionalDistributionService;
     }
 }
