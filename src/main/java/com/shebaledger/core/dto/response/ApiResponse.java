@@ -8,7 +8,7 @@ public class ApiResponse<T> {
     private boolean success;
     private String message;
     private T data;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd/MM/yy HH:mm:ss", timezone = "UTC")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", timezone = "UTC")
     private Instant timestamp;
 
     public static <T> ApiResponse<T> ok(T data) {
