@@ -15,12 +15,16 @@ import org.springframework.http.*;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
@@ -96,6 +100,35 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Constraint violation: " + ex.getMessage()));
     }
 
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingParam(MissingServletRequestParameterException ex) {
+        String message = localizedMessageService.get("error.param.missing", ex.getParameterName());
+        if (message == null || message.isEmpty()) {
+            message = "Missing required parameter: " + ex.getParameterName();
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(message));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex, WebRequest request) {
+        String errorId = java.util.UUID.randomUUID().toString();
+        log.error("Data integrity violation [{}] at {}: {}", errorId, request.getDescription(false), ex.getMessage(), ex);
+        String message = localizedMessageService.get("api.error.data.integrity");
+        if (message == null || message.isEmpty()) message = localizedMessageService.get("api.error.generic");
+        String responseMessage = message + " (reference: " + errorId + ")";
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(responseMessage));
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataAccess(DataAccessException ex, WebRequest request) {
+        String errorId = java.util.UUID.randomUUID().toString();
+        log.error("Database access exception [{}] at {}: {}", errorId, request.getDescription(false), ex.getMessage(), ex);
+        String message = localizedMessageService.get("api.error.database");
+        if (message == null || message.isEmpty()) message = localizedMessageService.get("api.error.generic");
+        String responseMessage = message + " (reference: " + errorId + ")";
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(responseMessage));
+    }
+
     /**
      * Translates malformed JSON errors using the i18n bundle.
      */
@@ -103,6 +136,19 @@ class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(HttpMessageNotReadableException ex) {
         log.debug("Malformed JSON request body: {}", ex.getMessage());
         String message = localizedMessageService.get("error.json.malformed");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(message));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        log.debug("Method argument type mismatch: {}", ex.getMessage());
+        String param = ex.getName();
+        Object val = ex.getValue();
+        String message = localizedMessageService.get("error.param.invalid", param, String.valueOf(val));
+        // Fallback to a readable message if translation key is missing
+        if (message == null || message.isEmpty()) {
+            message = "Invalid value for parameter '" + param + "': " + val;
+        }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(message));
     }
 
@@ -148,8 +194,11 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex, WebRequest request) {
-        log.error("Unhandled technical exception at {}: {}", request.getDescription(false), ex.getMessage(), ex);
+
+        String errorId = java.util.UUID.randomUUID().toString();
+        log.error("Unhandled technical exception [{}] at {}: {}", errorId, request.getDescription(false), ex.getMessage(), ex);
         String message = localizedMessageService.get("api.error.generic");
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(message));
+        String responseMessage = message + " (reference: " + errorId + ")";
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(responseMessage));
     }
 }

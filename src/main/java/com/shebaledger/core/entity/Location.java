@@ -1,7 +1,7 @@
 package com.shebaledger.core.entity;
 
 import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Convert;
 import org.hibernate.annotations.CreationTimestamp;
 import java.time.Instant;
 import java.util.UUID;
@@ -12,19 +12,32 @@ public class Location {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
-    @Column(nullable = false, unique = true, length = 150)
-    private String locationName;
+    @Column(name = "tenant_id", nullable = false)
+    private UUID tenantId;
     @Column(nullable = false, length = 100)
     private String region;
-    @Enumerated(EnumType.STRING)
+    @Column(length = 100)
+    private String subcity;
+    @Column(length = 100)
+    private String woreda;
+    @Column(length = 100)
+    private String kebele;
+    @Convert(converter = com.shebaledger.core.entity.converter.LocationStatusConverter.class)
     @Column(nullable = false, length = 20)
     private LocationStatus status;
     @CreationTimestamp
     private Instant createdAt;
 
+    @PrePersist
+    void initializeDefaults() {
+        if (tenantId == null) {
+            tenantId = UUID.randomUUID();
+        }
+    }
+
 
     public enum LocationStatus {
-        ACTIVE, INACTIVE;
+        ACTIVE, INACTIVE
     }
 
     @java.lang.SuppressWarnings("all")
@@ -42,10 +55,19 @@ public class Location {
         private UUID id;
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
-        private String locationName;
+        private UUID tenantId;
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         private String region;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String subcity;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String woreda;
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        private String kebele;
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         private boolean status$set;
@@ -76,8 +98,8 @@ public class Location {
          */
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
-        public Location.LocationBuilder locationName(final String locationName) {
-            this.locationName = locationName;
+        public Location.LocationBuilder tenantId(final UUID tenantId) {
+            this.tenantId = tenantId;
             return this;
         }
 
@@ -88,6 +110,36 @@ public class Location {
         @lombok.Generated
         public Location.LocationBuilder region(final String region) {
             this.region = region;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public Location.LocationBuilder subcity(final String subcity) {
+            this.subcity = subcity;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public Location.LocationBuilder woreda(final String woreda) {
+            this.woreda = woreda;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        @java.lang.SuppressWarnings("all")
+        @lombok.Generated
+        public Location.LocationBuilder kebele(final String kebele) {
+            this.kebele = kebele;
             return this;
         }
 
@@ -117,14 +169,14 @@ public class Location {
         public Location build() {
             LocationStatus status$value = this.status$value;
             if (!this.status$set) status$value = Location.$default$status();
-            return new Location(this.id, this.locationName, this.region, status$value, this.createdAt);
+            return new Location(this.id, this.tenantId, this.region, this.subcity, this.woreda, this.kebele, status$value, this.createdAt);
         }
 
         @java.lang.Override
         @java.lang.SuppressWarnings("all")
         @lombok.Generated
         public java.lang.String toString() {
-            return "Location.LocationBuilder(id=" + this.id + ", locationName=" + this.locationName + ", region=" + this.region + ", status$value=" + this.status$value + ", createdAt=" + this.createdAt + ")";
+            return "Location.LocationBuilder(id=" + this.id + ", tenantId=" + this.tenantId + ", region=" + this.region + ", subcity=" + this.subcity + ", woreda=" + this.woreda + ", kebele=" + this.kebele + ", status$value=" + this.status$value + ", createdAt=" + this.createdAt + ")";
         }
     }
 
@@ -142,14 +194,32 @@ public class Location {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public String getLocationName() {
-        return this.locationName;
+    public UUID getTenantId() {
+        return this.tenantId;
     }
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     public String getRegion() {
         return this.region;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public String getSubcity() {
+        return this.subcity;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public String getWoreda() {
+        return this.woreda;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public String getKebele() {
+        return this.kebele;
     }
 
     @java.lang.SuppressWarnings("all")
@@ -172,14 +242,32 @@ public class Location {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public void setLocationName(final String locationName) {
-        this.locationName = locationName;
+    public void setTenantId(final UUID tenantId) {
+        this.tenantId = tenantId;
     }
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     public void setRegion(final String region) {
         this.region = region;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public void setSubcity(final String subcity) {
+        this.subcity = subcity;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public void setWoreda(final String woreda) {
+        this.woreda = woreda;
+    }
+
+    @java.lang.SuppressWarnings("all")
+    @lombok.Generated
+    public void setKebele(final String kebele) {
+        this.kebele = kebele;
     }
 
     @java.lang.SuppressWarnings("all")
@@ -202,10 +290,13 @@ public class Location {
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public Location(final UUID id, final String locationName, final String region, final LocationStatus status, final Instant createdAt) {
+    public Location(final UUID id, final UUID tenantId, final String region, final String subcity, final String woreda, final String kebele, final LocationStatus status, final Instant createdAt) {
         this.id = id;
-        this.locationName = locationName;
+        this.tenantId = tenantId;
         this.region = region;
+        this.subcity = subcity;
+        this.woreda = woreda;
+        this.kebele = kebele;
         this.status = status;
         this.createdAt = createdAt;
     }

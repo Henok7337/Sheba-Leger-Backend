@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 /* ═══════════════════════════════════════════════════════════════════════════
    LocationService
@@ -25,31 +24,60 @@ public class LocationService {
     private final VSLAGroupRepository groupRepo;
     private final AuditService auditService;
     private final IdentityServerClient identityServerClient;
-    private final Map<UUID, String> groupNameCache = new ConcurrentHashMap<>();
 
     /* ------------------------------------------------------------------ */
     /*  CRUD                                                                */
     /* ------------------------------------------------------------------ */
     @Transactional
     public LocationResponse createLocation(CreateLocationRequest req, String actorId) {
-        if (locationRepo.existsByLocationName(req.getLocationName())) {
-            throw new IllegalArgumentException("Location name already exists: " + req.getLocationName());
+        Optional<Map<String, Object>> tenantOpt = identityServerClient.getTenantById(req.getTenantId());
+        if (tenantOpt.isEmpty()) {
+            throw new IllegalArgumentException("Tenant not found in identity server: " + req.getTenantId());
         }
-        Location loc = Location.builder().locationName(req.getLocationName()).region(req.getRegion()).status(Location.LocationStatus.ACTIVE).build();
+
+        String subcity = req.getSubcity() != null ? req.getSubcity() : "";
+        String woreda = req.getWoreda() != null ? req.getWoreda() : "";
+        String kebele = req.getKebele() != null ? req.getKebele() : "";
+
+        if (locationRepo.existsByTenantIdAndRegionAndSubcityAndWoredaAndKebele(
+                req.getTenantId(), req.getRegion(), subcity, woreda, kebele)) {
+            throw new IllegalArgumentException("Location already exists for this tenant with the same region, subcity, woreda, and kebele");
+        }
+
+        Location loc = Location.builder()
+                .tenantId(req.getTenantId())
+                .region(req.getRegion())
+                .subcity(subcity.isEmpty() ? null : subcity)
+                .woreda(woreda.isEmpty() ? null : woreda)
+                .kebele(kebele.isEmpty() ? null : kebele)
+                .status(Location.LocationStatus.ACTIVE)
+                .build();
         loc = locationRepo.save(loc);
-        auditService.log(actorId, "LOCATION_CREATED", "Location", loc.getId(), null, loc.getLocationName());
+        auditService.log(actorId, "LOCATION_CREATED", "Location", loc.getId(), null, loc.getRegion());
         return toResponse(loc);
     }
 
     @Transactional
     public LocationResponse updateLocation(UUID id, CreateLocationRequest req, String actorId) {
         Location loc = locationRepo.findById(id).orElseThrow(() -> new NoSuchElementException("Location not found: " + id));
-        String pre = loc.getLocationName() + "/" + loc.getRegion();
-        loc.setLocationName(req.getLocationName());
+
+        if (!loc.getTenantId().equals(req.getTenantId())) {
+            throw new IllegalArgumentException("Cannot change tenant ID for location");
+        }
+
+        String pre = loc.getRegion() + "/" + loc.getSubcity() + "/" + loc.getWoreda() + "/" + loc.getKebele();
+
+        String subcity = req.getSubcity() != null ? req.getSubcity() : "";
+        String woreda = req.getWoreda() != null ? req.getWoreda() : "";
+        String kebele = req.getKebele() != null ? req.getKebele() : "";
+
         loc.setRegion(req.getRegion());
+        loc.setSubcity(subcity.isEmpty() ? null : subcity);
+        loc.setWoreda(woreda.isEmpty() ? null : woreda);
+        loc.setKebele(kebele.isEmpty() ? null : kebele);
         if (req.getStatus() != null) loc.setStatus(Location.LocationStatus.valueOf(req.getStatus()));
         loc = locationRepo.save(loc);
-        auditService.log(actorId, "LOCATION_UPDATED", "Location", id, pre, loc.getLocationName());
+        auditService.log(actorId, "LOCATION_UPDATED", "Location", id, pre, loc.getRegion());
         return toResponse(loc);
     }
 
@@ -61,15 +89,21 @@ public class LocationService {
             throw new IllegalStateException("Cannot delete location with " + groupCount + " active groups. Reassign groups first.");
         }
         locationRepo.delete(loc);
-        auditService.log(actorId, "LOCATION_DELETED", "Location", id, loc.getLocationName(), null);
+        auditService.log(actorId, "LOCATION_DELETED", "Location", id, loc.getRegion(), null);
     }
 
     /* ------------------------------------------------------------------ */
     /*  Query                                                               */
     /* ------------------------------------------------------------------ */
-    public List<LocationResponse> getAllLocations(String region, String status) {
+    public List<LocationResponse> getAllLocations(UUID tenantId, String region, String status) {
         List<Location> locs;
-        if (status != null) {
+        if (tenantId != null && status != null) {
+            locs = locationRepo.findByTenantIdAndStatus(tenantId, Location.LocationStatus.valueOf(status));
+        } else if (tenantId != null && region != null) {
+            locs = locationRepo.findByTenantIdAndRegion(tenantId, region);
+        } else if (tenantId != null) {
+            locs = locationRepo.findByTenantId(tenantId);
+        } else if (status != null) {
             locs = locationRepo.findByStatus(Location.LocationStatus.valueOf(status));
         } else if (region != null) {
             locs = locationRepo.findByRegion(region);
@@ -83,30 +117,21 @@ public class LocationService {
         return locationRepo.findById(id).map(this::toResponse).orElseThrow(() -> new NoSuchElementException("Location not found: " + id));
     }
 
+    public List<LocationResponse> getLocationsByTenantId(UUID tenantId) {
+        return locationRepo.findByTenantId(tenantId).stream().map(this::toResponse).collect(Collectors.toList());
+    }
+
     private LocationResponse toResponse(Location loc) {
-        long groupCount = groupRepo.findByLocationId(loc.getId()).size();
-        String displayName = loc.getLocationName();
-        // Extract UUID if name is "Local DB Location <UUID>"
-        if (displayName != null && displayName.startsWith("Local DB Location ")) {
-            String uuidStr = displayName.substring("Local DB Location ".length()).trim();
-            try {
-                UUID groupId = UUID.fromString(uuidStr);
-                displayName = groupNameCache.computeIfAbsent(groupId, id -> {
-                    return identityServerClient.getTenantById(id)
-                            .map(tenant -> {
-                                Object data = tenant.get("data");
-                                if (data instanceof Map) {
-                                    return (String) ((Map<?, ?>) data).get("groupName");
-                                }
-                                return (String) tenant.get("groupName");
-                            })
-                            .orElse(loc.getLocationName()); // Fallback to DB name if not found
-                });
-            } catch (IllegalArgumentException e) {
-                log.debug("Failed to parse UUID from location name: {}", displayName);
-            }
-        }
-        return LocationResponse.builder().id(loc.getId()).locationName(displayName).region(loc.getRegion()).status(loc.getStatus().name()).groupCount(groupCount).createdAt(loc.getCreatedAt()).build();
+        return LocationResponse.builder()
+                .id(loc.getId())
+                .tenantId(loc.getTenantId())
+                .region(loc.getRegion())
+                .subcity(loc.getSubcity())
+                .woreda(loc.getWoreda())
+                .kebele(loc.getKebele())
+                .status(loc.getStatus().name())
+                .createdAt(loc.getCreatedAt())
+                .build();
     }
 
     @java.lang.SuppressWarnings("all")
