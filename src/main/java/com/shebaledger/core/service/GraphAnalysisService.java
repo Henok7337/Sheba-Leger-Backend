@@ -5,6 +5,8 @@ import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.entity.Member;
 import com.shebaledger.core.entity.VSLAGroup;
 import com.shebaledger.core.repository.FraudAlertRepository;
+import com.shebaledger.core.repository.MemberRepository;
+import com.shebaledger.core.repository.VSLAGroupRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,8 @@ import java.util.UUID;
 public class GraphAnalysisService {
 
     private final FraudAlertRepository alertRepository;
+    private final VSLAGroupRepository groupRepository;
+    private final MemberRepository memberRepository;
 
     public void performCliqueAnalysis(UUID groupId) {
         log.info("Running Technical Clique & Temporal Analysis for VSLA group {}", groupId);
@@ -53,8 +57,7 @@ public class GraphAnalysisService {
     private void triggerCliqueAlert(UUID groupId, String deviceId, long userCount) {
         log.warn("CLIQUE DETECTED: Device {} shared by {} users in group {}", deviceId, userCount, groupId);
         
-        VSLAGroup group = new VSLAGroup();
-        group.setId(groupId);
+        VSLAGroup group = groupRepository.getReferenceById(groupId);
 
         FraudAlert alert = FraudAlert.builder()
                 .group(group)
@@ -73,10 +76,8 @@ public class GraphAnalysisService {
     private void triggerVelocityAnomalyAlert(UUID groupId, UUID userId, long count) {
         log.warn("TEMPORAL ANOMALY: User {} generated {} alerts in group {}", userId, count, groupId);
 
-        Member member = new Member();
-        member.setId(userId);
-        VSLAGroup group = new VSLAGroup();
-        group.setId(groupId);
+        Member member = memberRepository.getReferenceById(userId);
+        VSLAGroup group = groupRepository.getReferenceById(groupId);
 
         FraudAlert alert = FraudAlert.builder()
                 .group(group)

@@ -2,7 +2,7 @@
 # Sheba Ledger Core Server Launcher
 # This script ensures Java 21 is used and runs the application with the local profile
 
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export JAVA_HOME=/usr/local/sdkman/candidates/java/25.0.1-tem
 export PATH=$JAVA_HOME/bin:$PATH
 
 echo "🚀 Starting Sheba Ledger Core Server..."

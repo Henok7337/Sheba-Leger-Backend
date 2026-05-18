@@ -1,21 +1,13 @@
-version: "3.9"
-
 # ────────────────────────────────────────────────────────────────────────────
-# Sheba Ledger — Full Stack (Identity Server + Core Server)
-# ────────────────────────────────────────────────────────────────────────────
-# Usage:
-#   docker-compose up -d
-#   Identity Server: http://localhost:9000  (OAuth 2.1 / token issuer)
-#   Core Server:     http://localhost:8080/api/swagger-ui.html
-#
-# Default superuser: username=superuser  client secret is configured via environment variables
+# Sheba Ledger — Full Stack (Centralized Deployment)
 # ────────────────────────────────────────────────────────────────────────────
 
 services:
 
   # ── PostgreSQL (Vector Enabled) ─────────────────────────────────────────
   postgres:
-    image: ghcr.io/pgvector/pgvector:postgres18
+    # UPDATED: Use a public pgvector-enabled Postgres image compatible with this repo
+    image: ankane/pgvector:latest
     container_name: sheba-postgres
     restart: unless-stopped
     env_file:
@@ -23,16 +15,18 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sheba}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_MULTIPLE_DATABASES: "sheba_auth,sheba_core"
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
-      - ./init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh
+      # Mounts your setup script to auto-initialize sheba_core and sheba_auth
+      - ./setup-database.sql:/docker-entrypoint-initdb.d/setup-database.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sheba"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sheba}"]
       interval: 10s
-      retries: 5
+      timeout: 5s
+      retries: 10
 
   # ── AI Engine (Self-Bootstrapping Ollama) ──────────────────────────────
   ai-engine:
@@ -47,18 +41,8 @@ services:
         echo 'Waiting for Ollama API...' &&
         while ! curl -s http://localhost:11434/api/tags > /dev/null; do sleep 2; done &&
         echo 'Ollama API is up!' &&
-        if ! ollama list | grep -q 'llama3.1:8b'; then
-          echo 'Pulling llama3.1:8b...' &&
-          ollama pull llama3.1:8b;
-        else
-          echo 'llama3.1:8b already available.';
-        fi &&
-        if ! ollama list | grep -q 'nomic-embed-text'; then
-          echo 'Pulling nomic-embed-text...' &&
-          ollama pull nomic-embed-text;
-        else
-          echo 'nomic-embed-text already available.';
-        fi &&
+        ollama pull llama3.1:8b &&
+        ollama pull nomic-embed-text &&
         wait
       "
     healthcheck:
@@ -78,36 +62,29 @@ services:
       interval: 10s
       retries: 5
 
-  # ── Identity Server (port 9000) ────────────────────────────────────────
+  # ── Identity Server (Port 9000) ────────────────────────────────────────
   identity-server:
     build:
-      context: ../sheba-ledger-identity-server
+      # UPDATED: Points to your actual directory name in /workspaces
+      context: ../identity-server
       dockerfile: Dockerfile
     container_name: sheba-identity-server
     restart: unless-stopped
     ports:
       - "9000:9000"
     environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: sheba_auth
-      DB_USER: sheba
-      DB_PASS: sheba_pass
+      # Points to the 'postgres' service and uses the auth database [cite: 71, 1497]
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sheba_auth
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-sheba}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       REDIS_HOST: redis
-      SUPERUSER_USERNAME: superuser
-      SUPERUSER_PASSWORD: vsla_slm
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/actuator/health"]
-      interval: 15s
-      retries: 10
-      start_period: 30s
 
-  # ── Core Server (port 8080) ───────────────────────────────────────────
+  # ── Core Server (Port 8080) ───────────────────────────────────────────
   core-server:
     build:
       context: .
@@ -120,18 +97,11 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: sheba_core
-      DB_USER: sheba
-      DB_PASS: sheba_pass
+      DB_USER: ${POSTGRES_USER:-sheba}
+      DB_PASS: ${POSTGRES_PASSWORD}
       REDIS_HOST: redis
       SPRING_AI_OLLAMA_BASE_URL: http://ai-engine:11434
       IDENTITY_SERVER_URL: http://identity-server:9000
-      BACKUP_LOCAL_PATH: /var/backups/sheba-ledger
-      PROFILE_IMAGE_LOCAL_PATH: /var/lib/sheba-ledger/profile-images
-      REPORT_TEMP_DIR: /tmp/sheba-reports
-      AT_API_KEY: ${AT_API_KEY}
-      AT_USERNAME: ${AT_USERNAME:-sandbox}
-      AT_HOST_OVERRIDE: ${AT_HOST_OVERRIDE:-https://api.sandbox.africastalking.com}
-      AT_SENDER_ID: ${AT_SENDER_ID:-}
     volumes:
       - backup_data:/var/backups/sheba-ledger
       - profile_image_data:/var/lib/sheba-ledger/profile-images
