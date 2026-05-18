@@ -5,6 +5,7 @@ import com.shebaledger.core.integration.payment.chapa.dto.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -38,6 +39,7 @@ public class ChapaPaymentAdapter implements PaymentGateway {
         String firstName = names[0];
         String lastName = names.length > 1 ? names[1] : "Member";
 
+        // Construct payload conforming to the corrected nested Customization record structure
         ChapaInitRequest requestPayload = new ChapaInitRequest(
                 amount,
                 currency,
@@ -47,17 +49,22 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                 txRef,
                 webhookBaseUrl + "/v1/integration/chapa/webhook",
                 returnUrl,
-                "Sheba Ledger Deposit",
-                "VSLA Contribution for Member: " + fullName
+                new ChapaInitRequest.Customization(
+                    "Sheba Ledger Deposit",
+                    "VSLA Contribution for Member: " + fullName
+                )
         );
 
         try {
-            // Modern RestClient fluent API
             ChapaInitResponse response = restClient.post()
                     .uri(url)
                     .header("Authorization", "Bearer " + secretKey)
                     .body(requestPayload)
                     .retrieve()
+                    .onStatus(HttpStatusCode::isError, (req, res) -> {
+                        log.error("Chapa API Initialization returned error status code: {} - Status Text: {}", 
+                                res.getStatusCode(), res.getStatusText());
+                    })
                     .body(ChapaInitResponse.class);
 
             if (response != null && "success".equalsIgnoreCase(response.status())) {
@@ -65,8 +72,8 @@ public class ChapaPaymentAdapter implements PaymentGateway {
             }
             throw new RuntimeException("Chapa Init Failed: " + (response != null ? response.message() : "No response"));
         } catch (Exception e) {
-            log.error("Error initializing Chapa payment for txRef: {}", txRef, e);
-            throw new RuntimeException("Payment service currently unavailable");
+            log.error("Error initializing Chapa payment for txRef: {}. Internal Message: {}", txRef, e.getMessage(), e);
+            throw new RuntimeException("Payment service currently unavailable due to gateway integration issues.");
         }
     }
 
@@ -84,11 +91,15 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                     .header("Authorization", "Bearer " + secretKey)
                     .body(requestPayload)
                     .retrieve()
+                    .onStatus(HttpStatusCode::isError, (req, res) -> {
+                        log.error("Chapa API Fund Transfer returned error status code: {} - Status Text: {}", 
+                                res.getStatusCode(), res.getStatusText());
+                    })
                     .body(ChapaTransferResponse.class);
 
             return response != null && "success".equalsIgnoreCase(response.status());
         } catch (Exception e) {
-            log.error("Chapa Transfer Failed for txRef: {}", txRef, e);
+            log.error("Chapa Transfer Failed for txRef: {}. Internal Message: {}", txRef, e.getMessage(), e);
             return false;
         }
     }
@@ -102,13 +113,16 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                     .uri(url)
                     .header("Authorization", "Bearer " + secretKey)
                     .retrieve()
+                    .onStatus(HttpStatusCode::isError, (req, res) -> {
+                        log.error("Chapa API Verification returned error status code: {} - Status Text: {}", 
+                                res.getStatusCode(), res.getStatusText());
+                    })
                     .body(ChapaVerifyResponse.class);
             
             return response != null && response.data() != null && "success".equalsIgnoreCase(response.data().transactionStatus());
         } catch (Exception e) {
-            log.error("Manual verification failed for txRef: {}", txRef, e);
+            log.error("Manual verification failed for txRef: {}. Internal Message: {}", txRef, e.getMessage(), e);
             return false;
         }
     }
-
 }
