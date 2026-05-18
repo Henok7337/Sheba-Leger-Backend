@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 
 /**
  * Request payload for Chapa Transaction Initialization.
- * Maps to the requirements of the Chapa v1 API.
+ * Maps structurally to the object layout required by the Chapa v1 API.
  */
 public record ChapaInitRequest(
     BigDecimal amount,
@@ -27,9 +27,15 @@ public record ChapaInitRequest(
     @JsonProperty("return_url") 
     String returnUrl,
 
-    @JsonProperty("customization[title]")
-    String title,
-
-    @JsonProperty("customization[description]")
-    String description
-) {}
+    @JsonProperty("customization")
+    Customization customization
+) {
+    /**
+     * Nested structure to handle correct JSON serialization structure
+     * for Chapa's UI display preferences.
+     */
+    public record Customization(
+        String title,
+        String description
+    ) {}
+}
