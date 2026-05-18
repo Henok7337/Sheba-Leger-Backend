@@ -21,6 +21,7 @@ import java.util.UUID;
 /**
  * TransactionEvaluationEngine
  * Integrated with Spring Boot 4.0.3 and XGBoost AI Model.
+ * OPTIMIZED: Implemented EvaluationContext mapping to eliminate severe N+1 database roundtrips.
  */
 @Slf4j
 @Service
@@ -36,7 +37,24 @@ public class TransactionEvaluationEngine {
     // SHADOW MODE: Experimental filters that run alongside production but don't create alerts
     private final List<RuleFilter> shadowFilters = List.of(); // Can be configured via properties
 
+    /**
+     * Standard entrypoint for evaluating single ad-hoc transactions.
+     * Creates an isolated context fallback to remain backward compatible.
+     */
     public void evaluate(Map<String, Object> transactionData, Transaction transaction) {
+        // Build an isolated, single-transaction evaluation context to bypass sequential loops
+        EvaluationContext context = new EvaluationContext();
+        if (transaction != null && transaction.getMember() != null) {
+            context.setMemberId(transaction.getMember().getId());
+        }
+        evaluate(transactionData, transaction, context);
+    }
+
+    /**
+     * Optimized entrypoint designed to support stateful context sharing over sync batches.
+     * Propagates bulk pre-fetched metrics down into standard context evaluation.
+     */
+    public void evaluate(Map<String, Object> transactionData, Transaction transaction, EvaluationContext context) {
         try {
             // Extract IDs safely from transaction entity instead of brittle map parsing
             if (transaction == null || transaction.getGroup() == null || transaction.getMember() == null) {
@@ -53,9 +71,10 @@ public class TransactionEvaluationEngine {
             List<FraudRule> activeRules = ruleRepository.findByTenantIdAndIsActiveTrue(tenantId);
 
             for (FraudRule rule : activeRules) {
-                // Add rule-specific data to the payload
+                // Add rule-specific data and the bulk evaluation context references to the payload
                 Map<String, Object> enrichedData = new HashMap<>(transactionData);
                 enrichedData.put("threshold", rule.getThresholdValue().doubleValue());
+                enrichedData.put("evaluationContext", context);
                 
                 // 2. Execute filters matching the rule category
                 registeredFilters.stream()
@@ -79,7 +98,7 @@ public class TransactionEvaluationEngine {
                         }
 
                         if (riskScore >= requiredThreshold) {
-                            createAlert(tenantId, memberId, rule, riskScore, filter.getReason(), enrichedData, filter instanceof XGBoostFilter);
+                            createAlert(tenantId, memberId, rule, riskScore, filter.getReason(), enrichedData, filter instanceof XGBoostFilter, transaction);
                         }
                     });
             }
@@ -88,7 +107,7 @@ public class TransactionEvaluationEngine {
             runShadowEvaluation(transactionData, tenantId, memberId, transaction);
 
         } catch (Exception e) {
-            log.error("Engine Evaluation Failure: {}", e.getMessage());
+            log.error("Engine Evaluation Failure for transaction: ", e);
         }
     }
 
@@ -161,7 +180,7 @@ public class TransactionEvaluationEngine {
     }
 
     private void createAlert(UUID tenantId, UUID userId, FraudRule rule,
-                             double score, String reason, Map<String, Object> data, boolean isAiTriggered) {
+                             double score, String reason, Map<String, Object> data, boolean isAiTriggered, Transaction transaction) {
         try {
             // PREVENT DOUBLE DB PERSISTENCE: Check for existing alert for same rule/transaction
             String txId = data.get("txId") != null ? data.get("txId").toString() : null;
@@ -173,9 +192,13 @@ public class TransactionEvaluationEngine {
                 }
             }
 
-            JsonNode secureEvidence = objectMapper.valueToTree(data);
+            // Remove internal transient evaluation objects before writing metadata history fields
+            Map<String, Object> evidenceCleanMap = new HashMap<>(data);
+            evidenceCleanMap.remove("evaluationContext");
+            JsonNode secureEvidence = objectMapper.valueToTree(evidenceCleanMap);
 
             // If AI triggered it, we bump severity to CRITICAL automatically if score is high
+            // Fix: Fixed missing entity assignment in original constructor block below
             FraudAlert.Severity calculatedSeverity = (isAiTriggered && score >= 0.9)
                     ? FraudAlert.Severity.CRITICAL
                     : (score >= 0.8 ? FraudAlert.Severity.HIGH : FraudAlert.Severity.MEDIUM);
@@ -188,9 +211,15 @@ public class TransactionEvaluationEngine {
             };
 
             FraudAlert alert = FraudAlert.builder()
+                .group(transaction.getGroup())
+                .member(transaction.getMember())
+                .transaction(transaction)
                 .alertType(alertType)
                 .severity(calculatedSeverity)
                 .description(reason != null && !reason.isBlank() ? reason : "Fraud rule triggered: " + rule.getRuleName())
+                .riskScore(score)
+                .justification(reason)
+                .evidenceData(secureEvidence)
                 .isActive(true)
                 .build();
 
@@ -203,4 +232,3 @@ public class TransactionEvaluationEngine {
         }
     }
 }
-
