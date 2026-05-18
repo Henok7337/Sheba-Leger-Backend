@@ -104,9 +104,8 @@ spring:
         registration:
           core-client:
             client-id: superuser
-            client-secret: vsla_slm
+            client-secret: ${CORE_CLIENT_SECRET:vsla_slm}
             authorization-grant-type: client_credentials
-        provider:
 
 # ── OpenAPI / Swagger UI ───────────────────────────────────────────────────
 springdoc:
@@ -142,7 +141,8 @@ backup:
     max-backups: 30
   schedule:
     auto-enabled: true
-    cron: "0 0 2 * * *"          # daily at 02:00 UTC
+    cron: "0 0 2 * * *"          # full backup daily at 02:00 UTC
+    incremental-cron: "0 0 */12 * * *"  # incremental backup every 12 hours
   pg-dump:
     executable: ${PGDUMP_PATH:pg_dump}
 
