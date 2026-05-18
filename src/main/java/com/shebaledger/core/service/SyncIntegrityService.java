@@ -25,6 +25,7 @@ import java.util.UUID;
 /**
  * SyncIntegrityService
  * FIXED: Canonical Hash Chaining to prevent Flutter/Java serialization mismatches.
+ * STRENGTHENED: Included transaction type and meeting context to resolve parameter-tampering vulnerability.
  */
 @Slf4j
 @Service
@@ -38,9 +39,11 @@ public class SyncIntegrityService {
         String expectedPreviousSignature = "ROOT_BLOCK";
 
         for (Map<String, Object> tx : transactions) {
-            if (tx.get("signature") == null || tx.get("amount") == null || tx.get("memberId") == null) {
-                log.error("Malformatted sync: Missing integrity keys.");
-                triggerIntegrityAlert(groupId, null, tx, "Structural Failure: Missing keys");
+            // Extended basic structural confirmation to check presence of type and context boundaries
+            if (tx.get("signature") == null || tx.get("amount") == null || tx.get("memberId") == null 
+                    || tx.get("type") == null || tx.get("meetingId") == null) {
+                log.error("Malformatted sync: Missing integrity keys or security descriptors.");
+                triggerIntegrityAlert(groupId, null, tx, "Structural Failure: Missing signature keys or semantic context payload fields");
                 return false;
             }
 
@@ -54,28 +57,31 @@ public class SyncIntegrityService {
             long canonicalAmount = amountDecimal.multiply(new BigDecimal("100")).longValueExact();
             
             // DELIMITED HASHING: Prevents concatenation collisions
+            // EXTENDED IMPLEMENTATION: Injected transaction structure parameters to prevent local modification injection
             String dataToHash = canonicalAmount + "|" + 
                                 tx.get("memberId").toString() + "|" + 
+                                tx.get("type").toString() + "|" + 
+                                tx.get("meetingId").toString() + "|" + 
                                 expectedPreviousSignature + "|" + 
                                 deviceUuid;
 
             // TODO (2026+): ECDSA Verification Migration
             // Replace legacy SHA-256 with ECDSA signature verification when ready.
-            // Uncommment the ECDSA block below and inject MemberRepository to fetch the member's public key.
+            // Uncomment the ECDSA block below and inject MemberRepository to fetch the member's public key.
             //
             // UUID memberId = UUID.fromString(tx.get("memberId").toString());
             // Member member = memberRepository.findById(memberId).orElseThrow(...);
             // PublicKey memberKey = decodeECPublicKey(member.getPublicKeyPem());
             // boolean isValid = verifyECDSASignature(
-            //     dataToHash.getBytes(StandardCharsets.UTF_8), 
-            //     Base64.getDecoder().decode(providedSignature), 
-            //     memberKey
+            //      dataToHash.getBytes(StandardCharsets.UTF_8), 
+            //      Base64.getDecoder().decode(providedSignature), 
+            //      memberKey
             // );
             //
             // if (!isValid) {
-            //     log.error("ECDSA verification failed for member {} — possible tampering detected", memberId);
-            //     triggerIntegrityAlert(groupId, memberId, tx, "ECDSA Signature Verification Failed");
-            //     return false;
+            //      log.error("ECDSA verification failed for member {} — possible tampering detected", memberId);
+            //      triggerIntegrityAlert(groupId, memberId, tx, "ECDSA Signature Verification Failed");
+            //      return false;
             // }
 
             // CURRENT (2026): SHA-256 Hash-Chain (legacy, backward compatible)
@@ -84,7 +90,7 @@ public class SyncIntegrityService {
             if (!calculatedSignature.equals(providedSignature)) {
                 log.error("Hash-Chain Breach! Expected: {}, Found: {}", calculatedSignature, providedSignature);
                 UUID memberId = UUID.fromString(tx.get("memberId").toString());
-                triggerIntegrityAlert(groupId, memberId, tx, "Hash-Chain Breach: Signature mismatch");
+                triggerIntegrityAlert(groupId, memberId, tx, "Hash-Chain Breach: Signature mismatch or parameter state tampering detected");
                 return false;
             }
             expectedPreviousSignature = calculatedSignature;
@@ -93,17 +99,6 @@ public class SyncIntegrityService {
     }
 
     private String calculateHash(String input) {
-        // NOTE: This SHA-256 verification is a legacy fallback for backwards compatibility.
-        // 
-        // MODERN APPROACH (2026+): Flutter app signs payloads using device Secure Enclave/Keystore 
-        // with ECDSA (EC Private Key). Backend verifies using verifyECDSASignature().
-        // 
-        // For ECDSA verification to work:
-        // 1. Flutter app must use: Signature("SHA256withECDSA").sign(dataBytes)
-        // 2. Backend retrieves member's registered EC Public Key from database
-        // 3. Backend uses verifyECDSASignature(memberId, dataBytes, signatureBytes)
-        // 
-        // This prevents man-in-the-middle attacks and device compromise better than HMAC.
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
@@ -115,11 +110,9 @@ public class SyncIntegrityService {
 
     /**
      * ECDSA Signature Verification (2026+ Standard)
-     * 
-     * Verifies that a payload was signed by the member's device using the member's private key.
+     * * Verifies that a payload was signed by the member's device using the member's private key.
      * The member's public key is stored in the database during device registration.
-     * 
-     * @param dataToSign The original data bytes that were signed
+     * * @param dataToSign The original data bytes that were signed
      * @param signatureBytes The ECDSA signature bytes from the device (DER encoded)
      * @param memberPublicKey The member's registered EC public key
      * @return true if signature is valid, false otherwise
@@ -139,8 +132,7 @@ public class SyncIntegrityService {
     /**
      * Decodes a Base64-encoded EC public key string into a PublicKey object.
      * Expected format: Base64-encoded X.509 SubjectPublicKeyInfo (SPKI) format
-     * 
-     * @param publicKeyPem Base64 (or PEM format) EC public key string
+     * * @param publicKeyPem Base64 (or PEM format) EC public key string
      * @return PublicKey object suitable for ECDSA verification
      */
     public PublicKey decodeECPublicKey(String publicKeyPem) {
@@ -163,7 +155,6 @@ public class SyncIntegrityService {
 
     private void triggerIntegrityAlert(UUID groupId, UUID memberId, Map<String, Object> txData, String reason) {
         try {
-            // FIX #4: Normalize any nested JSON strings so they are stored as structured JSON, not escaped strings.
             Map<String, Object> normalizedTxData = normalizeTransactionData(txData);
             JsonNode evidenceNode = objectMapper.valueToTree(normalizedTxData);
 
