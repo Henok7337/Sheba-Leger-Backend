@@ -25,6 +25,7 @@ public class AdminTranslationService {
 
     private final ChatClient shebaChatClient;
     private final SmsTemplateRepository templateRepository;
+    private final TranslationValidationUtil validationUtil;
 
     /**
      * Takes an English template and generates localized versions.
@@ -40,12 +41,22 @@ public class AdminTranslationService {
 
         for (Member.Language lang : targetLanguages) {
             try {
-                String translatedBody = translateText(masterTemplate.getBody(), lang);
+                String rawTranslatedBody = translateText(masterTemplate.getBody(), lang);
+                
+                // Sanitize structural hallucinations or prefixes added by the local LLM
+                String sanitizedBody = validationUtil.sanitizeTranslation(rawTranslatedBody);
+                
+                // Ensure structural dynamic parameters were not corrupted by the LLM
+                if (!validationUtil.validateVariables(masterTemplate.getBody(), sanitizedBody)) {
+                    log.error("Rejecting AI translation for template {} in {} due to variable mismatch or corruption.", 
+                            masterTemplate.getTemplateName(), lang);
+                    continue; // Skip saving this translation layout to preserve runtime platform stability
+                }
                 
                 SmsTemplate localized = SmsTemplate.builder()
                         .templateName(masterTemplate.getTemplateName() + "_" + lang.name())
                         .type(masterTemplate.getType())
-                        .body(translatedBody)
+                        .body(sanitizedBody)
                         .active(true)
                         .description("AI Generated translation for " + lang.name())
                         .build();
@@ -64,6 +75,7 @@ public class AdminTranslationService {
                 .system("You are a professional translator specializing in Ethiopian financial dialects. " +
                         "Translate the following SMS template into " + targetLang.name() + ". " +
                         "CRITICAL: Keep all variables inside double curly braces like {{amount}} or {{memberName}} exactly as they are. " +
+                        "Do not include conversational filler, introductory remarks, or text outside of the direct translation context. " +
                         "Keep the tone professional and trustworthy for a VSLA banking application.")
                 .user(text)
                 .call()

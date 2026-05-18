@@ -13,7 +13,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableCaching
 @EnableAsync
 @EnableScheduling
-@EnableJpaRepositories(basePackages = "com.shebaledger.core.repository")
+@EnableJpaRepositories(basePackages = {"com.shebaledger.core", "com.shebaledger.fraud_detection"})
 public class ShebaLedgerCoreApplication {
 
     public static void main(String[] args) {

@@ -12,6 +12,7 @@ import java.util.Locale;
 /**
  * LocalizedMessageService: The central bridge for fetching UI strings from resource bundles.
  * It automatically uses the Locale set by the MemberLocaleResolver for the current thread.
+ * Now dynamically sources text from PostgreSQL with static properties file fallback.
  */
 @Slf4j
 @Service
@@ -22,7 +23,7 @@ public class LocalizedMessageService {
 
     /**
      * Retrieves a localized string for a given key using the current thread's locale.
-     * * @param key The translation key (e.g., "error.insufficient_funds")
+     * @param key The translation key (e.g., "error.insufficient_funds")
      * @return The translated string or the key itself if not found.
      */
     public String get(String key) {
@@ -33,8 +34,8 @@ public class LocalizedMessageService {
      * Retrieves a localized string and injects dynamic arguments.
      * Example: get("meeting.reminder", "Amanuel", "2:00 PM") 
      * -> "Dear Amanuel, your meeting is at 2:00 PM"
-     * * @param key The translation key
-     * @param args Dynamic variables to replace {0}, {1}, etc. in the properties file
+     * @param key The translation key
+     * @param args Dynamic variables to replace {0}, {1}, etc. in the template definition
      * @return The translated and formatted string
      */
     public String get(String key, Object... args) {
@@ -43,7 +44,7 @@ public class LocalizedMessageService {
             return messageSource.getMessage(key, args, locale);
         } catch (NoSuchMessageException e) {
             log.warn("Translation key missing: {} for locale: {}", key, locale);
-            // Fallback: return the key so developers can identify missing translations in the UI
+            // Fallback: return the key so developers/admins can spot missing rows in the UI
             return key; 
         }
     }
@@ -55,6 +56,7 @@ public class LocalizedMessageService {
         try {
             return messageSource.getMessage(key, args, locale);
         } catch (NoSuchMessageException e) {
+            log.warn("Translation key missing for explicit locale request: {} [{}]", key, locale);
             return key;
         }
     }
