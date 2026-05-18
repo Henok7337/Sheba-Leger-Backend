@@ -1,5 +1,6 @@
 package com.shebaledger.core.i18n.config;
 
+import com.shebaledger.core.i18n.service.DatabaseMessageSource;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,25 +15,28 @@ import java.util.Locale;
 public class I18nConfig {
 
     /**
-     * Configures the source for localized messages.
-     * It looks for files named messages_xx.properties in the src/main/resources/i18n folder.
+     * Configures the main MessageSource bean for the application context.
+     * It uses the DatabaseMessageSource to load dynamic translations from PostgreSQL,
+     * and cascades down to static properties files as a reliable safety fallback layer.
      */
     @Bean
-    public MessageSource messageSource() {
-        ReloadableResourceBundleMessageSource messageSource = new ReloadableResourceBundleMessageSource();
-        // Path to the resource bundles
-        messageSource.setBasename("classpath:i18n/messages");
-        messageSource.setDefaultEncoding(StandardCharsets.UTF_8.name());
-        // If a key is missing in a specific language, fallback to the default messages.properties
-        messageSource.setFallbackToSystemLocale(true);
-        // Cache for 1 hour in production, but reloadable without restart
-        messageSource.setCacheSeconds(3600);
-        return messageSource;
+    public MessageSource messageSource(DatabaseMessageSource databaseMessageSource) {
+        // Instantiate the static file message source to serve as our fallback safety layer
+        ReloadableResourceBundleMessageSource fallbackMessageSource = new ReloadableResourceBundleMessageSource();
+        fallbackMessageSource.setBasename("classpath:i18n/messages");
+        fallbackMessageSource.setDefaultEncoding(StandardCharsets.UTF_8.name());
+        fallbackMessageSource.setFallbackToSystemLocale(true);
+        fallbackMessageSource.setCacheSeconds(3600); // 1-hour local cache configuration
+
+        // Inject the fallback properties source into our new database-backed implementation
+        databaseMessageSource.setParentMessageSource(fallbackMessageSource);
+        
+        return databaseMessageSource;
     }
 
     /**
-     * Defines how the system determines the current language for a request.
-     * Defaulting to English, but will prioritize the 'Accept-Language' header.
+     * Defines how the system determines the initial fallback language context for a request.
+     * Defaults to English, though it will be overwritten dynamically by the security JWT interceptor.
      */
     @Bean
     public LocaleResolver localeResolver() {
