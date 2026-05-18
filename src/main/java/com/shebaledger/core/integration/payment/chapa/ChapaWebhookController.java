@@ -1,9 +1,7 @@
 package com.shebaledger.core.integration.payment.chapa;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.integration.payment.chapa.dto.ChapaWebhookPayload;
-import com.shebaledger.core.repository.TransactionRepository;
 import com.shebaledger.core.service.PaymentProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 
 /**
  * REST Controller to handle asynchronous notifications from Chapa.
@@ -31,7 +28,6 @@ public class ChapaWebhookController {
     private final ChapaSignatureVerifier signatureVerifier;
     private final ObjectMapper objectMapper;
     private final PaymentProcessingService paymentProcessingService;
-    private final TransactionRepository transactionRepository;
 
     @PostMapping("/webhook")
     public ResponseEntity<String> handleChapaWebhook(
@@ -64,21 +60,8 @@ public class ChapaWebhookController {
                 paymentProcessingService.processSuccessfulPayment(txRef);
                 return ResponseEntity.ok("Transaction Processed Successfully");
             } else {
-                // Handle failed transactions by updating status
-                try {
-                    UUID transactionId = UUID.fromString(txRef);
-                    Transaction transaction = transactionRepository.findByIdForUpdate(transactionId)
-                            .orElse(null);
-                    if (transaction != null) {
-                        transaction.setSyncStatus(Transaction.SyncStatus.FAILED);
-                        transactionRepository.save(transaction);
-                        log.warn("Transaction {} status updated to FAILED.", txRef);
-                    } else {
-                        log.warn("Transaction {} not found for failure update.", txRef);
-                    }
-                } catch (IllegalArgumentException invalidUuid) {
-                    log.warn("Invalid transaction reference in Chapa webhook: {}", txRef, invalidUuid);
-                }
+                // Handle failed transactions safely within the transactional service layer
+                paymentProcessingService.processFailedPayment(txRef);
                 return ResponseEntity.ok("Failure Acknowledged");
             }
 
