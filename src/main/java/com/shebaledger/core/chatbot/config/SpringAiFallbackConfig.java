@@ -30,6 +30,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import reactor.core.publisher.Flux;
 
 import java.nio.charset.Charset;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,12 +56,12 @@ public class SpringAiFallbackConfig {
         boolean initializeSchema = env.getProperty("spring.ai.vectorstore.pgvector.initialize-schema", Boolean.class, true);
 
         String actualUrl = null;
-        try {
-            if (jdbcTemplate.getDataSource() != null) {
-                actualUrl = jdbcTemplate.getDataSource().getConnection().getMetaData().getURL();
+        if (jdbcTemplate.getDataSource() != null) {
+            try (Connection conn = jdbcTemplate.getDataSource().getConnection()) {
+                actualUrl = conn.getMetaData().getURL();
+            } catch (SQLException ex) {
+                log.warn("Unable to detect actual JDBC URL from DataSource; assuming fallback mode.", ex);
             }
-        } catch (SQLException ex) {
-            log.warn("Unable to detect actual JDBC URL from DataSource; assuming fallback mode.", ex);
         }
 
         if (actualUrl == null || !actualUrl.startsWith("jdbc:postgresql:")) {

@@ -17,7 +17,7 @@ public class OpenApiConfig {
                 .components(new Components().addSecuritySchemes("oauth2",
                         new SecurityScheme()
                                 .type(SecurityScheme.Type.OAUTH2)
-                                .flows(new OAuthFlows().clientCredentials(new OAuthFlow().tokenUrl("/api/v1/auth/token")))
+                                .flows(new OAuthFlows().clientCredentials(new OAuthFlow().tokenUrl("/v1/auth/token")))
                                 .description("Automatic token fetch via Core proxy -> Identity Server token endpoint")
                 ));
     }
