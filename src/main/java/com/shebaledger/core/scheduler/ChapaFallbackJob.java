@@ -6,6 +6,7 @@ import com.shebaledger.core.integration.payment.PaymentGateway;
 import com.shebaledger.core.service.PaymentProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,7 @@ public class ChapaFallbackJob {
     private final TransactionRepository transactionRepository;
     private final PaymentGateway paymentGateway;
     private final PaymentProcessingService paymentProcessingService;
+    private final TaskExecutor taskExecutor; // Injecting Spring's configured Virtual Thread TaskExecutor
 
     // Runs every 30 minutes
     @Scheduled(cron = "0 0/30 * * * *")
@@ -33,9 +35,18 @@ public class ChapaFallbackJob {
         List<Transaction> staleTransactions = transactionRepository
             .findStalePendingTransactions(Transaction.SyncStatus.PENDING, cutoff);
 
-        // Process transactions asynchronously using virtual threads
+        if (staleTransactions.isEmpty()) {
+            log.info("[SCHEDULER] No stale pending transactions discovered during sweep.");
+            return;
+        }
+
+        // Process transactions asynchronously using true Virtual Threads via the injected taskExecutor
         List<CompletableFuture<Void>> futures = staleTransactions.stream()
-            .map(tx -> CompletableFuture.runAsync(() -> processTransactionAsync(tx)))
+            .map(tx -> CompletableFuture.runAsync(() -> processTransactionAsync(tx), taskExecutor)
+                .exceptionally(ex -> {
+                    log.error("[SCHEDULER] Execution pipeline failure for transaction ID: {}", tx.getId(), ex);
+                    return null;
+                }))
             .toList();
 
         // Wait for all to complete
@@ -47,11 +58,13 @@ public class ChapaFallbackJob {
         try {
             boolean isSuccess = paymentGateway.verifyTransaction(tx.getId().toString());
             if (isSuccess) {
-                log.info("Fallback Job recovered missed successful payment: {}", tx.getId());
+                log.info("Fallback Job recovered missed successful payment for transaction reference: {}", tx.getId());
                 paymentProcessingService.processSuccessfulPayment(tx.getId().toString());
+            } else {
+                log.debug("Verification confirmed transaction {} remains un-executed on gateway", tx.getId());
             }
         } catch (Exception e) {
-            log.error("Failed to verify transaction {} with Chapa", tx.getId(), e);
+            log.error("Failed to verify transaction {} with Chapa during fallback audit loop", tx.getId(), e);
         }
     }
 }
