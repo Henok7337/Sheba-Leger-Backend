@@ -88,7 +88,13 @@ public class FraudFeedbackService {
                 }
                 
                 // Safe extraction with explicit type validation
-                features[i] = (float) elementNode.asDouble();
+                double rawValue = elementNode.asDouble();
+                float value = (float) rawValue;
+                if (!Float.isFinite(value)) {
+                    log.warn("ai_features[{}] is not finite ({}). Rejecting feature vector for safety.", i, rawValue);
+                    return null;
+                }
+                features[i] = value;
             }
             return features;
         } catch (Exception e) {

@@ -1,21 +1,42 @@
 server:
   port: 8080
+
+cors:
+  allowed-origins: "*"
+  allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+  allowed-headers: "*"
+  max-age: 3600
+
 spring:
   datasource:
-    url: jdbc:h2:file:./data/sheba_core_local;MODE=PostgreSQL;DATABASE_TO_UPPER=false;DB_CLOSE_ON_EXIT=TRUE;AUTO_SERVER=TRUE;INIT=CREATE SCHEMA IF NOT EXISTS public\;SET SCHEMA public
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    url: jdbc:postgresql://localhost:5432/sheba_core
+    driver-class-name: org.postgresql.Driver
+    username: sheba_core
+    password: BSIS_PWD
+    hikari:
+      pool-name: ShebaLedgerCorePool
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
   servlet:
     multipart:
       max-file-size: 5MB
       max-request-size: 5MB
   jpa:
     hibernate:
+      # Use update to allow schema creation on first run
       ddl-auto: update
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.H2Dialect
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        default_schema: public
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
   flyway:
     enabled: false
     locations: classpath:db/migration
@@ -26,11 +47,23 @@ spring:
     enabled: false
     auto-startup: false
   cache:
-    type: none
+    type: caffeine
   ai:
-    enabled: false
+    enabled: true
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: llama3.1:latest
+        options:
+          temperature: 0.3
+          num-ctx: 32768
     vectorstore:
-      enabled: false
+      enabled: true
+      pgvector:
+        initialize-schema: true
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768
   data:
     redis:
       host: localhost
@@ -70,7 +103,7 @@ sheba:
     webhook-base-url: http://localhost:8081
   fraud-detection:
     xgboost:
-      enabled: false
+      enabled: true
 
 profile-image:
   storage:
@@ -101,6 +134,13 @@ sync:
 
 fraud:
   velocity-limit: 10
+
+logging:
+  level:
+    root: INFO
+    com.shebaledger: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.ai: DEBUG
   round-number-threshold: 0.20
   auto-block-score: 80
 
@@ -108,10 +148,4 @@ management:
   health:
     redis:
       enabled: false
-
-logging:
-  level:
-    root: INFO
-    com.shebaledger: DEBUG
-    org.springframework.security: INFO
 

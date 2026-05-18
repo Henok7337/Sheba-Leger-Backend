@@ -67,9 +67,9 @@ public class AttendanceGateFilter implements RuleFilter {
             this.lastReason = "MALFORMED_DATA: Identification strings are not valid UUIDs.";
             return 1.0;
         } catch (Exception e) {
-            log.error("AttendanceGate System Error: {}", e.getMessage());
+            log.warn("AttendanceGate external dependency failure: {}", e.getMessage(), e);
             this.lastReason = "VERIFICATION_FAILURE: External service error or record missing.";
-            return 0.8; // High risk for system uncertainty
+            return 0.0; // Fail-open to prevent outage from transient service failures
         }
     }
 
