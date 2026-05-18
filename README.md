@@ -158,9 +158,12 @@ client credentials only, loaded from your environment or `.env` file:
 |--------|------|-------------|
 | POST | `/manual` | Trigger manual backup |
 | POST | `/{backupId}/restore` | Restore from backup |
+| DELETE | `/{backupId}` | Delete a backup record and its stored file |
 | GET  | `/history` | Backup ID · Timestamp · Type · Size · Duration · Status · Location |
 | GET  | `/{backupId}` | Single backup record |
 | GET  | `/latest` | Most recent successful backup |
+| GET  | `/schedule` | Current full backup time, incremental interval, retention, and max-backups |
+| PUT  | `/schedule` | Update full backup time, incremental interval, retention, and max-backups (**SUPER_ADMIN only**) |
 
 ### Communication Hub  `/api/v1/communication`
 

@@ -34,6 +34,7 @@ public class MeetingManagementService {
     private final TransactionRepository transactionRepository;
     private final IdentityServerClient identityServerClient;
     private final CommunicationService communicationService;
+    private final RegionalDistributionService regionalDistributionService;
 
     public MeetingManagementService(MeetingRepository meetingRepository,
                                     MeetingContributionRepository contributionRepository,
@@ -43,7 +44,8 @@ public class MeetingManagementService {
                                     LoanRepository loanRepository,
                                     TransactionRepository transactionRepository,
                                     IdentityServerClient identityServerClient,
-                                    CommunicationService communicationService) {
+                                    CommunicationService communicationService,
+                                    RegionalDistributionService regionalDistributionService) {
         this.meetingRepository = meetingRepository;
         this.contributionRepository = contributionRepository;
         this.attendanceRepository = attendanceRepository;
@@ -53,6 +55,7 @@ public class MeetingManagementService {
         this.transactionRepository = transactionRepository;
         this.identityServerClient = identityServerClient;
         this.communicationService = communicationService;
+        this.regionalDistributionService = regionalDistributionService;
     }
 
     @Transactional
@@ -109,6 +112,7 @@ public class MeetingManagementService {
         VSLAGroup group = meeting.getGroup();
         group.setTotalCapital(group.getTotalCapital().add(req.amount()));
         groupRepository.save(group);
+        regionalDistributionService.refreshAfterGroupChange();
 
         Transaction tx = Transaction.builder()
                 .group(group)
