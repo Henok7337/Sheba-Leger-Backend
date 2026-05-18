@@ -83,4 +83,3 @@ public class XGBoostFilter implements RuleFilter {
         return lastReason;
     }
 }
-
