@@ -1,13 +1,38 @@
 #!/bin/bash
-# Sheba Ledger Core Server Launcher
-# This script ensures Java 21 is used and runs the application with the local profile
 
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-export PATH=$JAVA_HOME/bin:$PATH
+# ==============================================================================
+# mvn-run.sh
+# FIXED: Updated hardcoded Java toolchain paths from Java 21 to Java 25.
+# ==============================================================================
 
-echo "🚀 Starting Sheba Ledger Core Server..."
-echo "📋 Using Java: $(java -version 2>&1 | head -1)"
-echo "📋 Active Profile: local"
-echo ""
+set -e
 
-mvn spring-boot:run
+# Detect or enforce the Java 25 home directory path
+if [ -z "$JAVA_HOME" ] || [[ "$JAVA_HOME" != *"25"* ]]; then
+    echo "⚠️  Warning: JAVA_HOME is not set or does not point to a Java 25 SDK environment."
+    
+    # Common standard locations for Java 25 installations
+    if [ -d "/usr/lib/jvm/temurin-25-amd64" ]; then
+        export JAVA_HOME="/usr/lib/jvm/temurin-25-amd64"
+    elif [ -d "/usr/lib/jvm/java-25-openjdk-amd64" ]; then
+        export JAVA_HOME="/usr/lib/jvm/java-25-openjdk-amd64"
+    elif [ -d "/Library/Java/JavaVirtualMachines/temurin-25.jdk/Contents/Home" ]; then
+        export JAVA_HOME="/Library/Java/JavaVirtualMachines/temurin-25.jdk/Contents/Home"
+    else
+        echo "❌ Error: Java 25 SDK could not be auto-detected. Please install it or set your JAVA_HOME explicitly."
+        exit 1
+    fi
+fi
+
+echo "✅ Using JAVA_HOME at: $JAVA_HOME"
+echo "✅ Java version details:"
+"$JAVA_HOME/bin/java" -version
+
+# Execute Maven wrapper or global command with explicitly mapped Java 25 paths
+if [ -x "./mvnw" ]; then
+    echo "🚀 Running via Maven Wrapper..."
+    ./mvnw clean verify spring-boot:run
+else
+    echo "🚀 Running via Global Maven..."
+    mvn clean verify spring-boot:run
+fi
