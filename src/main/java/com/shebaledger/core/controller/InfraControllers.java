@@ -89,6 +89,13 @@ class BackupController {
         return ResponseEntity.ok(ApiResponse.ok(backupService.restoreFromBackup(backupId, r, jwt.getSubject())));
     }
 
+    /* --  Delete backup ----------------------------------------------- */
+    @DeleteMapping("/{backupId}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<BackupRecordResponse>> deleteBackup(@PathVariable UUID backupId, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.ok("Backup deleted successfully", backupService.deleteBackup(backupId, jwt.getSubject())));
+    }
+
     /* --  History  ------------------------------------------------------ */
     @GetMapping("/history")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
@@ -110,60 +117,23 @@ class BackupController {
         return backupService.getLatestSuccessfulBackup().map(b -> ResponseEntity.ok(ApiResponse.ok(b))).orElse(ResponseEntity.ok(ApiResponse.error("No successful backup found")));
     }
 
+    /* --  Backup schedule ---------------------------------------------- */
+    @GetMapping("/schedule")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<BackupScheduleResponse>> getBackupSchedule() {
+        return ResponseEntity.ok(ApiResponse.ok(backupService.getBackupSchedule()));
+    }
+
+    @PutMapping("/schedule")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<BackupScheduleResponse>> updateBackupSchedule(@Valid @RequestBody BackupScheduleUpdateRequest req, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(ApiResponse.ok(backupService.updateBackupSchedule(req, jwt.getSubject())));
+    }
+
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
     public BackupController(final BackupService backupService) {
         this.backupService = backupService;
     }
 }
-/* ═══════════════════════════════════════════════════════════════════════════
-   LocationController
-   ═══════════════════════════════════════════════════════════════════════════ */
-@RestController
-@RequestMapping("/v1/locations")
-@SecurityRequirement(name = "oauth2")
-class LocationController {
-    private final LocationService locationService;
 
-    /* --  List all  ----------------------------------------------------- */
-    @GetMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY','MEMBER')")
-    public ResponseEntity<ApiResponse<List<LocationResponse>>> getAllLocations(@RequestParam(required = false) String region, @RequestParam(required = false) String status) {
-        return ResponseEntity.ok(ApiResponse.ok(locationService.getAllLocations(region, status)));
-    }
-
-    /* --  Get one  ------------------------------------------------------- */
-    @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY','MEMBER')")
-    public ResponseEntity<ApiResponse<LocationResponse>> getLocationById(@PathVariable UUID id) {
-        return ResponseEntity.ok(ApiResponse.ok(locationService.getLocationById(id)));
-    }
-
-    /* --  Create  -------------------------------------------------------- */
-    @PostMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
-    public ResponseEntity<ApiResponse<LocationResponse>> createLocation(@Valid @RequestBody CreateLocationRequest req, @AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Location created", locationService.createLocation(req, jwt.getSubject())));
-    }
-
-    /* --  Update  -------------------------------------------------------- */
-    @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
-    public ResponseEntity<ApiResponse<LocationResponse>> updateLocation(@PathVariable UUID id, @Valid @RequestBody CreateLocationRequest req, @AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(ApiResponse.ok(locationService.updateLocation(id, req, jwt.getSubject())));
-    }
-
-    /* --  Delete  -------------------------------------------------------- */
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> deleteLocation(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-        locationService.deleteLocation(id, jwt.getSubject());
-        return ResponseEntity.ok(ApiResponse.ok("Location deleted", null));
-    }
-
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    public LocationController(final LocationService locationService) {
-        this.locationService = locationService;
-    }
-}

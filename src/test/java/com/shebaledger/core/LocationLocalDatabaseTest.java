@@ -43,17 +43,16 @@ class LocationLocalDatabaseTest {
         assertNotNull(datasourceUrl, "Local datasource URL should be configured");
         assertTrue(datasourceUrl.startsWith("jdbc:h2:mem:"), "Test profile should use an isolated in-memory database");
 
-        String vslaName = "VSLA " + UUID.randomUUID();
+        String regionName = "Region " + UUID.randomUUID();
         Location saved = locationRepository.saveAndFlush(Location.builder()
-                .locationName(vslaName)
-                .region("Addis Ababa")
+                .region(regionName)
                 .status(Location.LocationStatus.ACTIVE)
                 .build());
 
         assertNotNull(saved.getId(), "Saved location should get an id");
-        assertEquals(vslaName, saved.getLocationName(), "Location name should match the VSLA name");
+        assertEquals(regionName, saved.getRegion(), "Region should match the provided region name");
         assertTrue(locationRepository.findById(saved.getId()).isPresent(), "Saved location should be readable from the local database");
-        assertTrue(locationRepository.findByLocationName(vslaName).isPresent(), "Saved location should be queryable by the VSLA name");
+        assertTrue(!locationRepository.findByRegion(regionName).isEmpty(), "Saved location should be queryable by the region name");
     }
 }
 

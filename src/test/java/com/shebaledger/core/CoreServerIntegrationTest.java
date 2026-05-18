@@ -59,6 +59,7 @@ class CoreServerIntegrationTest {
     @Autowired VSLAGroupRepository groupRepository;
     @Autowired MeetingRepository meetingRepository;
     @Autowired AuditLogRepository auditLogRepository;
+    @Autowired BackupRecordRepository backupRecordRepository;
     @Autowired MemberRepository memberRepository;
     @Autowired MemberProfileImageRepository memberProfileImageRepository;
     @Autowired NotificationPreferenceRepository notificationPreferenceRepository;
@@ -73,6 +74,9 @@ class CoreServerIntegrationTest {
     @Value("${profile-image.storage.local-path}")
     String profileImageStoragePath;
 
+    @Value("${backup.storage.local-path}")
+    String backupStoragePath;
+
     @BeforeEach
     void setup() throws IOException {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
@@ -84,6 +88,9 @@ class CoreServerIntegrationTest {
         Path storageDir = Path.of(profileImageStoragePath);
         FileSystemUtils.deleteRecursively(storageDir);
         Files.createDirectories(storageDir);
+        Path backupDir = Path.of(backupStoragePath);
+        FileSystemUtils.deleteRecursively(backupDir);
+        Files.createDirectories(backupDir);
         seedRequiredSmsTemplates();
 
         when(introspector.introspect(anyString())).thenAnswer(invocation -> {
@@ -133,11 +140,30 @@ class CoreServerIntegrationTest {
                .andExpect(jsonPath("$.success").value(true));
     }
 
+        @Test
+        void ledgerSummary_auditor_allowed() throws Exception {
+                mockMvc.perform(get("/v1/reports/ledger-summary").with(auditor()))
+                           .andExpect(status().isOk())
+                           .andExpect(jsonPath("$.success").value(true))
+                           .andExpect(jsonPath("$.data.totalCapitalETB").exists())
+                           .andExpect(jsonPath("$.data.outstandingLoansETB").exists())
+                           .andExpect(jsonPath("$.data.activeGroups").exists())
+                           .andExpect(jsonPath("$.data.totalDefaulters").exists());
+        }
+
     @Test
     void groupPerformance_auditor_allowed() throws Exception {
         mockMvc.perform(get("/v1/reports/group-performance").with(auditor()))
                .andExpect(status().isOk());
     }
+
+        @Test
+        void regionalDistribution_auditor_allowed() throws Exception {
+                mockMvc.perform(get("/v1/reports/regional-distribution").with(auditor()))
+                           .andExpect(status().isOk())
+                           .andExpect(jsonPath("$.success").value(true))
+                           .andExpect(jsonPath("$.data").isArray());
+        }
 
     @Test
     void financialIntelligenceGroupPerformance_auditor_allowed() throws Exception {
@@ -331,6 +357,92 @@ class CoreServerIntegrationTest {
     void backupHistory_superAdmin_returns200() throws Exception {
         mockMvc.perform(get("/v1/backup/history").with(superAdmin()))
                .andExpect(status().isOk());
+    }
+
+    @Test
+    void backupSchedule_update_superAdmin_allowed() throws Exception {
+        mockMvc.perform(put("/v1/backup/schedule")
+                        .with(superAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullBackupTime": "03:30 UTC",
+                                  "incrementalBackupInterval": "PT6H",
+                                  "retentionDays": 14,
+                                  "maxBackups": 20
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.fullBackupTime").value("03:30 UTC"))
+                .andExpect(jsonPath("$.data.incrementalBackupInterval").value("PT6H"))
+                .andExpect(jsonPath("$.data.retentionDays").value(14))
+                .andExpect(jsonPath("$.data.maxBackups").value(20));
+    }
+
+    @Test
+    void backupSchedule_update_ngoAdmin_forbidden() throws Exception {
+        mockMvc.perform(put("/v1/backup/schedule")
+                        .with(jwtWithRoles("NGO_ADMIN").jwt(j -> j.subject("ngo-admin").claim("roles", List.of("NGO_ADMIN"))))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "retentionDays": 7
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void backupById_includesSizeAndDurationDisplay() throws Exception {
+        Path backupFile = Path.of(backupStoragePath).resolve("sheba-core-display-test.sql.gz");
+        Files.writeString(backupFile, "1234567890");
+
+        BackupRecord backup = backupRecordRepository.save(BackupRecord.builder()
+                .type(BackupRecord.BackupType.MANUAL)
+                .startedAt(Instant.now().minus(2, ChronoUnit.SECONDS))
+                .completedAt(Instant.now().minus(1, ChronoUnit.SECONDS))
+                .durationMs(750L)
+                .status(BackupRecord.BackupStatus.COMPLETED)
+                .sizeBytes((long) Files.size(backupFile))
+                .storageLocation(backupFile.toString())
+                .label("display-fields")
+                .checksum("xyz")
+                .build());
+
+        mockMvc.perform(get("/v1/backup/" + backup.getBackupId()).with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.sizeBytes").value(10))
+                .andExpect(jsonPath("$.data.sizeDisplay").value("10 B"))
+                .andExpect(jsonPath("$.data.durationMs").value(750))
+                .andExpect(jsonPath("$.data.durationDisplay").value("750 ms"));
+    }
+
+    @Test
+    void backupDelete_superAdmin_removesBackupRecordAndFile() throws Exception {
+        Path backupFile = Path.of(backupStoragePath).resolve("sheba-core-delete-test.sql.gz");
+        Files.writeString(backupFile, "backup-bytes");
+
+        BackupRecord backup = backupRecordRepository.save(BackupRecord.builder()
+                .type(BackupRecord.BackupType.MANUAL)
+                .startedAt(Instant.now().minus(2, ChronoUnit.HOURS))
+                .completedAt(Instant.now().minus(90, ChronoUnit.MINUTES))
+                .durationMs(1_000L)
+                .status(BackupRecord.BackupStatus.COMPLETED)
+                .sizeBytes((long) Files.size(backupFile))
+                .storageLocation(backupFile.toString())
+                .label("delete-me")
+                .checksum("abc123")
+                .build());
+
+        mockMvc.perform(delete("/v1/backup/" + backup.getBackupId()).with(superAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.backupId").value(backup.getBackupId().toString()));
+
+        assertTrue(backupRecordRepository.findById(backup.getBackupId()).isEmpty());
+        assertFalse(Files.exists(backupFile));
     }
 
     @Test
@@ -699,30 +811,6 @@ class CoreServerIntegrationTest {
     void restoreBackup_auditor_forbidden() throws Exception {
         mockMvc.perform(post("/v1/backup/" + UUID.randomUUID() + "/restore")
                 .with(auditor()))
-               .andExpect(status().isForbidden());
-    }
-
-    /* ── Location ───────────────────────────────────────────────────────── */
-
-    @Test
-    void createLocation_superAdmin_returns201() throws Exception {
-        var req = """
-                {"locationName":"Test Location %s","region":"Addis Ababa"}
-                """.formatted(UUID.randomUUID());
-
-        mockMvc.perform(post("/v1/locations")
-                .with(superAdmin())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(req))
-               .andExpect(status().isCreated())
-               .andExpect(jsonPath("$.data.locationName").exists());
-    }
-
-    @Test
-    void deleteLocation_member_forbidden() throws Exception {
-        mockMvc.perform(delete("/v1/locations/" + UUID.randomUUID())
-                .with(jwtWithRoles("MEMBER").jwt(j -> j.subject("member-01")
-                             .claim("roles", List.of("MEMBER")))))
                .andExpect(status().isForbidden());
     }
 
