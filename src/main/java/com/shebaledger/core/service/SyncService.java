@@ -224,7 +224,7 @@ public class SyncService {
             record.setRecordsSent(pending.size());
             record.setStatus(SyncRecord.SyncStatus.COMPLETED);
             syncRepo.save(record);
-            log.info("Auto-sync completed — {} records processed", pending.size());
+            log.info("Auto-sync completed - {} records processed", pending.size());
         } catch (Exception ex) {
             record.setStatus(SyncRecord.SyncStatus.FAILED);
             record.setErrorDetail(ex.getMessage());
