@@ -29,6 +29,8 @@ import java.util.List;
 public class KnowledgeIngestionService {
 
     private static final Logger log = LoggerFactory.getLogger(KnowledgeIngestionService.class);
+    private static final long INGESTION_LOCK_KEY = 912345678L;
+
     private final VectorStore vectorStore;
     private final JdbcTemplate jdbcTemplate;
 
@@ -66,13 +68,18 @@ public class KnowledgeIngestionService {
     @EventListener(ApplicationReadyEvent.class)
     @Async
     public void ingest() {
-        // IDEMPOTENCY CHECK: Prevent duplicate embeddings on every startup
-        if (isVectorStorePopulated()) {
-            log.info("Vector store already populated. Skipping ingestion.");
+        if (!acquireIngestionLock()) {
+            log.info("Another instance is already running knowledge ingestion. Skipping startup ingestion.");
             return;
         }
 
         try {
+            // IDEMPOTENCY CHECK: Prevent duplicate embeddings on every startup
+            if (isVectorStorePopulated()) {
+                log.info("Vector store already populated. Skipping ingestion.");
+                return;
+            }
+
             log.info("--- STARTING MULTI-DOCUMENT KNOWLEDGE INGESTION FOR SHEBA LEDGER ---");
 
             // 1. Locate all PDF files in the resources/docs folder
@@ -109,6 +116,37 @@ public class KnowledgeIngestionService {
 
         } catch (Exception e) {
             log.error("Failed to execute knowledge ingestion pipeline: ", e);
+        } finally {
+            releaseIngestionLock();
+        }
+    }
+
+    private boolean acquireIngestionLock() {
+        try {
+            Boolean acquired = jdbcTemplate.queryForObject(
+                    "SELECT pg_try_advisory_lock(?)",
+                    Boolean.class,
+                    INGESTION_LOCK_KEY
+            );
+            return Boolean.TRUE.equals(acquired);
+        } catch (Exception e) {
+            log.warn("Unable to acquire ingestion advisory lock; proceeding cautiously: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private void releaseIngestionLock() {
+        try {
+            Boolean released = jdbcTemplate.queryForObject(
+                    "SELECT pg_advisory_unlock(?)",
+                    Boolean.class,
+                    INGESTION_LOCK_KEY
+            );
+            if (!Boolean.TRUE.equals(released)) {
+                log.warn("Failed to release ingestion advisory lock or lock was not held by this session.");
+            }
+        } catch (Exception ex) {
+            log.warn("Unable to release ingestion advisory lock cleanly: {}", ex.getMessage());
         }
     }
 }

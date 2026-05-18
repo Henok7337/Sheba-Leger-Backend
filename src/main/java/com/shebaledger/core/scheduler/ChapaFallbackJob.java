@@ -6,6 +6,7 @@ import com.shebaledger.core.integration.payment.PaymentGateway;
 import com.shebaledger.core.service.PaymentProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +14,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 @Component
 @RequiredArgsConstructor
@@ -22,6 +24,8 @@ public class ChapaFallbackJob {
     private final TransactionRepository transactionRepository;
     private final PaymentGateway paymentGateway;
     private final PaymentProcessingService paymentProcessingService;
+    @Qualifier("taskExecutor")
+    private final Executor executor;
 
     // Runs every 30 minutes
     @Scheduled(cron = "0 0/30 * * * *")
@@ -35,7 +39,7 @@ public class ChapaFallbackJob {
 
         // Process transactions asynchronously using virtual threads
         List<CompletableFuture<Void>> futures = staleTransactions.stream()
-            .map(tx -> CompletableFuture.runAsync(() -> processTransactionAsync(tx)))
+            .map(tx -> CompletableFuture.runAsync(() -> processTransactionAsync(tx), executor))
             .toList();
 
         // Wait for all to complete

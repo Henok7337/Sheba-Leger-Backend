@@ -1,15 +1,17 @@
 package com.shebaledger.core.integration.payment.chapa;
+import java.util.UUID;
+import java.math.BigDecimal;
 
+import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.integration.payment.PaymentGateway;
 import com.shebaledger.core.integration.payment.chapa.dto.*;
+import com.shebaledger.core.repository.TransactionRepository;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-
-import java.math.BigDecimal;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class ChapaPaymentAdapter implements PaymentGateway {
 
     private final RestClient restClient;
+    private final TransactionRepository transactionRepository;
 
     @Value("${chapa.secret-key}")
     private String secretKey;
@@ -31,7 +34,16 @@ public class ChapaPaymentAdapter implements PaymentGateway {
     private String webhookBaseUrl;
 
     @Override
+    @CircuitBreaker(name = "chapa")
     public String initializeDeposit(UUID memberId, BigDecimal amount, String txRef, String email, String fullName, String returnUrl) {
+        UUID transactionId = parseTransactionId(txRef);
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new IllegalArgumentException("Transaction not found for txRef: " + txRef));
+
+        if (transaction.getSyncStatus() != Transaction.SyncStatus.PENDING) {
+            throw new IllegalArgumentException("Transaction " + txRef + " is not in a valid state for initialization: " + transaction.getSyncStatus());
+        }
+
         String url = baseUrl + "/transaction/initialize";
         
         String[] names = fullName.split(" ", 2);
@@ -64,13 +76,28 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                 return response.data().checkoutUrl();
             }
             throw new RuntimeException("Chapa Init Failed: " + (response != null ? response.message() : "No response"));
+        } catch (IllegalArgumentException e) {
+            log.error("Invalid transaction reference for Chapa initializeDeposit: {}", txRef, e);
+            throw e;
         } catch (Exception e) {
             log.error("Error initializing Chapa payment for txRef: {}", txRef, e);
             throw new RuntimeException("Payment service currently unavailable");
         }
     }
 
+    private UUID parseTransactionId(String txRef) {
+        if (txRef == null || txRef.isBlank()) {
+            throw new IllegalArgumentException("Transaction reference is required");
+        }
+        try {
+            return UUID.fromString(txRef);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Malformed transaction reference: " + txRef, ex);
+        }
+    }
+
     @Override
+    @CircuitBreaker(name = "chapa")
     public boolean transferFunds(UUID memberId, BigDecimal amount, String txRef, String accountName, String accountNumber, String bankCode) {
         String url = baseUrl + "/transfers";
         
@@ -94,6 +121,7 @@ public class ChapaPaymentAdapter implements PaymentGateway {
     }
 
     @Override
+    @CircuitBreaker(name = "chapa")
     public boolean verifyTransaction(String txRef) {
         String url = baseUrl + "/transaction/verify/" + txRef;
         
@@ -103,7 +131,7 @@ public class ChapaPaymentAdapter implements PaymentGateway {
                     .header("Authorization", "Bearer " + secretKey)
                     .retrieve()
                     .body(ChapaVerifyResponse.class);
-            
+
             return response != null && response.data() != null && "success".equalsIgnoreCase(response.data().transactionStatus());
         } catch (Exception e) {
             log.error("Manual verification failed for txRef: {}", txRef, e);

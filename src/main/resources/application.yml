@@ -29,7 +29,7 @@ spring:
     ollama:
       base-url: ${SPRING_AI_OLLAMA_BASE_URL:http://localhost:11434}
       chat:
-        model: llama3.1:8b
+        model: llama3.1:latest
         options:
           temperature: 0.3
           num-ctx: 32768

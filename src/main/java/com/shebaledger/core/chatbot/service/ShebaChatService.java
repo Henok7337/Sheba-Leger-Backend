@@ -33,12 +33,14 @@ public class ShebaChatService {
      */
     public String chat(String conversationId, Jwt jwt, String message) {
         log.debug("Processing chat request for conversation: {}", conversationId);
+        String memberId = jwt.getSubject();
         try {
             return shebaChatClient.prompt()
                     .system(buildSystemPrompt(jwt))
                     .user(message)
-                    // Tie this conversation to the member's unique session ID
-                    .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId))
+                    // Tie this conversation to the member's unique session ID and memberId for function schema
+                    .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId)
+                            .param("memberId", memberId))
                     .call()
                     .content();
         } catch (Exception e) {
@@ -54,11 +56,13 @@ public class ShebaChatService {
      */
     public Flux<String> streamChat(String conversationId, Jwt jwt, String message) {
         log.debug("Processing streaming chat request for conversation: {}", conversationId);
+        String memberId = jwt.getSubject();
         return shebaChatClient.prompt()
                 .system(buildSystemPrompt(jwt))
                 .user(message)
-                // Tie this conversation to the member's unique session ID
-                .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId))
+                // Tie this conversation to the member's unique session ID and memberId for function schema
+                .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId)
+                        .param("memberId", memberId))
                 .stream()
                 .content()
                 .doOnError(e -> log.error("Error streaming chat for conversation {}: {}", conversationId, e.getMessage()))

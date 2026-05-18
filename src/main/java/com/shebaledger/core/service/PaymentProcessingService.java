@@ -2,6 +2,7 @@ package com.shebaledger.core.service;
 
 import com.shebaledger.core.entity.Member;
 import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.repository.MemberRepository;
 import com.shebaledger.core.repository.TransactionRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import java.util.UUID;
 public class PaymentProcessingService {
 
     private final TransactionRepository transactionRepository;
+    private final MemberRepository memberRepository;
 
     @Transactional
     public void processSuccessfulPayment(String txRef) {
@@ -26,19 +28,22 @@ public class PaymentProcessingService {
         Transaction tx = transactionRepository.findByIdForUpdate(transactionId)
             .orElseThrow(() -> new EntityNotFoundException("Transaction not found"));
 
-        // 2. Idempotency Check: If already synced, ignore duplicate webhook
-        if (tx.getSyncStatus() == Transaction.SyncStatus.SYNCED) {
-            log.info("Transaction {} already processed. Ignoring duplicate webhook.", txRef);
+        // 2. Only process strictly PENDING transactions
+        if (tx.getSyncStatus() != Transaction.SyncStatus.PENDING) {
+            log.info("Transaction {} is already finalized with status {}. Ignoring webhook.", txRef, tx.getSyncStatus());
             return;
         }
 
-        // 3. Update Status and Balances
+        // 3. Update Status and Balances with member-level pessimistic locking
         tx.setSyncStatus(Transaction.SyncStatus.SYNCED);
-        
+
         Member member = tx.getMember();
-        member.setTotalSavings(member.getTotalSavings().add(tx.getAmount()));
-        
+        Member lockedMember = memberRepository.findByIdForUpdate(member.getId())
+                .orElseThrow(() -> new EntityNotFoundException("Member not found for transaction " + txRef));
+        lockedMember.setTotalSavings(lockedMember.getTotalSavings().add(tx.getAmount()));
+
         transactionRepository.save(tx);
+        memberRepository.save(lockedMember);
         log.info("Successfully processed payment for transaction {}", txRef);
     }
 }
