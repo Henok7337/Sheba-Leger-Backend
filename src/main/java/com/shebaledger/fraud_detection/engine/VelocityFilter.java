@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.UUID;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -50,9 +51,20 @@ public class VelocityFilter implements RuleFilter {
         if (userId == null || tenantId == null) {
             return 0.0;
         }
-        // FIX: Requesting the actual transaction count from the Ledger for the last 24 hours.
-        // We do not trust 'recentTxCount' in the payload, nor just local alerts.
-        int actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
+
+        // OPTIMIZATION: Extract the shared EvaluationContext to avoid N+1 remote database hits during batch synchronization
+        int actualTxCount = 0;
+        EvaluationContext context = (EvaluationContext) transactionData.get("evaluationContext");
+
+        if (context != null) {
+            // Retrieve pre-fetched stats or dynamically compute and cache via context state management
+            actualTxCount = context.computeRecentTransactionCountIfAbsent(userId, tenantId, 24, () -> 
+                financialCoreClient.getRecentTransactionCount(userId, tenantId, 24)
+            );
+        } else {
+            // Isolated single-transaction runtime execution fallback
+            actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
+        }
 
         int limit = ((Number) transactionData.getOrDefault("threshold", 10)).intValue();
 
@@ -82,4 +94,3 @@ public class VelocityFilter implements RuleFilter {
         return lastReason;
     }
 }
-
