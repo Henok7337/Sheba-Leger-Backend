@@ -4,6 +4,8 @@
 # mvn-run.sh
 # FIXED: Updated hardcoded Java toolchain paths from Java 21 to Java 25.
 # ==============================================================================
+export JAVA_HOME=/usr/local/sdkman/candidates/java/25.0.1-tem
+export PATH=$JAVA_HOME/bin:$PATH
 
 set -e
 

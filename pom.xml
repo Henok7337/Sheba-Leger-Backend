@@ -183,6 +183,14 @@
       <version>${jasypt.version}</version>
     </dependency>
 
+    <!-- ── Resilience4j (Circuit Breaker) ───────────────────────────── -->
+    <dependency>
+      <groupId>io.github.resilience4j</groupId>
+      <artifactId>resilience4j-spring-boot3</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+
+    <!-- ── Jackson extras ────────────────────────────────────────────── -->
     <dependency>
       <groupId>com.fasterxml.jackson.datatype</groupId>
       <artifactId>jackson-datatype-jsr310</artifactId>

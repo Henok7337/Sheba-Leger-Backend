@@ -62,14 +62,19 @@ public class DataSourceConfig {
                 return managedDataSource;
             } catch (SQLException ex) {
                 ds.close();
-                throw new IllegalStateException("PostgreSQL datasource is unreachable with configured credentials", ex);
+
+                boolean requirePostgres = env.getProperty("spring.datasource.require-postgres", Boolean.class, false);
+                if (requirePostgres) {
+                    throw new IllegalStateException("PostgreSQL datasource is unreachable with configured credentials", ex);
+                }
+
+                log.warn("PostgreSQL datasource at '{}' is unavailable. Falling back to in-memory H2 datasource for local development.", url, ex);
             }
         }
 
         // ── Local fallback: use in-memory H2 so the app can still boot when
         // PostgreSQL is unavailable during development.
         String h2Url = "jdbc:h2:mem:sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS public";
-        log.warn("Falling back to in-memory H2 datasource because PostgreSQL could not be reached.");
         managedDataSource = buildPool(h2Url, "sa", "");
         return managedDataSource;
 

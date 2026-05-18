@@ -50,9 +50,7 @@ public class ChatHistoryCleanupService {
                     String.class, cutoffDate);
             int prunedVectors = 0;
             if (!staleConversationIds.isEmpty()) {
-                String placeholders = staleConversationIds.stream().map(id -> "?").collect(Collectors.joining(","));
-                String sql = "DELETE FROM vector_store WHERE metadata->>'conversation_id' IN (" + placeholders + ")";
-                prunedVectors = jdbcTemplate.update(sql, staleConversationIds.toArray());
+                prunedVectors = deleteVectorStoreBatches(staleConversationIds, 100);
             }
 
             // Delete chat history older than the cutoff date
@@ -61,5 +59,17 @@ public class ChatHistoryCleanupService {
         } catch (Exception e) {
             log.error("[SCHEDULER] Chat history cleanup failed: {}", e.getMessage(), e);
         }
+    }
+
+    private int deleteVectorStoreBatches(List<String> conversationIds, int batchSize) {
+        int totalDeleted = 0;
+        for (int i = 0; i < conversationIds.size(); i += batchSize) {
+            int end = Math.min(i + batchSize, conversationIds.size());
+            List<String> batch = conversationIds.subList(i, end);
+            String placeholders = batch.stream().map(id -> "?").collect(Collectors.joining(","));
+            String sql = "DELETE FROM vector_store WHERE metadata->>'conversation_id' IN (" + placeholders + ")";
+            totalDeleted += jdbcTemplate.update(sql, batch.toArray());
+        }
+        return totalDeleted;
     }
 }

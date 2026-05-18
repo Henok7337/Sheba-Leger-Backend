@@ -23,7 +23,12 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 @Slf4j
 public class XGBoostModelService {
 
-    private Booster booster;
+    private static final int MINI_BATCH_SIZE = 50; // Retrain after 50 verified examples
+    private static final int MAX_BUFFER_SIZE = 1000; // Don't let buffer grow too large
+
+    private volatile Booster booster;
+    private volatile boolean modelLoaded = false;
+    private final Object predictionLock = new Object();
     private final float THRESHOLD = 0.8f; // 80% certainty threshold
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
@@ -34,7 +39,40 @@ public class XGBoostModelService {
 
     @PostConstruct
     public void init() {
-        loadModelArtifact();
+        try {
+            // Loading the model from the directory we just discussed
+            InputStream is = new ClassPathResource("models/sheba_fraud_model.json").getInputStream();
+            this.booster = XGBoost.loadModel(is);
+            this.modelLoaded = true;
+            log.info("✅ Sheba Fraud AI Model loaded successfully into Spring Boot 4.0.3");
+        } catch (Exception e) {
+            this.modelLoaded = false;
+            log.error("❌ Critical Error: Could not load XGBoost model. Fraud detection will be degraded. Error: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * ACTIVE LEARNING: Add verified example to learning buffer
+     */
+    public void addTrainingExample(float[] features, boolean isFraud) {
+        if (features == null || features.length == 0) {
+            log.debug("Ignoring empty feedback example.");
+            return;
+        }
+
+        TrainingExample example = new TrainingExample(features, isFraud ? 1.0f : 0.0f);
+        synchronized (learningBuffer) {
+            if (!learningBuffer.offer(example)) {
+                learningBuffer.poll();
+                learningBuffer.offer(example);
+            }
+        }
+
+        log.debug("Added training example to buffer. Buffer size: {}", learningBuffer.size());
+
+        if (learningBuffer.size() >= MINI_BATCH_SIZE) {
+            trainingExecutor.execute(this::processTrainingQueue);
+        }
     }
 
     /**
@@ -61,6 +99,95 @@ public class XGBoostModelService {
         } catch (Exception e) {
             log.error("❌ Critical Error: Could not load XGBoost model artifact. Inference operations are compromised. Error: {}", e.getMessage());
             this.booster = null;
+            if (booster == null || examples.isEmpty()) {
+                return;
+            }
+
+            log.info("Starting mini-batch learning with {} examples", examples.size());
+
+            // BLUE-GREEN SWAP: Create new booster instance for training
+            Booster newBooster = null;
+            try {
+                // Clone the current model as base for incremental learning
+                newBooster = XGBoost.loadModel(booster.toByteArray());
+
+                float[][] features = new float[examples.size()][];
+                float[] labels = new float[examples.size()];
+
+                for (int i = 0; i < examples.size(); i++) {
+                    features[i] = examples.get(i).features;
+                    labels[i] = examples.get(i).label;
+                }
+
+                // Flatten the feature matrix into a single vector for DMatrix
+                int cols = features[0].length;
+                float[] flattened = new float[examples.size() * cols];
+                for (int i = 0; i < examples.size(); i++) {
+                    System.arraycopy(features[i], 0, flattened, i * cols, cols);
+                }
+
+                // Create training matrix
+                DMatrix trainMatrix = null;
+                try {
+                    trainMatrix = new DMatrix(flattened, examples.size(), cols);
+                    trainMatrix.setLabel(labels);
+
+                    // Retrain with new booster instance
+                    Map<String, Object> params = Map.of(
+                        "objective", "binary:logistic",
+                        "max_depth", 6,
+                        "eta", 0.1,
+                        "subsample", 0.8,
+                        "colsample_bytree", 0.8
+                    );
+
+                    for (int i = 0; i < 10; i++) { // 10 boosting rounds
+                        newBooster.update(trainMatrix, i);
+                    }
+
+                    // ATOMIC SWAP: Replace active booster only after training is complete
+                    Booster oldBooster = booster;
+                    booster = newBooster;
+                    newBooster = null; // Prevent disposal
+
+                    // Dispose old booster in background
+                    if (oldBooster != null) {
+                        trainingExecutor.submit(() -> {
+                            try {
+                                oldBooster.dispose();
+                            } catch (Exception e) {
+                                log.warn("Failed to dispose old booster: {}", e.getMessage());
+                            }
+                        });
+                    }
+
+                    // Save new model version
+                    saveModelVersion();
+
+                } finally {
+                    if (trainMatrix != null) {
+                        try {
+                            trainMatrix.dispose();
+                        } catch (Exception disposeEx) {
+                            log.warn("Failed to dispose training DMatrix: {}", disposeEx.getMessage());
+                        }
+                    }
+                }
+
+            } catch (Exception e) {
+                log.error("Mini-batch learning failed: {}", e.getMessage());
+                // Dispose failed booster
+                if (newBooster != null) {
+                    try {
+                        newBooster.dispose();
+                    } catch (Exception disposeEx) {
+                        log.warn("Failed to dispose failed booster: {}", disposeEx.getMessage());
+                    }
+                }
+            }
+
+            log.info("Mini-batch learning completed. Model updated to version {}", modelVersion);
+
         } finally {
             lock.writeLock().unlock();
         }
@@ -76,12 +203,7 @@ public class XGBoostModelService {
     }
 
     public boolean isModelLoaded() {
-        lock.readLock().lock();
-        try {
-            return booster != null;
-        } finally {
-            lock.readLock().unlock();
-        }
+        return modelLoaded && booster != null;
     }
 
     public boolean isFraudulent(float[] featureArray) {
@@ -96,16 +218,26 @@ public class XGBoostModelService {
         lock.readLock().lock();
         DMatrix matrix = null;
         try {
-            if (booster == null || featureArray == null || featureArray.length == 0) {
-                return 0.0f;
+            if (featureArray == null || featureArray.length != 7) {
+                log.warn("Invalid feature vector length for XGBoost prediction: {}. Using heuristic fallback.",
+                        featureArray == null ? 0 : featureArray.length);
+                return heuristicFallbackPrediction(featureArray);
             }
 
-            matrix = new DMatrix(featureArray, 1, featureArray.length);
-            float[][] predictions = booster.predict(matrix);
-            return predictions.length > 0 && predictions[0].length > 0 ? predictions[0][0] : 0.0f;
+            if (booster == null) {
+                return heuristicFallbackPrediction(featureArray);
+            }
+
+            synchronized (predictionLock) {
+                matrix = new DMatrix(featureArray, 1, featureArray.length);
+                float[][] predictions = booster.predict(matrix);
+                return predictions.length > 0 && predictions[0].length > 0
+                        ? predictions[0][0]
+                        : heuristicFallbackPrediction(featureArray);
+            }
         } catch (Exception e) {
-            log.error("AI Prediction inference processing failed: {}", e.getMessage(), e);
-            return 0.0f;
+            log.error("AI Prediction failed: {}", e.getMessage(), e);
+            return heuristicFallbackPrediction(featureArray);
         } finally {
             if (matrix != null) {
                 try {
@@ -116,6 +248,19 @@ public class XGBoostModelService {
             }
             lock.readLock().unlock();
         }
+    }
+
+    private float heuristicFallbackPrediction(float[] featureArray) {
+        if (featureArray == null || featureArray.length == 0) {
+            return 0.0f;
+        }
+
+        float amount = featureArray.length > 1 ? featureArray[1] : 0f;
+        float velocityStep = featureArray.length > 0 ? featureArray[0] : 0f;
+        float probability = Math.min(1f, (amount / 1_000_000f) + (velocityStep / 10_000f));
+
+        log.warn("XGBoost model unavailable or prediction error encountered; using heuristic fallback probability={}", probability);
+        return probability;
     }
 
     /**
