@@ -14,8 +14,8 @@ import java.util.UUID;
 
 /**
  * GraphAnalysisService
- * FIXED: Updated to consume CliqueProjection for type-safe native query results.
- * Eliminates ClassCastExceptions and brittle array-index access.
+ * REFOCUSED: Realigned structural network analysis to target internal leadership 
+ * collusion and database tampering overrides instead of external Sybil tracking.
  */
 @Slf4j
 @Service
@@ -24,57 +24,64 @@ public class GraphAnalysisService {
 
     private final FraudAlertRepository alertRepository;
 
-    public void performCliqueAnalysis(UUID groupId) {
-        log.info("Running Technical Clique & Temporal Analysis for VSLA group {}", groupId);
+    /**
+     * Executes internal network relationship tracking to identify structural risks,
+     * retroactive ledger tampering, and unauthorized leadership overrides.
+     */
+    public void performCollusionAndTamperingAnalysis(UUID groupId) {
+        log.info("Running Leadership Collusion and Out-of-Bounds Database Override Graph Matrix for VSLA group {}", groupId);
         
-        // 1. Detect Device Sharing
-        // FIX: Now using type-safe CliqueProjection interface
-        List<CliqueProjection> sharedDevices = alertRepository.findDeviceSharingCliques(groupId);
+        -- 1. Identify Internal Leadership Override Patterns
+        List<CliqueProjection> leadershipOverrides = alertRepository.findLeadershipOverrideCollusions(groupId);
 
-        for (CliqueProjection projection : sharedDevices) {
-            String deviceId = projection.getDeviceId();
-            long uniqueUsers = projection.getHitCount();
+        for (CliqueProjection projection : leadershipOverrides) {
+            UUID adminUserId = projection.getUserId();
+            long alteredRecordsCount = projection.getHitCount();
             
-            triggerCliqueAlert(groupId, deviceId, uniqueUsers);
+            triggerLeadershipCollusionAlert(groupId, adminUserId, alteredRecordsCount);
         }
 
-        // 2. Detect Temporal Anomalies
-        // FIX: Now using type-safe CliqueProjection interface
-        List<CliqueProjection> velocityAnomalies = alertRepository.findVelocityAnomalies(groupId);
+        -- 2. Detect Temporal Database Tampering Events (Retroactive changes post-sync closure)
+        List<CliqueProjection> tamperingAnomalies = alertRepository.findRetroactiveTamperingAnomalies(groupId);
         
-        for (CliqueProjection projection : velocityAnomalies) {
-            UUID userId = projection.getUserId();
-            long alertCount = projection.getHitCount();
+        for (CliqueProjection projection : tamperingAnomalies) {
+            UUID memberId = projection.getUserId();
+            long modificationCount = projection.getHitCount();
             
-            triggerVelocityAnomalyAlert(groupId, userId, alertCount);
+            triggerDatabaseTamperingAlert(groupId, memberId, modificationCount);
         }
     }
 
-    private void triggerCliqueAlert(UUID groupId, String deviceId, long userCount) {
-        log.warn("CLIQUE DETECTED: Device {} shared by {} users in group {}", deviceId, userCount, groupId);
+    private void triggerLeadershipCollusionAlert(UUID groupId, UUID adminUserId, long alteredRecordsCount) {
+        log.warn("CRITICAL COLLUSION PATTERN DETECTED: Admin/Leader {} bypassed multi-signature meeting thresholds to alter {} ledger nodes in group {}", 
+                adminUserId, alteredRecordsCount, groupId);
         
         VSLAGroup group = new VSLAGroup();
         group.setId(groupId);
 
+        Member administrator = new Member();
+        administrator.setId(adminUserId);
+
         FraudAlert alert = FraudAlert.builder()
                 .group(group)
+                .member(administrator)
                 .alertType(FraudAlert.AlertType.INSIDER_FRAUD)
                 .severity(FraudAlert.Severity.CRITICAL)
-                .riskScore(1.0)
+                .riskScore(0.95)
                 .description(String.format(
-                    "Technical Clique: Device ID [%s] was used by %d different users in a short window.", 
-                    deviceId, userCount))
+                    "Internal Collusion Vector: Leadership profile [%s] generated %d unverified, out-of-meeting balance overrides.", 
+                    adminUserId, alteredRecordsCount))
                 .isActive(true)
                 .build();
 
         alertRepository.save(alert);
     }
 
-    private void triggerVelocityAnomalyAlert(UUID groupId, UUID userId, long count) {
-        log.warn("TEMPORAL ANOMALY: User {} generated {} alerts in group {}", userId, count, groupId);
+    private void triggerDatabaseTamperingAlert(UUID groupId, UUID memberId, long modificationCount) {
+        log.warn("DATABASE TAMPERING DETECTED: Retroactive modification pattern on locked historical entries by account {} in group {}", memberId, groupId);
 
         Member member = new Member();
-        member.setId(userId);
+        member.setId(memberId);
         VSLAGroup group = new VSLAGroup();
         group.setId(groupId);
 
@@ -82,11 +89,11 @@ public class GraphAnalysisService {
                 .group(group)
                 .member(member)
                 .alertType(FraudAlert.AlertType.VELOCITY_VIOLATION)
-                .severity(FraudAlert.Severity.HIGH)
-                .riskScore(0.85)
+                .severity(FraudAlert.Severity.CRITICAL)
+                .riskScore(1.0)
                 .description(String.format(
-                    "Rapid-fire security events detected. User generated %d alerts in under 1 minute.", 
-                    count))
+                    "Retroactive History Tampering: Backdated ledger modification event. %d historic rows shifted post-batch synchronization closure.", 
+                    modificationCount))
                 .isActive(true)
                 .build();
 
