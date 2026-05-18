@@ -151,6 +151,11 @@ profile-image:
   storage:
     local-path: ${PROFILE_IMAGE_LOCAL_PATH:/var/lib/sheba-ledger/profile-images}
 
+# ── Loan Document Storage ───────────────────────────────────────────────────
+loan-document:
+  storage:
+    local-path: ${LOAN_DOCUMENT_STORAGE_LOCAL_PATH:/var/lib/sheba-ledger/loan-documents}
+
 # ── Sync Configuration ──────────────────────────────────────────────────────
 sync:
   batch-size: 50

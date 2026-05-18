@@ -95,6 +95,10 @@ profile-image:
   storage:
     local-path: ${PROFILE_IMAGE_LOCAL_PATH:${java.io.tmpdir}/sheba-profile-images-test}
 
+loan-document:
+  storage:
+    local-path: ${LOAN_DOCUMENT_STORAGE_LOCAL_PATH:${java.io.tmpdir}/sheba-loan-documents-test}
+
 chapa:
   secret-key: ${CHAPA_SECRET_KEY:TEST_SECRET}
 
