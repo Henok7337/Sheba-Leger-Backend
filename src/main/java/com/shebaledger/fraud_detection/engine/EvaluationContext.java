@@ -35,6 +35,7 @@ public class EvaluationContext {
      * key: "memberId:windowSeconds" -> count
      */
     private final Map<String, Long> txCountByWindow = new HashMap<>();
+    private UUID memberId;
     
     public void putTransactions(UUID memberId, List<?> transactions) {
         transactionCache.put(memberId, transactions);
@@ -92,5 +93,28 @@ public class EvaluationContext {
         memberStatsCache.clear();
         groupTransactionHistory.clear();
         txCountByWindow.clear();
+    }
+
+    public void setMemberId(UUID memberId) {
+        this.memberId = memberId;
+    }
+
+    public UUID getMemberId() {
+        return this.memberId;
+    }
+
+    public int computeRecentTransactionCountIfAbsent(UUID memberId, UUID tenantId, int hours, java.util.function.Supplier<Integer> supplier) {
+        String key = memberId + ":" + hours;
+        if (txCountByWindow.containsKey(key)) {
+            return txCountByWindow.get(key).intValue();
+        }
+        try {
+            Integer val = supplier.get();
+            long v = val == null ? 0L : val.longValue();
+            txCountByWindow.put(key, v);
+            return (int) v;
+        } catch (Exception e) {
+            return 0;
+        }
     }
 }

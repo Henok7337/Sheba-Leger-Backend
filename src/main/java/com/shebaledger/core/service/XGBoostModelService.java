@@ -147,6 +147,23 @@ public class XGBoostModelService {
         return modelVersion;
     }
 
+    // ----- Active learning / training stubs (no-op placeholders) -----
+    public void addTrainingExample(float[] features, boolean label) {
+        // Placeholder: buffer the feature/label pair to a training queue or persist for offline retraining.
+        log.debug("Received training example (len={}) label={}", features == null ? 0 : features.length, label);
+    }
+
+    public boolean isUncertain(float[] features) {
+        // Consider predictions near 0.5 as uncertain (simple heuristic)
+        float p = predict(features);
+        return p > 0.4f && p < 0.6f;
+    }
+
+    public void performPeriodicRetraining() {
+        // No-op in-core retraining; in production this should trigger an external training pipeline.
+        log.info("Periodic retraining requested — currently a no-op placeholder in XGBoostModelService.");
+    }
+
     public record CreditScoreResult(
             int score,
             String riskCategory,

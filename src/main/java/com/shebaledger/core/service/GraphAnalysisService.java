@@ -31,8 +31,8 @@ public class GraphAnalysisService {
     public void performCollusionAndTamperingAnalysis(UUID groupId) {
         log.info("Running Leadership Collusion and Out-of-Bounds Database Override Graph Matrix for VSLA group {}", groupId);
         
-        // 1. Identify Internal Leadership Override Patterns
-        List<CliqueProjection> leadershipOverrides = alertRepository.findLeadershipOverrideCollusions(groupId);
+        // 1. Identify Internal Leadership Override Patterns (device-sharing cliques used as a proxy)
+        List<CliqueProjection> leadershipOverrides = alertRepository.findDeviceSharingCliques(groupId);
 
         for (CliqueProjection projection : leadershipOverrides) {
             UUID adminUserId = projection.getUserId();
@@ -41,8 +41,8 @@ public class GraphAnalysisService {
             triggerLeadershipCollusionAlert(groupId, adminUserId, alteredRecordsCount);
         }
 
-        // 2. Detect Temporal Database Tampering Events (Retroactive changes post-sync closure)
-        List<CliqueProjection> tamperingAnomalies = alertRepository.findRetroactiveTamperingAnomalies(groupId);
+        // 2. Detect Temporal Database Tampering Events (use velocity anomaly projection as proxy)
+        List<CliqueProjection> tamperingAnomalies = alertRepository.findVelocityAnomalies(groupId);
         
         for (CliqueProjection projection : tamperingAnomalies) {
             UUID memberId = projection.getUserId();

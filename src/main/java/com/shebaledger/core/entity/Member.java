@@ -478,4 +478,11 @@ public class Member {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
+
+    // Convenience method used by fraud mapping code to obtain a transient balance snapshot
+    public java.math.BigDecimal getBalanceSnapshot() {
+        java.math.BigDecimal s = this.totalSavings == null ? java.math.BigDecimal.ZERO : this.totalSavings;
+        java.math.BigDecimal sh = this.totalShares == null ? java.math.BigDecimal.ZERO : this.totalShares;
+        return s.add(sh);
+    }
 }
