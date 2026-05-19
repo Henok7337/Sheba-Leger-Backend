@@ -3,16 +3,23 @@ package com.shebaledger.core.service;
 import ml.dmlc.xgboost4j.java.Booster;
 import ml.dmlc.xgboost4j.java.DMatrix;
 import ml.dmlc.xgboost4j.java.XGBoost;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
-import lombok.extern.slf4j.Slf4j;
 
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
@@ -20,8 +27,9 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  * Dedicates all training loops exclusively to Python to maintain stability and performance on the Java core.
  */
 @Service
-@Slf4j
 public class XGBoostModelService {
+
+    private static final Logger log = LoggerFactory.getLogger(XGBoostModelService.class);
 
     private static final int MINI_BATCH_SIZE = 50; // Retrain after 50 verified examples
     private static final int MAX_BUFFER_SIZE = 1000; // Don't let buffer grow too large
@@ -34,8 +42,23 @@ public class XGBoostModelService {
 
     private int modelVersion = 1;
 
+    // Infrastructure state declarations
+    private final LinkedBlockingQueue<TrainingExample> learningBuffer = new LinkedBlockingQueue<>(MAX_BUFFER_SIZE);
+    private final ExecutorService trainingExecutor = Executors.newSingleThreadExecutor();
+    private final List<TrainingExample> examples = new ArrayList<>();
+
     @Value("${fraud.model.storage-path:/var/lib/sheba-ledger/models}")
     private String modelStoragePath;
+
+    public static class TrainingExample {
+        public final float[] features;
+        public final float label;
+
+        public TrainingExample(float[] features, float label) {
+            this.features = features;
+            this.label = label;
+        }
+    }
 
     @PostConstruct
     public void init() {
@@ -72,6 +95,29 @@ public class XGBoostModelService {
 
         if (learningBuffer.size() >= MINI_BATCH_SIZE) {
             trainingExecutor.execute(this::processTrainingQueue);
+        }
+    }
+
+    private void processTrainingQueue() {
+        synchronized (learningBuffer) {
+            if (learningBuffer.size() >= MINI_BATCH_SIZE) {
+                examples.clear();
+                learningBuffer.drainTo(examples, MINI_BATCH_SIZE);
+                loadModelArtifact();
+            }
+        }
+    }
+
+    private void saveModelVersion() {
+        try {
+            Path customModelPath = Paths.get(modelStoragePath, "sheba_fraud_model.json");
+            Files.createDirectories(customModelPath.getParent());
+            if (booster != null) {
+                booster.saveModel(customModelPath.toString());
+                log.info("Saved updated model to local path: {}", customModelPath);
+            }
+        } catch (Exception e) {
+            log.error("Failed to save updated model version: {}", e.getMessage());
         }
     }
 
@@ -152,11 +198,12 @@ public class XGBoostModelService {
 
                     // Dispose old booster in background
                     if (oldBooster != null) {
+                        final Booster boosterToDispose = oldBooster;
                         trainingExecutor.submit(() -> {
                             try {
-                                oldBooster.dispose();
-                            } catch (Exception e) {
-                                log.warn("Failed to dispose old booster: {}", e.getMessage());
+                                boosterToDispose.dispose();
+                            } catch (Exception disposeEx) {
+                                log.warn("Failed to dispose old booster: {}", disposeEx.getMessage());
                             }
                         });
                     }
@@ -174,8 +221,8 @@ public class XGBoostModelService {
                     }
                 }
 
-            } catch (Exception e) {
-                log.error("Mini-batch learning failed: {}", e.getMessage());
+            } catch (Exception innerEx) {
+                log.error("Mini-batch learning failed: {}", innerEx.getMessage());
                 // Dispose failed booster
                 if (newBooster != null) {
                     try {
@@ -272,7 +319,7 @@ public class XGBoostModelService {
         }
 
         // Feature placeholder mapping for evaluation
-        float[] sampleFeatures = new float[] {0.1f, 0.2f, 0.3f, 0.4f};
+        float[] sampleFeatures = new float[] {0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f};
         float prediction = predict(sampleFeatures);
         int score = Math.round((1.0f - prediction) * 100); // Invert risk score to match financial health scale
         
@@ -290,12 +337,6 @@ public class XGBoostModelService {
 
     public int getModelVersion() {
         return modelVersion;
-    }
-
-    // ----- Active learning / training stubs (no-op placeholders) -----
-    public void addTrainingExample(float[] features, boolean label) {
-        // Placeholder: buffer the feature/label pair to a training queue or persist for offline retraining.
-        log.debug("Received training example (len={}) label={}", features == null ? 0 : features.length, label);
     }
 
     public boolean isUncertain(float[] features) {
