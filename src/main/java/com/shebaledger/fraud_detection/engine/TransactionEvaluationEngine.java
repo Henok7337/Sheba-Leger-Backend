@@ -9,6 +9,7 @@ import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.repository.FraudAlertRepository;
 import com.shebaledger.core.repository.FraudRuleRepository;
 import com.shebaledger.core.repository.ShadowEvaluationResultRepository;
+import com.shebaledger.core.config.FraudDetectionConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,7 @@ public class TransactionEvaluationEngine {
     private final FraudRuleRepository ruleRepository;
     private final FraudAlertRepository alertRepository;
     private final ShadowEvaluationResultRepository shadowResultRepository;
+    private final FraudDetectionConfig fraudConfig;
     private final ObjectMapper objectMapper;
     
     // Constant for floating-point precision tolerance
@@ -62,6 +64,15 @@ public class TransactionEvaluationEngine {
             log.info("Evaluating AI & Heuristic risk for User: {} in Tenant: {}", memberId, tenantId);
 
             List<FraudRule> activeRules = ruleRepository.findByTenantIdAndIsActiveTrue(tenantId);
+
+            // If tenant has no active rules, optionally fall back to the global/master tenant rules
+            if ((activeRules == null || activeRules.isEmpty()) && fraudConfig.isAllowGlobalFallback()) {
+                UUID masterTenant = UUID.fromString("00000000-0000-0000-0000-000000000000");
+                activeRules = ruleRepository.findByTenantIdAndIsActiveTrue(masterTenant);
+                if (activeRules != null && !activeRules.isEmpty()) {
+                    log.info("No tenant-specific rules found for {} — using master/global rules ({} entries)", tenantId, activeRules.size());
+                }
+            }
 
             for (FraudRule rule : activeRules) {
                 Map<String, Object> enrichedData = new HashMap<>(transactionData);

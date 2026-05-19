@@ -134,12 +134,8 @@ private final CommunicationService communicationService;
     @Transactional(readOnly = true)
     public Page<FraudAlertResponse> getAlerts(UUID groupId, String severity, Boolean active, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        List<FraudAlertResponse> filtered = alertRepo.findAlertSummaries(groupId, severity, active).stream()
-            .map(this::toResponse)
-            .collect(Collectors.toList());
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), filtered.size());
-        return new PageImpl<>(start >= filtered.size() ? List.of() : filtered.subList(start, end), pageable, filtered.size());
+        Page<FraudAlertRepository.FraudAlertSummaryView> summaries = alertRepo.findAlertSummaries(groupId, severity, active, pageable);
+        return summaries.map(this::toResponse);
     }
 
     @Transactional(readOnly = true)

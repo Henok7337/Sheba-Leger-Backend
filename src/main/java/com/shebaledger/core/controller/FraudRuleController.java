@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/fraud-rules", "/v1/fraud/rules"})
+@RequestMapping("/v1/fraud/rules")
 @RequiredArgsConstructor
 @SecurityRequirement(name = "oauth2")
 public class FraudRuleController {
@@ -86,5 +86,16 @@ public class FraudRuleController {
                     return ResponseEntity.ok().<Void>build();
                 })
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/batch")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN')")
+    public ResponseEntity<List<FraudRule>> createRulesBatch(@RequestBody List<FraudRule> newRules) {
+        log.info("Batch creating {} fraud rules", newRules == null ? 0 : newRules.size());
+        if (newRules == null || newRules.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        List<FraudRule> saved = ruleRepository.saveAll(newRules);
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 }

@@ -99,9 +99,43 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
           AND (:active IS NULL OR fa.is_active = :active)
         ORDER BY fa.created_at DESC
         """, nativeQuery = true)
-    List<FraudAlertSummaryView> findAlertSummaries(@Param("groupId") UUID groupId,
-                                                   @Param("severity") String severity,
-                                                   @Param("active") Boolean active);
+        List<FraudAlertSummaryView> findAlertSummaries(@Param("groupId") UUID groupId,
+                                                                                                     @Param("severity") String severity,
+                                                                                                     @Param("active") Boolean active);
+
+        @Query(value = """
+                SELECT
+                        fa.alert_id AS alertId,
+                        fa.member_id AS memberId,
+                        fa.group_id AS groupId,
+                        CAST(fa.severity AS VARCHAR) AS severity,
+                        CAST(fa.alert_type AS VARCHAR) AS alertType,
+                        fa.description AS description,
+                        m.full_name AS memberName,
+                        fa.resolved_by AS resolvedBy,
+                        fa.resolution_note AS resolutionNote,
+                        fa.is_active AS isActive,
+                        fa.resolved_at AS resolvedAt,
+                        fa.created_at AS createdAt
+                FROM fraud_alerts fa
+                LEFT JOIN members m ON m.id = fa.member_id
+                WHERE (:groupId IS NULL OR fa.group_id = :groupId)
+                    AND (:severity IS NULL OR UPPER(CAST(fa.severity AS VARCHAR)) = UPPER(:severity))
+                    AND (:active IS NULL OR fa.is_active = :active)
+                ORDER BY fa.created_at DESC
+                """,
+                countQuery = """
+                SELECT COUNT(*)
+                FROM fraud_alerts fa
+                WHERE (:groupId IS NULL OR fa.group_id = :groupId)
+                    AND (:severity IS NULL OR UPPER(CAST(fa.severity AS VARCHAR)) = UPPER(:severity))
+                    AND (:active IS NULL OR fa.is_active = :active)
+                """,
+                nativeQuery = true)
+        Page<FraudAlertSummaryView> findAlertSummaries(@Param("groupId") UUID groupId,
+                                                                                                     @Param("severity") String severity,
+                                                                                                     @Param("active") Boolean active,
+                                                                                                     Pageable pageable);
 
         @Query(value = """
                 SELECT
