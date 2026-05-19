@@ -208,7 +208,11 @@ public class XGBoostModelService {
             log.info("Fine-tuning existing decision tree arrays natively on {} verified human corrections...", sampleCount);
             
             // Execute native Java mini-batch booster iteration using the existing model state as a baseline
-            Booster updatedBooster = XGBoost.train(trainingMatrix, params, 3, new HashMap<>(), null, null, null, 0, booster);
+            Booster updatedBooster;
+            synchronized (this) {
+                // Synchronize native base tracking to ensure pointer stability during native retraining duplication
+                updatedBooster = XGBoost.train(trainingMatrix, params, 3, new HashMap<>(), null, null, null, 0, booster);
+            }
             
             // Release read lock to allow safe transition over to memory mutation blocks
             lock.readLock().unlock();
@@ -231,7 +235,7 @@ public class XGBoostModelService {
 
     /**
      * Evaluates an incoming single feature vector vector matrix mapping against the immutable model state.
-     * Fast, lock-guarded O(1) production prediction.
+     * Fast, lock-guarded production prediction with local instance synchronization for thread-safe native inference.
      */
     public float predict(float[] featureArray) {
         lock.readLock().lock();
@@ -242,7 +246,14 @@ public class XGBoostModelService {
             }
 
             matrix = new DMatrix(featureArray, 1, featureArray.length);
-            float[][] predictions = booster.predict(matrix);
+            
+            float[][] predictions;
+            // CRITICAL FIX: Synchronize on the shared native booster instance to prevent concurrent 
+            // C++ off-heap access conflicts across multiple transaction worker threads.
+            synchronized (this) {
+                predictions = booster.predict(matrix);
+            }
+            
             return predictions.length > 0 && predictions[0].length > 0 ? predictions[0][0] : 0.0f;
         } catch (Exception e) {
             log.error("AI Prediction inference processing failed: {}", e.getMessage(), e);
