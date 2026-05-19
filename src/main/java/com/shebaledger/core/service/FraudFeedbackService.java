@@ -3,6 +3,7 @@ package com.shebaledger.core.service;
 import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.repository.FraudAlertRepository;
 import com.shebaledger.core.service.XGBoostModelService;
+import com.shebaledger.fraud_detection.engine.FraudDataMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,7 @@ import java.util.UUID;
 /**
  * FraudFeedbackService
  * ACTIVE LEARNING: Collects and processes feedback on fraud alert accuracy.
- * Used to improve model performance over time.
+ * Loops back raw data corrections directly into the native in-memory learning registers.
  */
 @Slf4j
 @Service
@@ -74,6 +75,13 @@ public class FraudFeedbackService {
             com.fasterxml.jackson.databind.JsonNode featuresNode = evidenceData.get("ai_features");
             if (!featuresNode.isArray()) {
                 log.warn("ai_features field is not a JSON array — rejecting payload for safety");
+                return null;
+            }
+
+            // Dimensional guard check to guarantee feature-matrix alignment stability
+            if (featuresNode.size() != FraudDataMapper.TOTAL_FEATURE_DIMENSIONS) {
+                log.warn("Feature dimensionality skew detected: Json size is {} but model expects {}. Rejecting vector.",
+                        featuresNode.size(), FraudDataMapper.TOTAL_FEATURE_DIMENSIONS);
                 return null;
             }
 
