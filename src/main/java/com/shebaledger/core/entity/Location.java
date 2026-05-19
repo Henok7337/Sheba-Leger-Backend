@@ -15,6 +15,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Location {
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -49,12 +50,16 @@ public class Location {
     private LocationStatus status = LocationStatus.ACTIVE;
 
     @CreationTimestamp
+    @Column(name = "created_at", updatable = false, nullable = false)
     private Instant createdAt;
 
     @PrePersist
-    void initializeDefaults() {
-        if (tenantId == null) {
-            tenantId = UUID.randomUUID();
+    protected void initializeDefaults() {
+        if (this.tenantId == null) {
+            this.tenantId = UUID.randomUUID();
+        }
+        if (this.status == null) {
+            this.status = LocationStatus.ACTIVE;
         }
     }
 
