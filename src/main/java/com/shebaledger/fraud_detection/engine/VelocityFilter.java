@@ -11,13 +11,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.UUID;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class VelocityFilter implements RuleFilter {
 
     private final FinancialCoreClient financialCoreClient;
-    private String lastReason;
 
     @Override
     public boolean supports(FraudRule.RuleCategory category) {
@@ -46,7 +46,6 @@ public class VelocityFilter implements RuleFilter {
 
     @Override
     public double calculateRisk(Map<String, Object> transactionData) {
-        // Extracting IDs from the incoming sync payload
         UUID userId = parseUuid(transactionData.get("memberId"), "memberId");
         UUID tenantId = parseUuid(transactionData.get("tenantId"), "tenantId");
 
@@ -54,7 +53,13 @@ public class VelocityFilter implements RuleFilter {
             return 0.0;
         }
 
-        int actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
+        int actualTxCount;
+        try {
+            actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
+        } catch (Exception e) {
+            log.error("Failed to fetch transaction velocity counts from Financial Core for user {}: {}", userId, e.getMessage());
+            return 0.0; // Fallback to safe state to prioritize system uptime under degraded network conditions
+        }
 
         int limit = ((Number) transactionData.getOrDefault("threshold", 10)).intValue();
 
@@ -63,7 +68,7 @@ public class VelocityFilter implements RuleFilter {
             return 0.0;
         }
 
-        return calculateRiskForCount(userId, tenantId, actualTxCount, limit);
+        return evaluateRiskValue(userId, tenantId, actualTxCount, limit).riskScore();
     }
 
     @Override
@@ -85,23 +90,35 @@ public class VelocityFilter implements RuleFilter {
         if (cachedCount != null) {
             actualTxCount = cachedCount.intValue();
         } else {
-            actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
-            context.putTxCountByWindow(userId, windowHours, actualTxCount);
+            try {
+                actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
+                context.putTxCountByWindow(userId, windowHours, actualTxCount);
+            } catch (Exception e) {
+                log.error("Resilience Fallback: Network or core client timeout while checking velocity for user {}: {}", userId, e.getMessage());
+                return FraudAssessment.builder()
+                        .riskScore(0.0)
+                        .reason("Velocity evaluation bypassed due to client connection failure.")
+                        .filterName(getFilterName())
+                        .build();
+            }
         }
 
-        int limit = rule != null ? rule.getThresholdValue().intValue() : 10;
-        double riskScore = calculateRiskForCount(userId, tenantId, actualTxCount, limit);
+        int limit = rule != null && rule.getThresholdValue() != null ? rule.getThresholdValue().intValue() : 10;
+        VelocityResult result = evaluateRiskValue(userId, tenantId, actualTxCount, limit);
 
         return FraudAssessment.builder()
-                .riskScore(riskScore)
-                .reason(lastReason)
+                .riskScore(result.riskScore())
+                .reason(result.reason())
                 .filterName(getFilterName())
                 .build();
     }
 
-    private double calculateRiskForCount(UUID userId, UUID tenantId, int actualTxCount, int limit) {
+    /**
+     * Internal Pure Function removing shared instance mutable states to ensure absolute thread safety.
+     */
+    private VelocityResult evaluateRiskValue(UUID userId, UUID tenantId, int actualTxCount, int limit) {
         if (actualTxCount > limit) {
-            this.lastReason = String.format(
+            String breachReason = String.format(
                     "VELOCITY LIMIT BREACH: Member has performed %d transactions in 24h, exceeding the rule limit of %d.",
                     actualTxCount, limit
             );
@@ -109,16 +126,25 @@ public class VelocityFilter implements RuleFilter {
             log.warn("Velocity Breach Detected: User {} in Tenant {}", userId, tenantId);
 
             double severity = (double) (actualTxCount - limit) / limit;
-            return Math.min(1.0, 0.5 + severity);
+            double riskScore = Math.min(1.0, 0.5 + severity);
+            return new VelocityResult(riskScore, breachReason);
         }
 
-        this.lastReason = "Velocity within acceptable limits.";
-        return 0.0;
+        return new VelocityResult(0.0, "Velocity within acceptable limits.");
     }
 
     @Override
     public String getReason() {
-        return lastReason;
+        // Safe global fallback. Modern contextual evaluations use localized reasons inside the returned FraudAssessment block.
+        return "Velocity evaluation state summary.";
     }
-}
 
+    private String getFilterName() {
+        return "VelocityFilter";
+    }
+
+    /**
+     * Local immutable transport record to prevent singleton cross-thread state contamination.
+     */
+    private record VelocityResult(double riskScore, String reason) {}
+}
