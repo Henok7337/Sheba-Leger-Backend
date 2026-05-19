@@ -22,16 +22,20 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * REST Controller providing administrative endpoints for operational fraud monitoring,
+ * alert analysis, threat resolution, and malicious account isolation.
+ */
 @Slf4j
 @RestController
+@RequestMapping({"/api/v1/fraud", "/v1/fraud"})
 @RequiredArgsConstructor
 public class FraudController {
 
     private final FraudService fraudService;
     private final FraudFeedbackService fraudFeedbackService;
 
-    // Explicitly mapped to guarantee both real API usage and integration test bindings
-    @GetMapping({"/api/v1/fraud/dashboard", "/v1/fraud/dashboard"})
+    @GetMapping("/dashboard")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
     public ResponseEntity<ApiResponse<FraudDashboardResponse>> getFraudDashboard() {
         log.info("Fetching real-time internal fraud indicators and critical metrics dashboard");
@@ -39,7 +43,7 @@ public class FraudController {
         return ResponseEntity.ok(ApiResponse.ok("Dashboard data retrieved successfully", dashboard));
     }
 
-    @GetMapping({"/api/v1/fraud/alerts", "/v1/fraud/alerts"})
+    @GetMapping("/alerts")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
     public ResponseEntity<ApiResponse<Page<FraudAlertResponse>>> getPaginatedAlerts(
             @RequestParam(required = false) UUID groupId,
@@ -52,7 +56,7 @@ public class FraudController {
         return ResponseEntity.ok(ApiResponse.ok("Alert records filtered successfully", alerts));
     }
 
-    @GetMapping({"/api/v1/fraud/alerts/{alertId}", "/v1/fraud/alerts/{alertId}"})
+    @GetMapping("/alerts/{alertId}")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
     public ResponseEntity<ApiResponse<FraudAlertResponse>> getAlertDetails(@PathVariable UUID alertId) {
         log.info("Retrieving comprehensive diagnostic evidence for fraud alert: {}", alertId);
@@ -60,7 +64,7 @@ public class FraudController {
         return ResponseEntity.ok(ApiResponse.ok("Alert diagnostic details retrieved", alert));
     }
 
-    @PatchMapping({"/api/v1/fraud/alerts/{alertId}/resolve", "/v1/fraud/alerts/{alertId}/resolve"})
+    @PatchMapping("/alerts/{alertId}/resolve")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN')")
     public ResponseEntity<ApiResponse<FraudAlertResponse>> resolveFraudAlert(
             @PathVariable UUID alertId,
@@ -71,7 +75,7 @@ public class FraudController {
         return ResponseEntity.ok(ApiResponse.ok("Alert state updated and archived successfully", resolvedAlert));
     }
 
-    @PatchMapping({"/api/v1/fraud/members/{memberId}/block", "/v1/fraud/members/{memberId}/block"})
+    @PatchMapping("/members/{memberId}/block")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> suspendMaliciousMember(
             @PathVariable UUID memberId,
@@ -82,7 +86,7 @@ public class FraudController {
         return ResponseEntity.ok(ApiResponse.ok("Member account has been locked down and isolated", null));
     }
 
-    @PatchMapping({"/api/v1/fraud/members/{memberId}/unblock", "/v1/fraud/members/{memberId}/unblock"})
+    @PatchMapping("/members/{memberId}/unblock")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> reinstateMember(
             @PathVariable UUID memberId,
@@ -92,34 +96,43 @@ public class FraudController {
         return ResponseEntity.ok(ApiResponse.ok("Member account permissions restored successfully", null));
     }
 
-    // AI Endpoints
-    @GetMapping({"/api/v1/fraud/ai-status/performance", "/v1/fraud/ai-status/performance"})
+    // ===================================================================================
+    // AI Active Learning & Drift Monitoring Integration Endpoints
+    // ===================================================================================
+
+    @GetMapping("/ai-status/performance")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
     public ResponseEntity<Map<String, Object>> getAiPerformance() {
         log.info("Fetching AI model performance statistics");
         FraudFeedbackService.FeedbackStats stats = fraudFeedbackService.calculateFeedbackStats();
+        
         Map<String, Object> response = new HashMap<>();
         response.put("totalAlerts", stats.totalAlerts);
         response.put("feedbackProvided", stats.totalFeedback);
         response.put("pendingReview", stats.totalAlerts - stats.totalFeedback);
+        
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping({"/api/v1/fraud/ai-status/uncertainty-queue", "/v1/fraud/ai-status/uncertainty-queue"})
+    @GetMapping("/ai-status/uncertainty-queue")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
     public ResponseEntity<Map<String, Object>> getUncertaintyQueue(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
+        
         log.info("Fetching AI uncertainty active-learning queue");
         List<FraudAlert> rawAlerts = fraudFeedbackService.getAlertsAwaitingFeedback();
+        
         List<Map<String, Object>> mappedAlerts = rawAlerts.stream().map(a -> {
             Map<String, Object> map = new HashMap<>();
             map.put("alertId", a.getId());
             map.put("memberName", a.getMember() != null ? a.getMember().getFullName() : "Unknown");
             return map;
         }).collect(Collectors.toList());
+        
         Map<String, Object> response = new HashMap<>();
         response.put("alerts", mappedAlerts);
+        
         return ResponseEntity.ok(response);
     }
 }
