@@ -4,8 +4,10 @@ import com.shebaledger.core.entity.Transaction;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -46,8 +48,10 @@ public class FraudDataMapper {
             features[0] = (float) (amount / 10000.0);
 
             // 2. Continuous cyclical encoding of transaction timestamp properties
-            LocalDateTime timestamp = transaction.getTransactionTimestamp() != null ? 
-                    transaction.getTransactionTimestamp() : LocalDateTime.now();
+            Instant rawTimestamp = transaction.getTransactionTimestamp();
+            LocalDateTime timestamp = rawTimestamp != null ? 
+                    LocalDateTime.ofInstant(rawTimestamp, ZoneId.systemDefault()) : LocalDateTime.now();
+            
             LocalTime time = timestamp.toLocalTime();
             double secondsInDay = time.toSecondOfDay();
             double totalSecondsInDay = 86400.0;
