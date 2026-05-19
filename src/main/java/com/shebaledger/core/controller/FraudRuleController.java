@@ -48,8 +48,7 @@ public class FraudRuleController {
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN')")
     public ResponseEntity<FraudRule> createRule(@RequestBody FraudRule newRule) {
-        log.info("Initializing new operational rule parameters type: {} for tenant context: {}", 
-                newRule.getType(), newRule.getTenantId());
+        log.info("Initializing new operational rule parameters for tenant context: {}", newRule.getTenantId());
         
         // Safety guard for baseline schema consistency
         if (newRule.getTenantId() == null) {
