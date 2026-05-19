@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
@@ -62,6 +63,7 @@ class CoreServerIntegrationTest {
     @Autowired BackupRecordRepository backupRecordRepository;
     @Autowired MemberRepository memberRepository;
     @Autowired MemberProfileImageRepository memberProfileImageRepository;
+    @Autowired LoanDocumentRepository loanDocumentRepository;
     @Autowired NotificationPreferenceRepository notificationPreferenceRepository;
     @Autowired SmsSendRecordRepository smsSendRecordRepository;
     @Autowired SmsTemplateRepository smsTemplateRepository;
@@ -73,6 +75,9 @@ class CoreServerIntegrationTest {
 
     @Value("${profile-image.storage.local-path}")
     String profileImageStoragePath;
+
+    @Value("${loan-document.storage.local-path}")
+    String loanDocumentStoragePath;
 
     @Value("${backup.storage.local-path}")
     String backupStoragePath;
@@ -91,6 +96,9 @@ class CoreServerIntegrationTest {
         Path backupDir = Path.of(backupStoragePath);
         FileSystemUtils.deleteRecursively(backupDir);
         Files.createDirectories(backupDir);
+        Path loanDocumentDir = Path.of(loanDocumentStoragePath);
+        FileSystemUtils.deleteRecursively(loanDocumentDir);
+        Files.createDirectories(loanDocumentDir);
         seedRequiredSmsTemplates();
 
         when(introspector.introspect(anyString())).thenAnswer(invocation -> {
@@ -123,6 +131,12 @@ class CoreServerIntegrationTest {
         return jwtWithRoles("AUDITOR").jwt(j -> j
                 .subject("auditor-01")
                 .claim("roles", List.of("AUDITOR")));
+    }
+
+    private SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor secretary() {
+        return jwtWithRoles("SECRETARY").jwt(j -> j
+                .subject("secretary-01")
+                .claim("roles", List.of("SECRETARY")));
     }
 
     /* ── Reports ────────────────────────────────────────────────────────── */
@@ -808,6 +822,117 @@ class CoreServerIntegrationTest {
     }
 
     @Test
+    void loanDocuments_uploadAgreementAndHomePlan_roundTripsFileAndMetadata() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-loan-docs-01", group);
+        Loan loan = createTestLoan(member);
+
+        MockMultipartFile agreement = new MockMultipartFile(
+                "file",
+                "agreement.pdf",
+                "application/pdf",
+                "agreement-bytes".getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/v1/loans/" + loan.getId() + "/documents/agreement")
+                        .file(agreement)
+                        .with(secretary()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.loanId").value(loan.getId().toString()))
+                .andExpect(jsonPath("$.data.documentType").value("AGREEMENT"));
+
+        LoanDocument agreementDoc = loanDocumentRepository.findByLoanIdAndDocumentType(loan.getId(), LoanDocument.DocumentType.AGREEMENT)
+                .orElseThrow();
+        assertTrue(Files.exists(Path.of(loanDocumentStoragePath).resolve(agreementDoc.getFileName())));
+
+        MockMultipartFile homePlan = new MockMultipartFile(
+                "file",
+                "home-plan.jpeg",
+                "image/jpeg",
+                "home-plan-bytes".getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/v1/loans/" + loan.getId() + "/documents/home-plan")
+                        .file(homePlan)
+                        .with(secretary()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.loanId").value(loan.getId().toString()))
+                .andExpect(jsonPath("$.data.documentType").value("HOME_PLAN"));
+
+        LoanDocument homePlanDoc = loanDocumentRepository.findByLoanIdAndDocumentType(loan.getId(), LoanDocument.DocumentType.HOME_PLAN)
+                .orElseThrow();
+        assertTrue(Files.exists(Path.of(loanDocumentStoragePath).resolve(homePlanDoc.getFileName())));
+
+        mockMvc.perform(get("/v1/loans/" + loan.getId() + "/documents/agreement/download")
+                        .with(secretary()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("agreement.pdf")))
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(content().bytes("agreement-bytes".getBytes(StandardCharsets.UTF_8)));
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/v1/loans/" + loan.getId() + "/documents/home-plan")
+                        .file(new MockMultipartFile(
+                                "file",
+                                "home-plan.jpeg",
+                                "image/jpeg",
+                                "home-plan-bytes-v2".getBytes(StandardCharsets.UTF_8)
+                        ))
+                        .with(secretary()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.documentType").value("HOME_PLAN"));
+
+        mockMvc.perform(delete("/v1/loans/" + loan.getId() + "/documents/agreement")
+                        .with(secretary()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        assertTrue(loanDocumentRepository.findByLoanIdAndDocumentType(loan.getId(), LoanDocument.DocumentType.AGREEMENT).isEmpty());
+        assertFalse(Files.exists(Path.of(loanDocumentStoragePath).resolve(agreementDoc.getFileName())));
+    }
+
+    @Test
+    void loanDocuments_uploadSvg_isRejected() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-loan-docs-svg-01", group);
+        Loan loan = createTestLoan(member);
+
+        MockMultipartFile svg = new MockMultipartFile(
+                "file",
+                "home-plan.svg",
+                "image/svg+xml",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/v1/loans/" + loan.getId() + "/documents/home-plan")
+                        .file(svg)
+                        .with(secretary()))
+                .andExpect(status().isBadRequest());
+
+        assertTrue(loanDocumentRepository.findByLoanIdAndDocumentType(loan.getId(), LoanDocument.DocumentType.HOME_PLAN).isEmpty());
+    }
+
+    @Test
+    void loanDocuments_memberCannotManageDocuments() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-loan-docs-forbidden-01", group);
+        Loan loan = createTestLoan(member);
+
+        MockMultipartFile agreement = new MockMultipartFile(
+                "file",
+                "agreement.pdf",
+                "application/pdf",
+                "agreement-bytes".getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/v1/loans/" + loan.getId() + "/documents/agreement")
+                        .file(agreement)
+                        .with(jwtWithRoles("MEMBER").jwt(j -> j.subject(member.getIdentityUserId()).claim("roles", List.of("MEMBER")))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void restoreBackup_auditor_forbidden() throws Exception {
         mockMvc.perform(post("/v1/backup/" + UUID.randomUUID() + "/restore")
                 .with(auditor()))
@@ -1194,6 +1319,18 @@ class CoreServerIntegrationTest {
                 .group(group)
                 .build();
         return memberRepository.save(member);
+    }
+
+    private Loan createTestLoan(Member member) {
+        Loan loan = Loan.builder()
+                .member(member)
+                .principal(new BigDecimal("1000.00"))
+                .interestAccrued(BigDecimal.ZERO)
+                .amountRepaid(BigDecimal.ZERO)
+                .status(Loan.LoanStatus.ACTIVE)
+                .dueDate(Instant.now().plus(30, ChronoUnit.DAYS))
+                .build();
+        return loanRepository.save(loan);
     }
 
     private Meeting createOpenMeeting(VSLAGroup group, String message) {

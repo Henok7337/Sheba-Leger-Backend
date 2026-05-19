@@ -1,7 +1,10 @@
 package com.shebaledger.fraud_detection.engine;
 
-import com.shebaledger.fraud_detection.client.FinancialCoreClient;
 import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
+import com.shebaledger.core.model.FraudAssessment;
+import com.shebaledger.fraud_detection.client.FinancialCoreClient;
+import com.shebaledger.fraud_detection.engine.EvaluationContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -73,19 +76,56 @@ public class VelocityFilter implements RuleFilter {
             return 0.0;
         }
 
+        return calculateRiskForCount(userId, tenantId, actualTxCount, limit);
+    }
+
+    @Override
+    public FraudAssessment evaluateWithContext(Transaction transaction, FraudRule rule, EvaluationContext context) {
+        if (transaction == null || transaction.getMember() == null || transaction.getGroup() == null) {
+            return FraudAssessment.builder()
+                    .riskScore(0.0)
+                    .reason("Missing transaction or identity context")
+                    .filterName(getFilterName())
+                    .build();
+        }
+
+        UUID userId = transaction.getMember().getId();
+        UUID tenantId = transaction.getGroup().getId();
+        long windowHours = 24;
+
+        Long cachedCount = context.getTxCountByWindow(userId, windowHours);
+        int actualTxCount;
+        if (cachedCount != null) {
+            actualTxCount = cachedCount.intValue();
+        } else {
+            actualTxCount = financialCoreClient.getRecentTransactionCount(userId, tenantId, 24);
+            context.putTxCountByWindow(userId, windowHours, actualTxCount);
+        }
+
+        int limit = rule != null ? rule.getThresholdValue().intValue() : 10;
+        double riskScore = calculateRiskForCount(userId, tenantId, actualTxCount, limit);
+
+        return FraudAssessment.builder()
+                .riskScore(riskScore)
+                .reason(lastReason)
+                .filterName(getFilterName())
+                .build();
+    }
+
+    private double calculateRiskForCount(UUID userId, UUID tenantId, int actualTxCount, int limit) {
         if (actualTxCount > limit) {
             this.lastReason = String.format(
-                "VELOCITY LIMIT BREACH: Member has performed %d transactions in 24h, exceeding the rule limit of %d.",
-                actualTxCount, limit
+                    "VELOCITY LIMIT BREACH: Member has performed %d transactions in 24h, exceeding the rule limit of %d.",
+                    actualTxCount, limit
             );
 
             log.warn("Velocity Breach Detected: User {} in Tenant {}", userId, tenantId);
 
-            // Risk calculation: base risk of 0.5 + dynamic severity based on overage
             double severity = (double) (actualTxCount - limit) / limit;
             return Math.min(1.0, 0.5 + severity);
         }
 
+        this.lastReason = "Velocity within acceptable limits.";
         return 0.0;
     }
 

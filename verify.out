@@ -1,0 +1,494 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------< com.shebaledger:sheba-ledger-core-server >--------------
+[INFO] Building Sheba Ledger Core Server 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ sheba-ledger-core-server ---
+[INFO] Deleting /workspaces/Sheba-Leger-Backend/target
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (enforce-java) @ sheba-ledger-core-server ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] --- dependency:3.9.0:properties (default) @ sheba-ledger-core-server ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ sheba-ledger-core-server ---
+[INFO] Copying 3 resources from src/main/resources to target/classes
+[INFO] Copying 21 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ sheba-ledger-core-server ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 172 source files with javac [debug parameters release 25] to target/classes
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by lombok.permit.Permit
+WARNING: Please consider reporting this to the maintainers of class lombok.permit.Permit
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[WARNING] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,9] org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer in org.springframework.data.redis.serializer has been deprecated and marked for removal
+[WARNING] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[27,62] org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer in org.springframework.data.redis.serializer has been deprecated and marked for removal
+[WARNING] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,9] org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer in org.springframework.data.redis.serializer has been deprecated and marked for removal
+[WARNING] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/config/RedisConfig.java:[41,62] org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer in org.springframework.data.redis.serializer has been deprecated and marked for removal
+[INFO] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/XGBoostModelService.java: Some input files use or override a deprecated API.
+[INFO] /workspaces/Sheba-Leger-Backend/src/main/java/com/shebaledger/core/service/XGBoostModelService.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ sheba-ledger-core-server ---
+[INFO] Copying 1 resource from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ sheba-ledger-core-server ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 9 source files with javac [debug parameters release 25] to target/test-classes
+[INFO] 
+[INFO] --- surefire:3.5.5:test (default-test) @ sheba-ledger-core-server ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.shebaledger.core.LocationLocalDatabaseTest
+13:57:43.603 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.shebaledger.core.LocationLocalDatabaseTest]: LocationLocalDatabaseTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+13:57:43.810 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.shebaledger.core.ShebaLedgerCoreApplication for test class com.shebaledger.core.LocationLocalDatabaseTest
+13:57:43.935 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.shebaledger.core.LocationLocalDatabaseTest]: LocationLocalDatabaseTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+13:57:43.938 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.shebaledger.core.ShebaLedgerCoreApplication for test class com.shebaledger.core.LocationLocalDatabaseTest
+2026-05-18T13:57:44.538Z  INFO 5914 --- [sheba-ledger-core-server] [           main] u.j.c.BootstrapSpringApplicationListener : Found Environment: org.springframework.boot.ApplicationEnvironment
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.6)
+
+2026-05-18T13:57:44.693Z  WARN 5914 --- [sheba-ledger-core-server] [           main] ory$DuplicateJsonObjectContextCustomizer : 
+
+Found multiple occurrences of org.json.JSONObject on the class path:
+
+	jar:file:/home/codespace/.m2/repository/org/json/json/20240303/json-20240303.jar!/org/json/JSONObject.class
+	jar:file:/home/codespace/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar!/org/json/JSONObject.class
+
+You may wish to exclude one of them to ensure predictable runtime behavior
+
+2026-05-18T13:57:44.721Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.LocationLocalDatabaseTest       : Starting LocationLocalDatabaseTest using Java 25.0.1 with PID 5914 (started by codespace in /workspaces/Sheba-Leger-Backend)
+2026-05-18T13:57:44.724Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.core.LocationLocalDatabaseTest       : Running with Spring Boot v4.0.6, Spring v7.0.7
+2026-05-18T13:57:44.724Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.LocationLocalDatabaseTest       : The following 1 profile is active: "local"
+2026-05-18T13:57:46.546Z  INFO 5914 --- [sheba-ledger-core-server] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
+2026-05-18T13:57:46.546Z  INFO 5914 --- [sheba-ledger-core-server] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-05-18T13:57:46.788Z  INFO 5914 --- [sheba-ledger-core-server] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 229 ms. Found 21 JPA repository interfaces.
+2026-05-18T13:57:47.879Z  INFO 5914 --- [sheba-ledger-core-server] [           main] ptablePropertiesBeanFactoryPostProcessor : Post-processing PropertySource instances
+2026-05-18T13:57:47.880Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Skipping PropertySource configurationProperties [class org.springframework.boot.context.properties.source.ConfigurationPropertySourcesPropertySource
+2026-05-18T13:57:47.882Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Converting PropertySource Inlined Test Properties [org.springframework.core.env.MapPropertySource] to EncryptableMapPropertySourceWrapper
+2026-05-18T13:57:47.882Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Converting PropertySource active-test-profiles [org.springframework.core.env.MapPropertySource] to EncryptableMapPropertySourceWrapper
+2026-05-18T13:57:47.882Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Converting PropertySource systemProperties [org.springframework.core.env.PropertiesPropertySource] to EncryptableMapPropertySourceWrapper
+2026-05-18T13:57:47.883Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Converting PropertySource systemEnvironment [org.springframework.boot.support.SystemEnvironmentPropertySourceEnvironmentPostProcessor$OriginAwareSystemEnvironmentPropertySource] to EncryptableSystemEnvironmentPropertySourceWrapper
+2026-05-18T13:57:47.883Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Converting PropertySource random [org.springframework.boot.env.RandomValuePropertySource] to EncryptablePropertySourceWrapper
+2026-05-18T13:57:47.883Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Converting PropertySource Config resource 'class path resource [application-local.yml]' via location 'optional:classpath:/' [org.springframework.boot.env.OriginTrackedMapPropertySource] to EncryptableMapPropertySourceWrapper
+2026-05-18T13:57:47.884Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Converting PropertySource Config resource 'class path resource [application.yml]' via location 'optional:classpath:/' [org.springframework.boot.env.OriginTrackedMapPropertySource] to EncryptableMapPropertySourceWrapper
+2026-05-18T13:57:47.884Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.EncryptablePropertySourceConverter : Converting PropertySource applicationInfo [org.springframework.boot.ApplicationInfoPropertySource] to EncryptableMapPropertySourceWrapper
+2026-05-18T13:57:47.885Z  INFO 5914 --- [sheba-ledger-core-server] [           main] ptablePropertiesBeanFactoryPostProcessor : Re-initializing EncryptableSystemEnvironmentPropertySourceWrapper map delegation
+2026-05-18T13:57:47.885Z  INFO 5914 --- [sheba-ledger-core-server] [           main] apperGetSourceWrapperEnvironmentListener : Attempting to bootstrap EncryptableSystemEnvironmentPropertySourceWrapper
+2026-05-18T13:57:47.885Z  INFO 5914 --- [sheba-ledger-core-server] [           main] apperGetSourceWrapperEnvironmentListener : EncryptableSystemEnvironmentPropertySourceWrapper found! Bootstrapping...
+2026-05-18T13:57:47.885Z  INFO 5914 --- [sheba-ledger-core-server] [           main] ptablePropertiesBeanFactoryPostProcessor : EncryptableSystemEnvironmentPropertySourceWrapper map delegation re-initialized
+2026-05-18T13:57:47.885Z  INFO 5914 --- [sheba-ledger-core-server] [           main] ptablePropertiesBeanFactoryPostProcessor : Re-initializing Logging System
+2026-05-18T13:57:47.890Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.filter.DefaultLazyPropertyFilter   : Property Filter custom Bean not found with name 'encryptablePropertyFilter'. Initializing Default Property Filter
+2026-05-18T13:57:47.902Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.r.DefaultLazyPropertyResolver      : Property Resolver custom Bean not found with name 'encryptablePropertyResolver'. Initializing Default Property Resolver
+2026-05-18T13:57:47.904Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.u.j.d.DefaultLazyPropertyDetector      : Property Detector custom Bean not found with name 'encryptablePropertyDetector'. Initializing Default Property Detector
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+2026-05-18T13:57:47.938Z  INFO 5914 --- [sheba-ledger-core-server] [           main] ptablePropertiesBeanFactoryPostProcessor : Logging System re-initialized by LoggingApplicationListener
+2026-05-18T13:57:49.470Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.config.DataSourceConfig         : Using H2 datasource for local/test profile
+2026-05-18T13:57:49.495Z  INFO 5914 --- [sheba-ledger-core-server] [           main] com.zaxxer.hikari.HikariDataSource       : ShebaLedgerCorePool - Starting...
+2026-05-18T13:57:49.549Z  INFO 5914 --- [sheba-ledger-core-server] [           main] com.zaxxer.hikari.HikariDataSource       : ShebaLedgerCorePool - Start completed.
+2026-05-18T13:57:50.086Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-05-18T13:57:50.238Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.12.Final
+2026-05-18T13:57:50.763Z  INFO 5914 --- [sheba-ledger-core-server] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-05-18T13:57:50.832Z  WARN 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.core                   : HHH000511: The 2.4.240 version for [org.hibernate.dialect.PostgreSQLDialect] is no longer supported, hence certain features may not work properly.The minimum supported version is 13.0.0. Check the community dialects project for available legacy versions.
+2026-05-18T13:57:50.835Z  WARN 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.deprecation            : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-05-18T13:57:50.868Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:h2:mem:locationTestDb]
+	Database driver: H2 JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 2.4.240
+	Default catalog/schema: LOCATIONTESTDB/PUBLIC
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: 100
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-05-18T13:57:52.774Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-05-18T13:57:52.778Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.jdbc.batch             : HHH100501: Automatic JDBC statement batching enabled (maximum batch size 50)
+2026-05-18T13:57:52.959Z  INFO 5914 --- [sheba-ledger-core-server] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-05-18T13:57:53.805Z  INFO 5914 --- [sheba-ledger-core-server] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by ml.dmlc.xgboost4j.java.NativeLibLoader in an unnamed module (file:/home/codespace/.m2/repository/ml/dmlc/xgboost4j_2.12/3.2.0/xgboost4j_2.12-3.2.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+2026-05-18T13:57:56.709Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.XGBoostModelService     : ✅ Sheba Fraud AI Model loaded successfully into Spring Boot 4.0.3
+2026-05-18T13:58:00.210Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.config.SpringAiFallbackConfig    : No EmbeddingModel bean found. Registering fallback embedding model with 768 dimensions.
+2026-05-18T13:58:00.343Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] swordEncoderAuthenticationManagerBuilder : No authenticationProviders and no parentAuthenticationManager defined. Returning null.
+2026-05-18T13:58:00.672Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] o.s.s.web.DefaultSecurityFilterChain     : Will secure any request with filters: DisableEncodeUrlFilter, WebAsyncManagerIntegrationFilter, SecurityContextHolderFilter, HeaderWriterFilter, CorsFilter, LogoutFilter, IdentityBearerAuthenticationFilter, RequestCacheAwareFilter, SecurityContextHolderAwareRequestFilter, AnonymousAuthenticationFilter, SessionManagementFilter, ExceptionTranslationFilter, AuthorizationFilter
+2026-05-18T13:58:02.289Z  INFO 5914 --- [sheba-ledger-core-server] [           main] hedulerFactoryBean$LocalSchedulerFactory : Using default implementation for ThreadExecutor
+2026-05-18T13:58:02.306Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.quartz.core.SchedulerSignalerImpl    : Initialized Scheduler Signaller of type: class org.quartz.core.SchedulerSignalerImpl
+2026-05-18T13:58:02.307Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.quartz.core.QuartzScheduler          : Quartz Scheduler v2.5.2 created.
+2026-05-18T13:58:02.309Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.quartz.simpl.RAMJobStore             : RAMJobStore initialized.
+2026-05-18T13:58:02.310Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.quartz.core.QuartzScheduler          : Scheduler meta-data: Quartz Scheduler (v2.5.2) 'quartzScheduler' with instanceId 'NON_CLUSTERED'
+  Scheduler class: 'org.quartz.core.QuartzScheduler' - running locally.
+  NOT STARTED.
+  Currently in standby mode.
+  Number of jobs executed: 0
+  Using thread pool 'org.quartz.simpl.SimpleThreadPool' - with 10 threads.
+  Using job-store 'org.quartz.simpl.RAMJobStore' - which does not support persistence. and is not clustered.
+
+2026-05-18T13:58:02.310Z  INFO 5914 --- [sheba-ledger-core-server] [           main] hedulerFactoryBean$LocalSchedulerFactory : Quartz scheduler 'quartzScheduler' initialized from an externally provided properties instance.
+2026-05-18T13:58:02.310Z  INFO 5914 --- [sheba-ledger-core-server] [           main] hedulerFactoryBean$LocalSchedulerFactory : Quartz scheduler version: 2.5.2
+2026-05-18T13:58:02.311Z  INFO 5914 --- [sheba-ledger-core-server] [           main] org.quartz.core.QuartzScheduler          : JobFactory set to: org.springframework.scheduling.quartz.SpringBeanJobFactory@c1a9505
+2026-05-18T13:58:02.605Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.LocationLocalDatabaseTest       : Started LocationLocalDatabaseTest in 18.584 seconds (process running for 21.074)
+2026-05-18T13:58:02.613Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.chatbot.config.ChatbotInitializer  : --- AI BOOTSTRAP STARTING ---
+2026-05-18T13:58:02.615Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.chatbot.config.ChatbotInitializer  : --- INGESTING DOCUMENTS INTO PGVECTOR ---
+2026-05-18T13:58:02.619Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.chatbot.config.ChatbotInitializer  : --- AI KNOWLEDGE BASE READY ---
+2026-05-18T13:58:02.639Z  WARN 5914 --- [sheba-ledger-core-server] [   scheduling-3] c.s.c.c.s.KnowledgeIngestionService      : Unable to acquire ingestion advisory lock; proceeding cautiously: PreparedStatementCallback; bad SQL grammar [SELECT pg_try_advisory_lock(?)]
+2026-05-18T13:58:02.640Z  INFO 5914 --- [sheba-ledger-core-server] [   scheduling-3] c.s.c.c.s.KnowledgeIngestionService      : Another instance is already running knowledge ingestion. Skipping startup ingestion.
+2026-05-18T13:58:02.640Z  WARN 5914 --- [sheba-ledger-core-server] [   scheduling-2] c.s.c.c.s.KnowledgeIngestionService      : Unable to acquire ingestion advisory lock; proceeding cautiously: PreparedStatementCallback; bad SQL grammar [SELECT pg_try_advisory_lock(?)]
+2026-05-18T13:58:02.641Z  INFO 5914 --- [sheba-ledger-core-server] [   scheduling-2] c.s.c.c.s.KnowledgeIngestionService      : Another instance is already running knowledge ingestion. Skipping startup ingestion.
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 19.68 s -- in com.shebaledger.core.LocationLocalDatabaseTest
+[INFO] Running com.shebaledger.core.security.IdentityOpaqueTokenIntrospectorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.614 s -- in com.shebaledger.core.security.IdentityOpaqueTokenIntrospectorTest
+[INFO] Running com.shebaledger.core.chatbot.service.PersistentChatMemoryTest
+2026-05-18T13:58:03.661Z  INFO 5914 --- [sheba-ledger-core-server] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.shebaledger.core.chatbot.service.PersistentChatMemoryTest]: PersistentChatMemoryTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-05-18T13:58:03.685Z  INFO 5914 --- [sheba-ledger-core-server] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.shebaledger.core.ShebaLedgerCoreApplication for test class com.shebaledger.core.chatbot.service.PersistentChatMemoryTest
+2026-05-18T13:58:03.688Z  INFO 5914 --- [sheba-ledger-core-server] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.shebaledger.core.chatbot.service.PersistentChatMemoryTest]: PersistentChatMemoryTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-05-18T13:58:03.692Z  INFO 5914 --- [sheba-ledger-core-server] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.shebaledger.core.ShebaLedgerCoreApplication for test class com.shebaledger.core.chatbot.service.PersistentChatMemoryTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.6)
+
+2026-05-18T13:58:03.817Z  WARN 5914 --- [sheba-ledger-core-server] [           main] ory$DuplicateJsonObjectContextCustomizer : 
+
+Found multiple occurrences of org.json.JSONObject on the class path:
+
+	jar:file:/home/codespace/.m2/repository/org/json/json/20240303/json-20240303.jar!/org/json/JSONObject.class
+	jar:file:/home/codespace/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar!/org/json/JSONObject.class
+
+You may wish to exclude one of them to ensure predictable runtime behavior
+
+2026-05-18T13:58:03.818Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.s.PersistentChatMemoryTest       : Starting PersistentChatMemoryTest using Java 25.0.1 with PID 5914 (started by codespace in /workspaces/Sheba-Leger-Backend)
+2026-05-18T13:58:03.819Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.s.PersistentChatMemoryTest       : Running with Spring Boot v4.0.6, Spring v7.0.7
+2026-05-18T13:58:03.819Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.s.PersistentChatMemoryTest       : The following 1 profile is active: "test"
+2026-05-18T13:58:05.692Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.config.DataSourceConfig         : Using H2 datasource for local/test profile
+2026-05-18T13:58:05.838Z  WARN 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.deprecation            : HHH90000025: H2Dialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-05-18T13:58:06.757Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.XGBoostModelService     : ✅ Sheba Fraud AI Model loaded successfully into Spring Boot 4.0.3
+2026-05-18T13:58:07.444Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.config.CommunicationConfig      : Africa's Talking SMS service initialized successfully
+2026-05-18T13:58:08.794Z  WARN 5914 --- [sheba-ledger-core-server] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-05-18T13:58:11.816Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.s.PersistentChatMemoryTest       : Started PersistentChatMemoryTest in 8.087 seconds (process running for 30.286)
+2026-05-18T13:58:11.962Z  WARN 5914 --- [sheba-ledger-core-server] [           main] o.s.core.events.SpringDocAppInitializer  : SpringDoc /v1/api-docs endpoint is enabled by default. To disable it in production, set the property 'springdoc.api-docs.enabled=false'
+2026-05-18T13:58:11.962Z  WARN 5914 --- [sheba-ledger-core-server] [           main] o.s.core.events.SpringDocAppInitializer  : SpringDoc /v1/swagger-ui.html endpoint is enabled by default. To disable it in production, set the property 'springdoc.swagger-ui.enabled=false'
+2026-05-18T13:58:12.011Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Adding message to persistent memory for conversation: test-conversation
+2026-05-18T13:58:12.139Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Adding message to persistent memory for conversation: test-conversation
+2026-05-18T13:58:12.140Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Clearing chat memory for conversation: test-conversation
+2026-05-18T13:58:12.187Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Adding 5 messages to persistent memory for conversation: test-conversation
+2026-05-18T13:58:12.190Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Retrieving conversation history for conversation: test-conversation with requested limit: 100
+2026-05-18T13:58:12.209Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Adding 2 messages to persistent memory for conversation: test-conversation
+2026-05-18T13:58:12.213Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Retrieving conversation history for conversation: test-conversation with requested limit: 100
+2026-05-18T13:58:12.230Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Adding 3 messages to persistent memory for conversation: test-conversation
+2026-05-18T13:58:12.250Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Adding message to persistent memory for conversation: conversation-1
+2026-05-18T13:58:12.251Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Adding message to persistent memory for conversation: conversation-2
+2026-05-18T13:58:12.252Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Retrieving conversation history for conversation: conversation-1 with requested limit: 100
+2026-05-18T13:58:12.255Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.c.c.service.PersistentChatMemory     : Retrieving conversation history for conversation: conversation-2 with requested limit: 100
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.604 s -- in com.shebaledger.core.chatbot.service.PersistentChatMemoryTest
+[INFO] Running com.shebaledger.core.integration.payment.chapa.ChapaSignatureVerifierTest
+2026-05-18T13:58:12.316Z  WARN 5914 --- [sheba-ledger-core-server] [           main] ory$DuplicateJsonObjectContextCustomizer : 
+
+Found multiple occurrences of org.json.JSONObject on the class path:
+
+	jar:file:/home/codespace/.m2/repository/org/json/json/20240303/json-20240303.jar!/org/json/JSONObject.class
+	jar:file:/home/codespace/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar!/org/json/JSONObject.class
+
+You may wish to exclude one of them to ensure predictable runtime behavior
+
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.102 s -- in com.shebaledger.core.integration.payment.chapa.ChapaSignatureVerifierTest
+[INFO] Running com.shebaledger.core.integration.payment.chapa.ChapaWebhookControllerTest
+2026-05-18T13:58:12.693Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.750Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Processing webhook for Transaction Reference: TX-456 with status: pending and event: charge.success
+2026-05-18T13:58:12.765Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.766Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Invalid Chapa signature detected! Rejecting request.
+2026-05-18T13:58:12.770Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.780Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Processing webhook for Transaction Reference: TX-789 with status: failed and event: charge.failed
+2026-05-18T13:58:12.780Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Skipping failure update for malformed transaction reference: TX-789
+2026-05-18T13:58:12.792Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.797Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Processing webhook for Transaction Reference: TX-222 with status: success and event: null
+2026-05-18T13:58:12.798Z ERROR 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Failed to process successful payment for webhook TX-222
+
+java.lang.RuntimeException: Database error
+	at com.shebaledger.core.service.PaymentProcessingService.processSuccessfulPayment(PaymentProcessingService.java:25) ~[classes/:na]
+	at com.shebaledger.core.integration.payment.chapa.ChapaWebhookController.handleChapaWebhook(ChapaWebhookController.java:68) ~[classes/:na]
+	at com.shebaledger.core.integration.payment.chapa.ChapaWebhookControllerTest.handleChapaWebhook_withValidSignatureButProcessingThrowsException_returnsOkWithAcknowledgment(ChapaWebhookControllerTest.java:134) ~[test-classes/:na]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[na:na]
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:701) ~[junit-platform-commons-6.0.3.jar:6.0.3]
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:502) ~[junit-platform-commons-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.support.MethodReflectionUtils.invoke(MethodReflectionUtils.java:45) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:61) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:124) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:123) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[na:na]
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125) ~[surefire-api-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:136) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385) ~[surefire-booter-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162) ~[surefire-booter-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507) ~[surefire-booter-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495) ~[surefire-booter-3.5.5.jar:3.5.5]
+
+2026-05-18T13:58:12.806Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.807Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Invalid Chapa signature detected! Rejecting request.
+2026-05-18T13:58:12.815Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.816Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Invalid Chapa signature detected! Rejecting request.
+2026-05-18T13:58:12.836Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.843Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Processing webhook for Transaction Reference: TX-123 with status: success and event: charge.success
+2026-05-18T13:58:12.858Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.885Z ERROR 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Error processing Chapa webhook payload
+
+com.fasterxml.jackson.core.JsonParseException: Unexpected character ('i' (code 105)): was expecting double-quote to start field name
+ at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2]
+	at com.fasterxml.jackson.core.JsonParser._constructReadException(JsonParser.java:2675) ~[jackson-core-2.21.2.jar:2.21.2]
+	at com.fasterxml.jackson.core.base.ParserMinimalBase._reportUnexpectedChar(ParserMinimalBase.java:743) ~[jackson-core-2.21.2.jar:2.21.2]
+	at com.fasterxml.jackson.core.json.ReaderBasedJsonParser._handleOddName(ReaderBasedJsonParser.java:1909) ~[jackson-core-2.21.2.jar:2.21.2]
+	at com.fasterxml.jackson.core.json.ReaderBasedJsonParser.nextToken(ReaderBasedJsonParser.java:709) ~[jackson-core-2.21.2.jar:2.21.2]
+	at com.fasterxml.jackson.databind.deser.BeanDeserializer.deserialize(BeanDeserializer.java:173) ~[jackson-databind-2.21.2.jar:2.21.2]
+	at com.fasterxml.jackson.databind.deser.DefaultDeserializationContext.readRootValue(DefaultDeserializationContext.java:342) ~[jackson-databind-2.21.2.jar:2.21.2]
+	at com.fasterxml.jackson.databind.ObjectMapper._readMapAndClose(ObjectMapper.java:5052) ~[jackson-databind-2.21.2.jar:2.21.2]
+	at com.fasterxml.jackson.databind.ObjectMapper.readValue(ObjectMapper.java:3954) ~[jackson-databind-2.21.2.jar:2.21.2]
+	at com.fasterxml.jackson.databind.ObjectMapper.readValue(ObjectMapper.java:3922) ~[jackson-databind-2.21.2.jar:2.21.2]
+	at com.shebaledger.core.integration.payment.chapa.ChapaWebhookController.handleChapaWebhook(ChapaWebhookController.java:53) ~[classes/:na]
+	at com.shebaledger.core.integration.payment.chapa.ChapaWebhookControllerTest.handleChapaWebhook_withInvalidJsonPayload_returnsOkWithAcknowledgment(ChapaWebhookControllerTest.java:119) ~[test-classes/:na]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[na:na]
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:701) ~[junit-platform-commons-6.0.3.jar:6.0.3]
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:502) ~[junit-platform-commons-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.support.MethodReflectionUtils.invoke(MethodReflectionUtils.java:45) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:61) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:124) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:123) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70) ~[junit-jupiter-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58) ~[junit-platform-engine-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58) ~[junit-platform-launcher-6.0.3.jar:6.0.3]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[na:na]
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125) ~[surefire-api-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:136) ~[surefire-junit-platform-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385) ~[surefire-booter-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162) ~[surefire-booter-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507) ~[surefire-booter-3.5.5.jar:3.5.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495) ~[surefire-booter-3.5.5.jar:3.5.5]
+
+2026-05-18T13:58:12.896Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Incoming Chapa Webhook detected.
+2026-05-18T13:58:12.896Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.c.i.p.chapa.ChapaWebhookController   : Invalid Chapa signature detected! Rejecting request.
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.520 s -- in com.shebaledger.core.integration.payment.chapa.ChapaWebhookControllerTest
+[INFO] Running com.shebaledger.core.service.LocationServiceMappingTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.458 s -- in com.shebaledger.core.service.LocationServiceMappingTest
+[INFO] Running com.shebaledger.core.service.CommunicationServiceSmsTemplateTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.006 s -- in com.shebaledger.core.service.CommunicationServiceSmsTemplateTest
+[INFO] Running com.shebaledger.core.CoreServerIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.6)
+
+2026-05-18T13:58:14.485Z  WARN 5914 --- [sheba-ledger-core-server] [           main] ory$DuplicateJsonObjectContextCustomizer : 
+
+Found multiple occurrences of org.json.JSONObject on the class path:
+
+	jar:file:/home/codespace/.m2/repository/org/json/json/20240303/json-20240303.jar!/org/json/JSONObject.class
+	jar:file:/home/codespace/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar!/org/json/JSONObject.class
+
+You may wish to exclude one of them to ensure predictable runtime behavior
+
+2026-05-18T13:58:14.486Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.CoreServerIntegrationTest       : Starting CoreServerIntegrationTest using Java 25.0.1 with PID 5914 (started by codespace in /workspaces/Sheba-Leger-Backend)
+2026-05-18T13:58:14.486Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.core.CoreServerIntegrationTest       : Running with Spring Boot v4.0.6, Spring v7.0.7
+2026-05-18T13:58:14.487Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.CoreServerIntegrationTest       : The following 1 profile is active: "test"
+2026-05-18T13:58:16.215Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] s.c.s.IdentityBearerAuthenticationFilter : Filter 'identityBearerAuthenticationFilter' configured for use
+2026-05-18T13:58:16.241Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.config.DataSourceConfig         : Using H2 datasource for local/test profile
+2026-05-18T13:58:16.340Z  WARN 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.deprecation            : HHH90000025: H2Dialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-05-18T13:58:17.039Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.XGBoostModelService     : ✅ Sheba Fraud AI Model loaded successfully into Spring Boot 4.0.3
+2026-05-18T13:58:18.204Z  WARN 5914 --- [sheba-ledger-core-server] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-05-18T13:58:20.718Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.CoreServerIntegrationTest       : Started CoreServerIntegrationTest in 6.326 seconds (process running for 39.188)
+2026-05-18T13:58:20.731Z  WARN 5914 --- [sheba-ledger-core-server] [           main] o.s.core.events.SpringDocAppInitializer  : SpringDoc /v1/api-docs endpoint is enabled by default. To disable it in production, set the property 'springdoc.api-docs.enabled=false'
+2026-05-18T13:58:20.731Z  WARN 5914 --- [sheba-ledger-core-server] [           main] o.s.core.events.SpringDocAppInitializer  : SpringDoc /v1/swagger-ui.html endpoint is enabled by default. To disable it in production, set the property 'springdoc.swagger-ui.enabled=false'
+2026-05-18T13:58:21.150Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Africa's Talking SMS API returned no recipient delivery details for 1 recipient(s); treating as accepted
+2026-05-18T13:58:21.726Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : USSD callback — session:session-001 phone:+251****01 text:''
+2026-05-18T13:58:21.798Z  WARN 5914 --- [sheba-ledger-core-server] [           main] ration$PageModule$WarningLoggingModifier : Serializing PageImpl instances as-is is not supported, meaning that there is no guarantee about the stability of the resulting JSON structure!
+	For a stable JSON structure, please use Spring Data's PagedModel (globally via @EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO))
+	or Spring HATEOAS and Spring Data's PagedResourcesAssembler as documented in https://docs.spring.io/spring-data/commons/reference/repositories/core-extensions.html#core.web.pageables.
+
+2026-05-18T13:58:23.347Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Sending meeting reminders for meetings scheduled between 2026-05-19T12:58:23.347037334Z and 2026-05-19T14:58:23.347037334Z
+2026-05-18T13:58:23.353Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Found 1 upcoming meetings
+2026-05-18T13:58:23.389Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Africa's Talking SMS API returned no recipient delivery details for 1 recipient(s); treating as accepted
+2026-05-18T13:58:23.454Z ERROR 5914 --- [sheba-ledger-core-server] [           main] c.shebaledger.core.service.AuditService  : Audit chain integrity BROKEN at logId 4
+2026-05-18T13:58:23.564Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.core.config.GlobalExceptionHandler   : Malformed JSON request body: JSON parse error: Unexpected character ('"' (code 34)): was expecting comma to separate Object entries
+2026-05-18T13:58:24.823Z ERROR 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : SMS send failed: Template is inactive: 22cf6386-e371-4815-b757-7d58961f17fa
+2026-05-18T13:58:25.053Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Africa's Talking SMS API returned no recipient delivery details for 1 recipient(s); treating as accepted
+2026-05-18T13:58:25.087Z  WARN 5914 --- [sheba-ledger-core-server] [           main] org.hibernate.orm.core                   : HHH000502: The [createdAt] property of the [com.shebaledger.core.entity.SmsSendRecord] entity was modified, but it won't be updated because the property is immutable.
+2026-05-18T13:58:25.167Z  INFO 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Sending repayment reminders for loans due between 2026-05-21T12:58:25.167139027Z and 2026-05-21T14:58:25.167139027Z
+2026-05-18T13:58:25.177Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Africa's Talking SMS API returned no recipient delivery details for 1 recipient(s); treating as accepted
+2026-05-18T13:58:25.250Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.core.config.GlobalExceptionHandler   : Access denied: Access Denied
+2026-05-18T13:58:25.336Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Africa's Talking SMS API returned no recipient delivery details for 1 recipient(s); treating as accepted
+2026-05-18T13:58:25.557Z DEBUG 5914 --- [sheba-ledger-core-server] [           main] c.s.core.config.GlobalExceptionHandler   : Access denied: Access Denied
+2026-05-18T13:58:25.722Z  WARN 5914 --- [sheba-ledger-core-server] [           main] c.s.core.service.CommunicationService    : Africa's Talking SMS API returned no recipient delivery details for 1 recipient(s); treating as accepted
+[INFO] Tests run: 54, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.60 s -- in com.shebaledger.core.CoreServerIntegrationTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 85, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ sheba-ledger-core-server ---
+[INFO] Building jar: /workspaces/Sheba-Leger-Backend/target/sheba-ledger-core-server-1.0.0.jar
+[INFO] 
+[INFO] --- spring-boot:4.0.6:repackage (repackage) @ sheba-ledger-core-server ---
+[INFO] Replacing main artifact /workspaces/Sheba-Leger-Backend/target/sheba-ledger-core-server-1.0.0.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to /workspaces/Sheba-Leger-Backend/target/sheba-ledger-core-server-1.0.0.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:09 min
+[INFO] Finished at: 2026-05-18T13:58:28Z
+[INFO] ------------------------------------------------------------------------
