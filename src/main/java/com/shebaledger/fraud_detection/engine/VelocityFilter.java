@@ -139,7 +139,8 @@ public class VelocityFilter implements RuleFilter {
         return "Velocity evaluation state summary.";
     }
 
-    private String getFilterName() {
+    @Override
+    public String getFilterName() {
         return "VelocityFilter";
     }
 
