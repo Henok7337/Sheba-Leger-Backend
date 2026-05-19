@@ -28,7 +28,8 @@ public class ModelTrainingService {
      * Evaluates a holdout dataset to calculate cross-entropy logloss performance.
      *
      * @param historicDataset Raw historical records packed into primitive training rows.
-     * @param totalFeatures   The feature length dimension of each data row.
+     * @param labels           The expected categorical target assignments.
+     * @param totalFeatures    The feature length dimension of each data row.
      */
     public void trainAndEvaluateNewChampion(List<float[]> historicDataset, List<Float> labels, int totalFeatures) {
         if (historicDataset == null || historicDataset.isEmpty() || historicDataset.size() != labels.size()) {
@@ -96,7 +97,7 @@ public class ModelTrainingService {
             boolean isSafeToSwap = true;
             if (modelService.isModelLoaded()) {
                 // Read and evaluate performance metrics against the existing model
-                float championLoss = calculateCurrentChampionLoss(evalMatrix, evalLabels);
+                float championLoss = calculateCurrentChampionLoss(totalFeatures, evalLabels);
                 log.info("Active Champion baseline holdout metric score: {}", championLoss);
 
                 // Ensure the challenger's cross-entropy loss does not degrade past performance limits
@@ -134,13 +135,13 @@ public class ModelTrainingService {
         return (float) (totalLogLoss / length);
     }
 
-    private float calculateCurrentChampionLoss(DMatrix matrix, float[] trueLabels) throws Exception {
+    private float calculateCurrentChampionLoss(int totalFeatures, float[] trueLabels) throws Exception {
         double totalLogLoss = 0.0;
         int length = trueLabels.length;
 
         for (int i = 0; i < length; i++) {
-            // Re-use current engine's calculation pipeline for comparative alignment
-            float[] placeholderFeatures = new float[matrix.getColNum()];
+            // Re-use current engine's calculation pipeline for comparative alignment with a dedicated layout array
+            float[] placeholderFeatures = new float[totalFeatures];
             float pred = Math.max(1e-15f, Math.min(1.0f - 1e-15f, modelService.predict(placeholderFeatures)));
             float actual = trueLabels[i];
             totalLogLoss += -((actual * Math.log(pred)) + ((1.0 - actual) * Math.log(1.0 - pred)));
