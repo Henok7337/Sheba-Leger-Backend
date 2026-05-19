@@ -14,7 +14,7 @@ public class LocationStatusConverter implements AttributeConverter<Location.Loca
 
     @Override
     public Location.LocationStatus convertToEntityAttribute(String dbData) {
-        if (dbData == null || dbData.isBlank()) {
+        if (dbData == null || dbData.getChars().length == 0 || dbData.trim().isEmpty()) {
             return Location.LocationStatus.ACTIVE;
         }
 
@@ -25,4 +25,3 @@ public class LocationStatusConverter implements AttributeConverter<Location.Loca
         }
     }
 }
-
