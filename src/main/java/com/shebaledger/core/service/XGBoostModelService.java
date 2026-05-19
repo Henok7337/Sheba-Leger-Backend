@@ -156,6 +156,7 @@ public class XGBoostModelService {
     /**
      * Resolves compilation error in ScheduledJobs.java.
      * Orchestrates periodic native incremental mini-batch updates by wrapping active adjustments into an updated DMatrix.
+     * Manual cleanup of trainingMatrix handles structural resource disposal safely without auto-closeable bindings.
      */
     public void performPeriodicRetraining() {
         log.info("Executing periodic native incremental training evaluation sequence.");
@@ -174,6 +175,7 @@ public class XGBoostModelService {
         }
 
         lock.readLock().lock();
+        DMatrix trainingMatrix = null;
         try {
             if (booster == null) {
                 log.warn("Cannot perform incremental optimization; base model structure state remains uninitialized.");
@@ -194,29 +196,35 @@ public class XGBoostModelService {
             }
 
             // Materialize matrix mappings natively inside the active system memory bounds
-            try (DMatrix trainingMatrix = new DMatrix(flatFeatures, sampleCount, featureDimensions)) {
-                trainingMatrix.setLabel(flatLabels);
+            trainingMatrix = new DMatrix(flatFeatures, sampleCount, featureDimensions);
+            trainingMatrix.setLabel(flatLabels);
 
-                Map<String, Object> params = new HashMap<>();
-                params.put("objective", "binary:logistic");
-                params.put("eval_metric", "logloss");
-                params.put("max_depth", 5);
-                params.put("eta", 0.1);
+            Map<String, Object> params = new HashMap<>();
+            params.put("objective", "binary:logistic");
+            params.put("eval_metric", "logloss");
+            params.put("max_depth", 5);
+            params.put("eta", 0.1);
 
-                log.info("Fine-tuning existing decision tree arrays natively on {} verified human corrections...", sampleCount);
-                
-                // Execute native Java mini-batch booster iteration using the existing model state as a baseline
-                Booster updatedBooster = XGBoost.train(trainingMatrix, params, 3, new HashMap<>(), null, null, null, 0, booster);
-                
-                // Release read lock to allow safe transition over to memory mutation blocks
-                lock.readLock().unlock();
-                updateActiveBooster(updatedBooster, this.modelVersion + 1);
-                lock.readLock().lock();
-            }
+            log.info("Fine-tuning existing decision tree arrays natively on {} verified human corrections...", sampleCount);
+            
+            // Execute native Java mini-batch booster iteration using the existing model state as a baseline
+            Booster updatedBooster = XGBoost.train(trainingMatrix, params, 3, new HashMap<>(), null, null, null, 0, booster);
+            
+            // Release read lock to allow safe transition over to memory mutation blocks
+            lock.readLock().unlock();
+            updateActiveBooster(updatedBooster, this.modelVersion + 1);
+            lock.readLock().lock();
 
         } catch (Exception e) {
             log.error("❌ Core internal incremental training update routine encountered a fatal fault: {}", e.getMessage(), e);
         } finally {
+            if (trainingMatrix != null) {
+                try {
+                    trainingMatrix.dispose();
+                } catch (Exception disposeEx) {
+                    log.warn("Failed to dispose training matrix resource context: {}", disposeEx.getMessage());
+                }
+            }
             lock.readLock().unlock();
         }
     }
