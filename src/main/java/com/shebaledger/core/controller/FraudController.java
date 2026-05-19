@@ -4,6 +4,8 @@ import com.shebaledger.core.dto.request.ResolveAlertRequest;
 import com.shebaledger.core.dto.response.ApiResponse;
 import com.shebaledger.core.dto.response.FraudAlertResponse;
 import com.shebaledger.core.dto.response.FraudDashboardResponse;
+import com.shebaledger.core.entity.FraudAlert;
+import com.shebaledger.core.service.FraudFeedbackService;
 import com.shebaledger.core.service.FraudService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,7 +16,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * REST Controller providing administrative endpoints for operational fraud monitoring,
@@ -22,11 +28,12 @@ import java.util.UUID;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/fraud")
+@RequestMapping({"/api/v1/fraud", "/v1/fraud"})
 @RequiredArgsConstructor
 public class FraudController {
 
     private final FraudService fraudService;
+    private final FraudFeedbackService fraudFeedbackService;
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
@@ -87,5 +94,45 @@ public class FraudController {
         log.info("Reinstating member account profile to active ledger participation: {}", memberId);
         fraudService.unblockAccount(memberId, jwt.getSubject());
         return ResponseEntity.ok(ApiResponse.ok("Member account permissions restored successfully", null));
+    }
+
+    // ===================================================================================
+    // AI Active Learning & Drift Monitoring Integration Endpoints
+    // ===================================================================================
+
+    @GetMapping("/ai-status/performance")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
+    public ResponseEntity<Map<String, Object>> getAiPerformance() {
+        log.info("Fetching AI model performance statistics");
+        FraudFeedbackService.FeedbackStats stats = fraudFeedbackService.calculateFeedbackStats();
+        
+        Map<String, Object> response = new HashMap<>();
+        response.put("totalAlerts", stats.totalAlerts);
+        response.put("feedbackProvided", stats.totalFeedback);
+        response.put("pendingReview", stats.totalAlerts - stats.totalFeedback);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/ai-status/uncertainty-queue")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'AUDITOR')")
+    public ResponseEntity<Map<String, Object>> getUncertaintyQueue(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        
+        log.info("Fetching AI uncertainty active-learning queue");
+        List<FraudAlert> rawAlerts = fraudFeedbackService.getAlertsAwaitingFeedback();
+        
+        List<Map<String, Object>> mappedAlerts = rawAlerts.stream().map(a -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("alertId", a.getId());
+            map.put("memberName", a.getMember() != null ? a.getMember().getFullName() : "Unknown");
+            return map;
+        }).collect(Collectors.toList());
+        
+        Map<String, Object> response = new HashMap<>();
+        response.put("alerts", mappedAlerts);
+        
+        return ResponseEntity.ok(response);
     }
 }
