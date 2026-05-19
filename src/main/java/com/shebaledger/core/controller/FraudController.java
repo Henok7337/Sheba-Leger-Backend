@@ -125,7 +125,7 @@ public class FraudController {
         
         List<Map<String, Object>> mappedAlerts = rawAlerts.stream().map(a -> {
             Map<String, Object> map = new HashMap<>();
-            map.put("alertId", a.getId());
+            map.put("alertId", a.getAlertId()); // Fixed: Changed from a.getId() to a.getAlertId()
             map.put("memberName", a.getMember() != null ? a.getMember().getFullName() : "Unknown");
             return map;
         }).collect(Collectors.toList());
