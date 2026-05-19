@@ -56,11 +56,6 @@ public class FraudRuleController {
             return ResponseEntity.badRequest().build();
         }
         
-        // Safety guard for baseline schema consistency
-        if (newRule.getTenantId() == null) {
-            return ResponseEntity.badRequest().build();
-        }
-        
         FraudRule savedRule = ruleRepository.save(newRule);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedRule);
     }
