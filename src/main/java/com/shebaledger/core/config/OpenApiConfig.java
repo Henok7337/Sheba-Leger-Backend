@@ -8,7 +8,6 @@ import org.springframework.context.annotation.*;
 public class OpenApiConfig {
     @Value("${server.servlet.context-path:}")
     private String contextPath;
-
     @Bean
     public OpenAPI openAPI() {
         String normalizedContextPath = contextPath == null ? "" : contextPath.trim();
