@@ -12,7 +12,7 @@ import java.math.BigDecimal;
  */
 @Data
 @Configuration
-@ConfigurationProperties(prefix = "sheba.fraud-detection")
+@ConfigurationProperties(prefix = "fraud")
 public class FraudDetectionConfig {
 
     // --- HEURISTIC THRESHOLDS ---
@@ -28,17 +28,21 @@ public class FraudDetectionConfig {
     // Decimal threshold for identifying "Round Number" cash-out patterns 
     private BigDecimal roundNumberThreshold = new BigDecimal("0.20");
     
-    // Threshold (0.0 - 1.0) where the system automatically suspends a user [cite: 347]
+    // Threshold (0.0 - 1.0) where the system automatically suspends a user
     private double autoSuspensionThreshold = 0.85;
     
     // Minutes to wait before sending another alert for the same user
     private int alertCooldownMinutes = 30;
     
-    // Max different users allowed to sync from the same hardware ID [cite: 347]
+    // Max different users allowed to sync from the same hardware ID
     private int maxSharedDevices = 2;
     
-    // Flag to require National ID verification for high-risk flags [cite: 347]
+    // Flag to require National ID verification for high-risk flags
     private boolean enableNationalIdStepUp = true;
+
+    // --- MULTI-TENANT CONFIGURATION ---
+    // Fallback to global rules if tenant-specific rules are absent
+    private boolean allowGlobalFallback = true;
 
     // --- AI MODEL NESTED CONFIG ---
     private ModelConfig model = new ModelConfig();

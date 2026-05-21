@@ -1,6 +1,6 @@
 package com.shebaledger.fraud_detection.service;
 
-  import com.shebaledger.fraud_detection.engine.BenfordLawFilter;
+import com.shebaledger.fraud_detection.engine.BenfordLawFilter;
 import com.shebaledger.fraud_detection.engine.FraudDataMapper;
 import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.entity.FraudRule;
@@ -19,18 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * BenfordAnalysisService
  * SCHEDULED: Runs Benford's Law analysis asynchronously once per night.
- * 
- * Benford's Law is a statistical model that detects anomalies in digit distributions.
+ * * Benford's Law is a statistical model that detects anomalies in digit distributions.
  * This service is designed to run in a scheduled job, NOT during real-time sync.
- * 
- * Real-time Benford checks would require fetching 250+ transactions per member *per transaction*
- * in a batch sync, leading to database meltdown. Instead, we do one comprehensive analysis
- * per group per night.
  */
 @Slf4j
 @Service
@@ -47,8 +41,8 @@ public class BenfordAnalysisService {
     /**
      * Runs Benford's Law analysis for all groups.
      * Called once per night by ScheduledJobs.
+     * REMOVED class-level @Transactional to prevent sweeping connection pool lockouts.
      */
-    @Transactional
     public void runNightlyBenfordAnalysis() {
         log.info("[SCHEDULER] Starting nightly Benford's Law analysis for all groups");
         
@@ -56,6 +50,7 @@ public class BenfordAnalysisService {
         
         for (VSLAGroup group : allGroups) {
             try {
+                // Each group execution encapsulates its own transactional data context safely
                 runBenfordAnalysisForGroup(group.getId());
             } catch (Exception ex) {
                 log.error("[BENFORD] Analysis failed for group {}: {}", group.getId(), ex.getMessage(), ex);
@@ -102,17 +97,24 @@ public class BenfordAnalysisService {
         Map<String, Object> batchPayload = fraudDataMapper.mapTransactionBatch(transactions);
         
         // Use standardized calculateRisk with Map payload
-        Map<String, Object> payload = fraudDataMapper.enrichWithRule(batchPayload, benfordRule.getThresholdValue().doubleValue());
+        double thresholdVal = benfordRule.getThresholdValue() != null ? benfordRule.getThresholdValue().doubleValue() : 0.45;
+        Map<String, Object> payload = fraudDataMapper.enrichWithRule(batchPayload, thresholdVal);
+        
         double riskScore = benfordFilter.calculateRisk(payload);
         
+        // Contextually derive explanation message instead of calling mutable stateful shared getters
+        String evaluationReason = riskScore >= thresholdVal 
+            ? String.format("Benford distribution variance detected anomaly threshold deviation. Score: %.4f", riskScore)
+            : "Transaction amount distribution matches standard statistical distributions.";
+
         FraudAssessment assessment = FraudAssessment.builder()
             .riskScore(riskScore)
-            .reason(benfordFilter.getReason())
-            .filterName(benfordFilter.getFilterName())
+            .reason(evaluationReason)
+            .filterName("BenfordLawFilter")
             .build();
 
         // If the dataset is anomalous, flag the GROUP (not a single transaction)
-        if (assessment.getRiskScore() >= benfordRule.getThresholdValue().doubleValue()) {
+        if (assessment.getRiskScore() >= thresholdVal) {
             log.warn("[BENFORD] Anomaly detected in group {}: score {}", groupId, assessment.getRiskScore());
             
             FraudAlert alert = FraudAlert.builder()

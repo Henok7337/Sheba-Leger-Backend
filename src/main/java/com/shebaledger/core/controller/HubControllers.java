@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
 import java.util.*;
+
 @RestController
 @RequestMapping("/v1/communication")
 @SecurityRequirement(name = "oauth2")
@@ -156,58 +157,8 @@ class CommunicationController {
         this.notificationPreferenceService = notificationPreferenceService;
     }
 }
-@RestController
-@RequestMapping("/v1/fraud")
-@SecurityRequirement(name = "oauth2")
-class FraudController {
-    private final FraudService fraudService;
 
-    @GetMapping("/dashboard")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
-    public ResponseEntity<ApiResponse<FraudDashboardResponse>> getDashboard() {
-        return ResponseEntity.ok(ApiResponse.ok(fraudService.getDashboard()));
-    }
-
-    @GetMapping("/alerts")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
-    public ResponseEntity<ApiResponse<Page<FraudAlertResponse>>> getAlerts(@RequestParam(required = false) UUID groupId, @RequestParam(required = false) String severity, @RequestParam(required = false) Boolean active, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(fraudService.getAlerts(groupId, severity, active, page, size)));
-    }
-
-    @GetMapping("/alerts/{alertId}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
-    public ResponseEntity<ApiResponse<FraudAlertResponse>> getAlertById(@PathVariable UUID alertId) {
-        return ResponseEntity.ok(ApiResponse.ok(fraudService.getAlertById(alertId)));
-    }
-
-    @PatchMapping("/alerts/{alertId}/resolve")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
-    public ResponseEntity<ApiResponse<FraudAlertResponse>> resolveAlert(@PathVariable UUID alertId, @Valid @RequestBody ResolveAlertRequest req, @AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(ApiResponse.ok(fraudService.resolveAlert(alertId, req.getResolutionNote(), jwt.getSubject())));
-    }
-
-    @PatchMapping("/members/{memberId}/block")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> blockMember(@PathVariable UUID memberId, @RequestParam(defaultValue = "Manual block by admin") String reason, @AuthenticationPrincipal Jwt jwt) {
-        fraudService.blockAccount(memberId, reason, jwt.getSubject());
-        return ResponseEntity.ok(ApiResponse.ok("Member blocked", null));
-    }
-
-    @PatchMapping("/members/{memberId}/unblock")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> unblockMember(@PathVariable UUID memberId, @AuthenticationPrincipal Jwt jwt) {
-        fraudService.unblockAccount(memberId, jwt.getSubject());
-        return ResponseEntity.ok(ApiResponse.ok("Member unblocked", null));
-    }
-
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    public FraudController(final FraudService fraudService) {
-        this.fraudService = fraudService;
-    }
-}
-
-//   SecurityController  — bridges Core Server ↔ Identity Server
+//   SecurityController — bridges Core Server ↔ Identity Server
 
 @RestController
 @RequestMapping("/v1/security")
