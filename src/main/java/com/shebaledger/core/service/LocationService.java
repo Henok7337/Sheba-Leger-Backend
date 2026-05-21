@@ -5,6 +5,7 @@ import com.shebaledger.core.dto.response.LocationResponse;
 import com.shebaledger.core.entity.*;
 import com.shebaledger.core.repository.*;
 import com.shebaledger.core.security.IdentityServerClient;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -70,9 +71,15 @@ public class LocationService {
                 .maximumMembers(maximumMembers)
                 .interestRate(interestRate)
                 .shareValue(shareValue)
-                .status(Location.LocationStatus.ACTIVE)
+                .status(resolveStatus(req.getStatus()))
                 .build();
-        loc = locationRepo.save(loc);
+        try {
+            loc = locationRepo.save(loc);
+        } catch (DataIntegrityViolationException e) {
+            log.warn("Duplicate location detected for tenant={}, region={}, subcity={}, woreda={}, kebele={}",
+                    req.getTenantId(), region, subcity, woreda, kebele);
+            throw new IllegalArgumentException("Location already exists for this tenant with the same region, subcity, woreda, and kebele");
+        }
         auditService.log(actorId, "LOCATION_CREATED", "Location", loc.getId(), null, loc.getRegion());
         regionalDistributionService.refreshAfterLocationChange();
         return toResponse(loc);
@@ -123,7 +130,7 @@ public class LocationService {
         loc.setInterestRate(interestRate);
         loc.setShareValue(shareValue);
 
-        if (req.getStatus() != null) loc.setStatus(Location.LocationStatus.valueOf(req.getStatus()));
+        if (req.getStatus() != null) loc.setStatus(resolveStatus(req.getStatus()));
         loc = locationRepo.save(loc);
         auditService.log(actorId, "LOCATION_UPDATED", "Location", id, pre, loc.getRegion());
         regionalDistributionService.refreshAfterLocationChange();
@@ -205,5 +212,21 @@ public class LocationService {
             }
         }
         return null;
+    }
+
+    private Location.LocationStatus resolveStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return Location.LocationStatus.ACTIVE;
+        }
+        try {
+            return Location.LocationStatus.valueOf(status.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid status value '{}', defaulting to ACTIVE", status);
+            return Location.LocationStatus.ACTIVE;
+        }
+    }
+
+    private String normalizeForComparison(String value) {
+        return value == null ? "" : value.trim();
     }
 }
