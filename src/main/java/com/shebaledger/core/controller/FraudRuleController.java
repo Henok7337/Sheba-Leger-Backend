@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/fraud-rules", "/v1/fraud/rules"})
+@RequestMapping({"/v1/fraud/rules"})
 @RequiredArgsConstructor
 @SecurityRequirement(name = "oauth2")
 public class FraudRuleController {
