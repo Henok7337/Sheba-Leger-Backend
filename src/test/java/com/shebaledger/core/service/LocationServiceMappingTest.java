@@ -93,15 +93,16 @@ class LocationServiceMappingTest {
         UUID tenantId = UUID.randomUUID();
         CreateLocationRequest req = CreateLocationRequest.builder()
                 .tenantId(tenantId)
-                .region("Oromia")
-                .subcity("Bole")
-                .woreda("03")
-                .kebele("04")
+                .status("ACTIVE")
                 .build();
 
         Map<String, Object> tenantResponse = Map.of(
                 "success", true,
                 "data", Map.of(
+                        "region", "Oromia",
+                        "subcity", "Bole",
+                        "woreda", "03",
+                        "kebele", "04",
                         "maxMembers", 35,
                         "interestRate", 5.50,
                         "shareValue", 120.00

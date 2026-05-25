@@ -209,6 +209,19 @@ client credentials only, loaded from your environment or `.env` file:
 | PUT    | `/{id}`    | Edit location |
 | DELETE | `/{id}`    | Delete location |
 
+#### Create/Update payload
+
+For `POST /api/v1/locations` and `PUT /api/v1/locations/{id}`, send only:
+
+```json
+{
+  "tenantId": "91bc20ea-4f77-4abc-a4d0-eeb30f481b3",
+  "status": "ACTIVE"
+}
+```
+
+The backend uses `tenantId` to fetch `region`, `subcity`, `woreda`, `kebele`, `maxMembers`, `interestRate`, and `shareValue` from the Identity Server, then saves the location record.
+
 ### Fraud Monitoring  `/api/v1/fraud`
 
 | Method | Path | Description |
