@@ -44,8 +44,8 @@ spring:
   datasource:
     # Core Server connects to sheba_core — NOT sheba_identity.
     # Override any of these with environment variables or -D flags.
-    url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://localhost:5432/sheba_core}}
-    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:sheba_core}}
+    url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://localhost:5432/sheba_identity}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:sheba_identity}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASS:BSIS_PWD}}
     hikari:
       pool-name: ShebaLedgerCorePool
