@@ -46,10 +46,12 @@ class LocationServiceMappingTest {
 
     @Test
     void toResponse_ShouldFetchGroupNameFromIdentityServer_WhenNameStartsWithLocalDB() {
+        UUID tenantId = UUID.randomUUID();
         UUID groupId = UUID.randomUUID();
         String region = "Local DB Location " + groupId;
         Location loc = Location.builder()
                 .id(UUID.randomUUID())
+                .tenantId(tenantId)
                 .region(region)
                 .status(Location.LocationStatus.ACTIVE)
                 .build();
@@ -60,9 +62,9 @@ class LocationServiceMappingTest {
                 "data", Map.of("groupName", "New VSLA Group")
         )));
 
-        when(locationRepo.findAll()).thenReturn(Collections.singletonList(loc));
+        when(locationRepo.findByTenantId(tenantId)).thenReturn(Collections.singletonList(loc));
 
-        var responses = locationService.getAllLocations(null, null, null);
+        var responses = locationService.getAllLocations(tenantId, null, null);
 
         assertEquals(1, responses.size());
         assertEquals(region, responses.get(0).getRegion());
@@ -70,19 +72,21 @@ class LocationServiceMappingTest {
 
     @Test
     void toResponse_ShouldUseOriginalName_WhenIdentityServerFails() {
+        UUID tenantId = UUID.randomUUID();
         UUID groupId = UUID.randomUUID();
         String originalName = "Local DB Location " + groupId;
         Location loc = Location.builder()
                 .id(UUID.randomUUID())
+                .tenantId(tenantId)
                 .region(originalName)
                 .status(Location.LocationStatus.ACTIVE)
                 .build();
 
         when(groupRepo.findByLocationId(loc.getId())).thenReturn(Collections.emptyList());
         when(identityServerClient.getTenantById(groupId)).thenReturn(Optional.empty());
-        when(locationRepo.findAll()).thenReturn(Collections.singletonList(loc));
+        when(locationRepo.findByTenantId(tenantId)).thenReturn(Collections.singletonList(loc));
 
-        var responses = locationService.getAllLocations(null, null, null);
+        var responses = locationService.getAllLocations(tenantId, null, null);
 
         assertEquals(1, responses.size());
         assertEquals(originalName, responses.get(0).getRegion());
