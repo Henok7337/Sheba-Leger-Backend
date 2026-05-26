@@ -174,19 +174,18 @@ public class LocationService {
     }
 
     public List<LocationResponse> getAllLocations(UUID tenantId, String region, String status) {
+        // Security fix: Require tenantId filter - prevent exposing all locations across all tenants
+        if (tenantId == null) {
+            throw new IllegalArgumentException("tenantId is required to retrieve locations. Provide it to prevent exposing sensitive data.");
+        }
+
         List<Location> locs;
-        if (tenantId != null && status != null) {
+        if (status != null) {
             locs = locationRepo.findByTenantIdAndStatus(tenantId, Location.LocationStatus.valueOf(status));
-        } else if (tenantId != null && region != null) {
-            locs = locationRepo.findByTenantIdAndRegion(tenantId, region);
-        } else if (tenantId != null) {
-            locs = locationRepo.findByTenantId(tenantId);
-        } else if (status != null) {
-            locs = locationRepo.findByStatus(Location.LocationStatus.valueOf(status));
         } else if (region != null) {
-            locs = locationRepo.findByRegion(region);
+            locs = locationRepo.findByTenantIdAndRegion(tenantId, region);
         } else {
-            locs = locationRepo.findAll();
+            locs = locationRepo.findByTenantId(tenantId);
         }
         return locs.stream().map(this::toResponse).collect(Collectors.toList());
     }

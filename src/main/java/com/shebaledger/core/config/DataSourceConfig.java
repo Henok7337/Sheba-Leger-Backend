@@ -25,16 +25,16 @@ public class DataSourceConfig {
     @Primary
     public DataSource dataSource(Environment env) {
 
-        // ── Resolve JDBC URL ──────────────────────────────────────────────
+    
         String url = firstNonBlank(
                 env.getProperty("spring.datasource.url"),
                 env.getProperty("SPRING_DATASOURCE_URL"),
                 env.getProperty("DB_URL"),
-                // Default: core server always uses sheba_core, never sheba_identity
+            
                 "jdbc:postgresql://localhost:5432/sheba_core"
         );
 
-        // ── H2 fast-path (test profile) ───────────────────────────────────
+
         if (url != null && url.startsWith("jdbc:h2:")) {
             String u = firstNonBlank(env.getProperty("spring.datasource.username"),
                                      env.getProperty("SPRING_DATASOURCE_USERNAME"), "sa");
@@ -45,8 +45,7 @@ public class DataSourceConfig {
             return managedDataSource;
         }
 
-        // ── Credential resolution — Core Server credentials only ──────────
-        // Use configured credentials from application.yml or environment variables.
+
         String username = firstNonBlank(env.getProperty("spring.datasource.username"),
                               env.getProperty("SPRING_DATASOURCE_USERNAME"),
                               env.getProperty("DB_USER"));
@@ -72,9 +71,8 @@ public class DataSourceConfig {
             }
         }
 
-        // ── Local fallback: use in-memory H2 so the app can still boot when
-        // PostgreSQL is unavailable during development.
-        String h2Url = "jdbc:h2:mem:sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS public";
+        
+        String h2Url = "jdbc:h2:file:./sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS public";
         managedDataSource = buildPool(h2Url, "sa", "");
         return managedDataSource;
 
@@ -98,7 +96,6 @@ public class DataSourceConfig {
         config.setConnectionTimeout(30_000L);
         config.setIdleTimeout(600_000L);
         config.setMaxLifetime(1_800_000L);
-        // Fail fast during startup if DB is unreachable; -1 disables the wait.
         config.setInitializationFailTimeout(-1);
         return new HikariDataSource(config);
     }
