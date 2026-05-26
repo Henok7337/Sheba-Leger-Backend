@@ -65,7 +65,7 @@ export DB_NAME=sheba_core
 
 ```sql
 CREATE DATABASE sheba_core;
-CREATE USER sheba WITH PASSWORD :'DB_PASSWORD';
+CREATE USER sheba WITH PASSWORD 'your_secure_db_password';
 GRANT ALL PRIVILEGES ON DATABASE sheba_core TO sheba;
 ```
 
@@ -103,10 +103,10 @@ export REPORT_TEMP_DIR=/tmp/sheba-reports
 mvn spring-boot:run
 ```
 
-By default the Core Server now boots with the `local` profile, which uses a
-file-based H2 database at `./data/sheba_core_local` so saved data, including
-locations, survives restarts. Flyway and Quartz remain disabled for fast
-startup without PostgreSQL or Redis.
+By default the Core Server now boots with the `local` profile, which prefers
+PostgreSQL when it is available and falls back to an in-memory H2 database if
+the local PostgreSQL instance is unavailable. Flyway and Quartz remain disabled
+for fast startup without PostgreSQL or Redis.
 
 ### 4. Swagger UI
 

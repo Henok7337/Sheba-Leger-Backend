@@ -24,27 +24,33 @@ public class DataSourceConfig {
     @Bean
     @Primary
     public DataSource dataSource(Environment env) {
-
-    
         String url = firstNonBlank(
                 env.getProperty("spring.datasource.url"),
                 env.getProperty("SPRING_DATASOURCE_URL"),
                 env.getProperty("DB_URL"),
-            
                 "jdbc:postgresql://localhost:5432/sheba_core"
         );
 
-
-        if (url != null && url.startsWith("jdbc:h2:")) {
+        if (isH2Url(url)) {
             String u = firstNonBlank(env.getProperty("spring.datasource.username"),
                                      env.getProperty("SPRING_DATASOURCE_USERNAME"), "sa");
             String p = firstNonBlank(env.getProperty("spring.datasource.password"),
                                      env.getProperty("SPRING_DATASOURCE_PASSWORD"), "");
-            log.info("Using H2 datasource for local/test profile");
-            managedDataSource = buildPool(url, u, p);
-            return managedDataSource;
+            HikariDataSource ds = buildPool(url, u, p);
+            try (Connection ignored = ds.getConnection()) {
+                log.info("Using H2 datasource at '{}'", url);
+                managedDataSource = ds;
+                return managedDataSource;
+            } catch (SQLException ex) {
+                ds.close();
+                if (isFileBasedH2(url)) {
+                    log.warn("File-based H2 datasource at '{}' is unavailable or corrupted. Falling back to in-memory H2.", url, ex);
+                    managedDataSource = buildFallbackH2DataSource();
+                    return managedDataSource;
+                }
+                throw new IllegalStateException("H2 datasource is unreachable", ex);
+            }
         }
-
 
         String username = firstNonBlank(env.getProperty("spring.datasource.username"),
                               env.getProperty("SPRING_DATASOURCE_USERNAME"),
@@ -71,11 +77,8 @@ public class DataSourceConfig {
             }
         }
 
-        
-        String h2Url = "jdbc:h2:file:./sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS public";
-        managedDataSource = buildPool(h2Url, "sa", "");
+        managedDataSource = buildFallbackH2DataSource();
         return managedDataSource;
-
     }
 
     @PreDestroy
@@ -98,6 +101,20 @@ public class DataSourceConfig {
         config.setMaxLifetime(1_800_000L);
         config.setInitializationFailTimeout(-1);
         return new HikariDataSource(config);
+    }
+
+    private HikariDataSource buildFallbackH2DataSource() {
+        String h2Url = "jdbc:h2:mem:sheba_core_local;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;INIT=CREATE SCHEMA IF NOT EXISTS public";
+        log.info("Using in-memory H2 datasource for local development");
+        return buildPool(h2Url, "sa", "");
+    }
+
+    private static boolean isH2Url(String url) {
+        return url != null && url.startsWith("jdbc:h2:");
+    }
+
+    private static boolean isFileBasedH2(String url) {
+        return url != null && url.startsWith("jdbc:h2:file:");
     }
 
     private static String firstNonBlank(String... values) {
