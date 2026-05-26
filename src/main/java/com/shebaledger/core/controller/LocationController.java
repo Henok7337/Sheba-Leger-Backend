@@ -69,7 +69,7 @@ public class LocationController {
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'NGO_ADMIN', 'SECRETARY', 'TREASURER', 'MEMBER')")
     public ResponseEntity<ApiResponse<List<LocationResponse>>> getLocations(
-            @RequestParam(required = false) UUID tenantId,
+            @RequestParam UUID tenantId,
             @RequestParam(required = false) String region,
             @RequestParam(required = false) String status
     ) {

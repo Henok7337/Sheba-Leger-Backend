@@ -38,11 +38,11 @@ spring:
         order_inserts: true
         order_updates: true
   flyway:
-    enabled: false
-    locations: classpath:db/migration
-    baseline-on-migrate: true
-    baseline-version: 0
-    repair-on-migrate: true
+     enabled: true
+     locations: classpath:db/migration
+     baseline-on-migrate: true
+     baseline-version: 0
+     repair-on-migrate: true
   quartz:
     enabled: false
     auto-startup: false

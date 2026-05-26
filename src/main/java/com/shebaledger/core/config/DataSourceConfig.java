@@ -72,9 +72,9 @@ public class DataSourceConfig {
             }
         }
 
-        // ── Local fallback: use in-memory H2 so the app can still boot when
+        // ── Local fallback: use file-based H2 so the app can still boot and persist data when
         // PostgreSQL is unavailable during development.
-        String h2Url = "jdbc:h2:mem:sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS public";
+        String h2Url = "jdbc:h2:file:./sheba_core;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS public";
         managedDataSource = buildPool(h2Url, "sa", "");
         return managedDataSource;
 
