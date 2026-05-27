@@ -162,6 +162,32 @@ public class IdentityServerClient {
     }
 
     /**
+     * Returns a specific user's details from the Identity Server.
+     * Unwraps the ApiResponse{@code <data>} wrapper when present.
+     */
+    @SuppressWarnings("unchecked")
+    public Optional<Map<String, Object>> getUserById(String userId) {
+        if (userId == null || userId.isBlank()) return Optional.empty();
+        try {
+            ResponseEntity<Map<String, Object>> response = get("/v1/admin/users/" + userId, mapType());
+            Map<String, Object> body = response.getBody();
+            if (body == null) return Optional.empty();
+            // Unwrap ApiResponse wrapper if present
+            if (body.get("data") instanceof Map<?, ?> data) {
+                return Optional.of((Map<String, Object>) data);
+            }
+            // Direct object (not wrapped)
+            if (body.containsKey("id")) {
+                return Optional.of(body);
+            }
+            return Optional.empty();
+        } catch (Exception ex) {
+            log.debug("Failed to fetch user {} from identity server: {}", userId, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
      * Returns a specific group's details from the Identity Server.
      */
     public Optional<Map<String, Object>> getGroupById(UUID groupId) {
@@ -196,6 +222,38 @@ public class IdentityServerClient {
                 .body(body)
                 .retrieve()
                 .toEntity(mapType());
+    }
+
+    /**
+     * Fetches all users for a given tenant from the Identity Server.
+     * Returns the unwrapped {@code data} list from the ApiResponse wrapper,
+     * each entry being a map of user fields (id, fullName, roles, totalSavings, …).
+     * Returns an empty list on any error so callers can fall back gracefully.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> fetchUsersByTenant(UUID tenantId) {
+        if (tenantId == null) return List.of();
+        try {
+            ResponseEntity<Map<String, Object>> response = restClient.get()
+                    .uri(identityBaseUrl + "/api/v1/users")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + getClientCredentialsToken())
+                    .header("X-Tenant-ID", tenantId.toString())
+                    .retrieve()
+                    .toEntity(mapType());
+            Map<String, Object> body = response.getBody();
+            if (body == null) return List.of();
+            Object data = body.get("data");
+            if (data instanceof List<?> list) {
+                return list.stream()
+                        .filter(item -> item instanceof Map)
+                        .map(item -> (Map<String, Object>) item)
+                        .toList();
+            }
+            return List.of();
+        } catch (Exception ex) {
+            log.warn("Failed to fetch users for tenant {} from Identity Server: {}", tenantId, ex.getMessage());
+            return List.of();
+        }
     }
 
     public Optional<Integer> fetchMemberCreditScore(String identityUserId) {

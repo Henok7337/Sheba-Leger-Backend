@@ -120,6 +120,26 @@ public class MeetingResponseModels {
     ) {
     }
 
+    public record ShareoutMemberPayout(
+            UUID memberId,
+            String identityUserId,
+            String fullName,
+            BigDecimal totalShares,
+            BigDecimal shareValue,
+            BigDecimal payout
+    ) {
+    }
+
+    public record InitiateShareoutResponse(
+            UUID meetingId,
+            UUID groupId,
+            BigDecimal shareValue,
+            BigDecimal totalDistributed,
+            Instant executedAt,
+            List<ShareoutMemberPayout> payouts
+    ) {
+    }
+
     private MeetingResponseModels() {
     }
 }

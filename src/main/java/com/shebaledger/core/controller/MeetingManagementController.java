@@ -101,6 +101,15 @@ public class MeetingManagementController {
         return ResponseEntity.ok(ApiResponse.ok("Attendance updated", meetingService.markAttendance(meetingId, req, jwt.getSubject())));
     }
 
+    @PostMapping("/{meetingId}/shareout/initiate")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER')")
+    public ResponseEntity<ApiResponse<MeetingResponseModels.InitiateShareoutResponse>> initiateShareout(
+            @PathVariable UUID meetingId,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok("Share-out initiated", meetingService.initiateShareout(meetingId, jwt.getSubject())));
+    }
+
     @PostMapping("/{meetingId}/close")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> closeMeeting(@PathVariable UUID meetingId) {
