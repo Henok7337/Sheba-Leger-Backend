@@ -8,11 +8,16 @@ cors:
   max-age: 3600
 
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration
+      - org.springframework.ai.autoconfigure.model.ollama.OllamaAutoConfiguration
   datasource:
-    url: jdbc:postgresql://localhost:5432/sheba_core
-    driver-class-name: org.postgresql.Driver
-    username: sheba_core
-    password: BSIS_PWD
+    # Local development uses an in-memory H2 database so the app can boot without PostgreSQL.
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:file:./data/sheba_core;MODE=PostgreSQL;DATABASE_TO_UPPER=false;INIT=CREATE SCHEMA IF NOT EXISTS public
+    username: sa
+    password:
     hikari:
       pool-name: ShebaLedgerCorePool
       maximum-pool-size: 20
@@ -30,7 +35,7 @@ spring:
       ddl-auto: update
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        dialect: org.hibernate.dialect.H2Dialect
         format_sql: true
         default_schema: public
         jdbc:
@@ -38,32 +43,20 @@ spring:
         order_inserts: true
         order_updates: true
   flyway:
-     enabled: true
-     locations: classpath:db/migration
-     baseline-on-migrate: true
-     baseline-version: 0
-     repair-on-migrate: true
+    enabled: false
   quartz:
     enabled: false
     auto-startup: false
   cache:
     type: caffeine
   ai:
-    enabled: true
+    enabled: false
     ollama:
-      base-url: http://localhost:11434
-      chat:
-        model: llama3.1:latest
-        options:
-          temperature: 0.3
-          num-ctx: 32768
+      enabled: false
     vectorstore:
-      enabled: true
+      enabled: false
       pgvector:
-        initialize-schema: true
-        index-type: HNSW
-        distance-type: COSINE_DISTANCE
-        dimensions: 768
+        enabled: false
   data:
     redis:
       host: localhost
@@ -94,7 +87,7 @@ identity-server:
   swagger-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/swagger-ui/index.html
 
 africas-talking:
-  api-key: sandbox
+  api-key: your-api-key
   username: sandbox
   sender-id: TEST
 

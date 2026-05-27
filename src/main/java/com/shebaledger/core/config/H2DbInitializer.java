@@ -1,9 +1,11 @@
 package com.shebaledger.core.config;
 
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.core.env.Environment;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -14,13 +16,21 @@ import java.util.Objects;
 @Slf4j
 public class H2DbInitializer implements CommandLineRunner {
     private final JdbcTemplate jdbcTemplate;
+    private final Environment environment;
 
-    public H2DbInitializer(JdbcTemplate jdbcTemplate) {
+    public H2DbInitializer(JdbcTemplate jdbcTemplate, Environment environment) {
         this.jdbcTemplate = jdbcTemplate;
+        this.environment = environment;
     }
 
     @Override
-    public void run(String... args) {
+    public void run(@NonNull String @NonNull... args) {
+        String url = environment.getProperty("spring.datasource.url");
+        if (url == null || !url.startsWith("jdbc:h2:")) {
+            log.debug("Skipping legacy H2 schema adjustments because datasource URL is not H2: {}", url);
+            return;
+        }
+
         log.info("Checking database schema for local H2 fixes...");
         
         // 1. Drop obsolete location_name if it exists

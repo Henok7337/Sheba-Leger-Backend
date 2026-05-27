@@ -1,10 +1,13 @@
 spring:
+  datasource:
+    # PostgreSQL is REQUIRED - explicitly enforce it in production
+    driver-class-name: org.postgresql.Driver
   threads:
     virtual:
       enabled: true
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
   redis:
     ssl:
       enabled: true

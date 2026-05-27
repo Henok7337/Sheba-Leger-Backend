@@ -304,10 +304,14 @@ public class CommunicationService {
             }
         } catch (Exception ex) {
             log.error("SMS send failed: {}", ex.getMessage());
-            record.setStatus(SmsSendRecord.SmsSendStatus.FAILED);
-            record.setErrorDetail(ex.getMessage());
-            record.setCompletedAt(Instant.now());
-            smsSendRecordRepository.save(record);
+            try {
+                record.setStatus(SmsSendRecord.SmsSendStatus.FAILED);
+                record.setErrorDetail(ex.getMessage());
+                record.setCompletedAt(Instant.now());
+                smsSendRecordRepository.save(record);
+            } catch (Exception saveEx) {
+                log.error("Failed to persist failure status for SMS record: {}", saveEx.getMessage());
+            }
             result.put("status", "FAILED");
             result.put("error", ex.getMessage());
         }
