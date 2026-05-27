@@ -57,7 +57,7 @@ spring:
       port: 6379
 
 africas-talking:
-  api-key: atsk_ed97ca53b67849a77d489727acb85f473b3dabd55929e37e7aca8cc664cfccaf1fdfde90
+  api-key: your-api-key
   username: sandbox
   sender-id: TEST
 

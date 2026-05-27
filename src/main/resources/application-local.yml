@@ -15,7 +15,7 @@ spring:
   datasource:
     # Local development uses an in-memory H2 database so the app can boot without PostgreSQL.
     driver-class-name: org.h2.Driver
-    url: jdbc:h2:mem:sheba_core;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_UPPER=false;INIT=CREATE SCHEMA IF NOT EXISTS public
+    url: jdbc:h2:file:./data/sheba_core;MODE=PostgreSQL;DATABASE_TO_UPPER=false;INIT=CREATE SCHEMA IF NOT EXISTS public
     username: sa
     password:
     hikari:
@@ -87,7 +87,7 @@ identity-server:
   swagger-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/swagger-ui/index.html
 
 africas-talking:
-  api-key: atsk_ed97ca53b67849a77d489727acb85f473b3dabd55929e37e7aca8cc664cfccaf1fdfde90
+  api-key: your-api-key
   username: sandbox
   sender-id: TEST
 
