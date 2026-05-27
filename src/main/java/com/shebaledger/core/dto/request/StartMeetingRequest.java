@@ -6,6 +6,7 @@ import java.util.UUID;
 
 public record StartMeetingRequest(
         @NotNull UUID groupId,
+        UUID tenantId,
         String confirmationMessage
 ) {
 }

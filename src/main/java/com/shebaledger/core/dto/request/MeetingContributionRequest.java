@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 public record MeetingContributionRequest(
-        @NotNull UUID memberId,
+        @NotNull UUID id,
         @NotNull @DecimalMin("0.01") BigDecimal amount
 ) {
 }

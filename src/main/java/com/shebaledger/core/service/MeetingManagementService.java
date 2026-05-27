@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class MeetingManagementService {
@@ -71,9 +73,12 @@ public class MeetingManagementService {
                 : "Are you sure you want to start the meeting?");
 
         Meeting saved = meetingRepository.save(meeting);
-        List<MeetingResponseModels.MeetingMemberView> members = memberRepository.findByGroup_Id(group.getId()).stream()
-                .map(this::toMeetingMemberView)
-                .toList();
+
+        List<MeetingResponseModels.MeetingMemberView> members = req.tenantId() != null
+                ? buildMemberViewsFromIdentityServer(req.tenantId(), group.getId())
+                : memberRepository.findByGroup_Id(group.getId()).stream()
+                        .map(this::toMeetingMemberView)
+                        .toList();
 
         return new MeetingResponseModels.MeetingStartResponse(
                 saved.getId(),
@@ -88,8 +93,8 @@ public class MeetingManagementService {
     public MeetingResponseModels.MeetingContributionResponse addContribution(UUID meetingId,
                                                                              MeetingContributionRequest req) {
         Meeting meeting = getOpenMeeting(meetingId);
-        Member member = memberRepository.findById(req.memberId())
-                .orElseThrow(() -> new EntityNotFoundException("Member not found"));
+        Member member = memberRepository.findByIdentityUserId(req.id().toString())
+                .orElseThrow(() -> new EntityNotFoundException("No member found for identity id: " + req.id()));
 
         if (!member.getGroup().getId().equals(meeting.getGroup().getId())) {
             throw new IllegalArgumentException("Member is not in this meeting's group");
@@ -158,9 +163,51 @@ public class MeetingManagementService {
     @Transactional(readOnly = true)
     public MeetingResponseModels.MeetingShareoutResponse getMeetingShareout(UUID meetingId) {
         Meeting meeting = assertMeetingExists(meetingId);
+        UUID groupId = meeting.getGroup().getId();
         BigDecimal shareValue = meeting.getGroup().getShareValue();
-        List<MeetingResponseModels.MemberShareoutResponse> members = memberRepository.findByGroup_Id(meeting.getGroup().getId())
-                .stream()
+
+        UUID tenantId = meeting.getGroup().getLocation() != null
+                ? meeting.getGroup().getLocation().getTenantId() : null;
+
+        List<MeetingResponseModels.MemberShareoutResponse> members;
+
+        if (tenantId != null) {
+            List<Map<String, Object>> allIsUsers = identityServerClient.fetchUsersByTenant(tenantId);
+            String tenantIdStr = tenantId.toString();
+            List<Map<String, Object>> tenantUsers = allIsUsers.stream()
+                    .filter(u -> {
+                        Object t = u.get("tenantId");
+                        return t != null && tenantIdStr.equals(t.toString());
+                    })
+                    .toList();
+
+            if (!tenantUsers.isEmpty()) {
+                Map<String, Member> localByIdentityId = memberRepository.findByGroup_Id(groupId).stream()
+                        .collect(Collectors.toMap(Member::getIdentityUserId, Function.identity(), (a, b) -> a));
+
+                members = tenantUsers.stream()
+                        .filter(u -> u.get("id") != null)
+                        .map(u -> {
+                            String isUserId = u.get("id").toString();
+                            Member local = localByIdentityId.get(isUserId);
+                            String fullName = u.getOrDefault("fullName", "Unknown") != null
+                                    ? u.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+                            BigDecimal shares = local != null ? local.getTotalShares() : BigDecimal.ZERO;
+                            return new MeetingResponseModels.MemberShareoutResponse(
+                                    local != null ? local.getId() : null,
+                                    fullName,
+                                    shares,
+                                    shareValue,
+                                    shares.multiply(shareValue)
+                            );
+                        })
+                        .toList();
+                return new MeetingResponseModels.MeetingShareoutResponse(meetingId, shareValue, members);
+            }
+        }
+
+        // Fallback: local members only
+        members = memberRepository.findByGroup_Id(groupId).stream()
                 .map(m -> new MeetingResponseModels.MemberShareoutResponse(
                         m.getId(),
                         m.getFullName(),
@@ -169,7 +216,6 @@ public class MeetingManagementService {
                         m.getTotalShares().multiply(shareValue)
                 ))
                 .toList();
-
         return new MeetingResponseModels.MeetingShareoutResponse(meetingId, shareValue, members);
     }
 
@@ -213,8 +259,8 @@ public class MeetingManagementService {
     public MeetingResponseModels.MeetingLoanProcessingResponse processLoan(UUID meetingId,
                                                                            MeetingLoanProcessingRequest req) {
         Meeting meeting = getOpenMeeting(meetingId);
-        Member member = memberRepository.findById(req.memberId())
-                .orElseThrow(() -> new EntityNotFoundException("Member not found"));
+        Member member = memberRepository.findByIdentityUserId(req.id().toString())
+                .orElseThrow(() -> new EntityNotFoundException("No member found for identity id: " + req.id()));
         if (!member.getGroup().getId().equals(meeting.getGroup().getId())) {
             throw new IllegalArgumentException("Member is not in this meeting's group");
         }
@@ -246,9 +292,64 @@ public class MeetingManagementService {
         Meeting meeting = assertMeetingExists(meetingId);
         UUID groupId = meeting.getGroup().getId();
 
-        // Query the aggregate member totals directly in the database instead of loading all rows into memory.
-        List<MemberRepository.MemberAccordionTotals> totals = memberRepository.findAccordionTotalsByGroupIdAndMeetingId(groupId, meetingId);
+        UUID tenantId = meeting.getGroup().getLocation() != null
+                ? meeting.getGroup().getLocation().getTenantId() : null;
 
+        if (tenantId != null) {
+            List<Map<String, Object>> allIsUsers = identityServerClient.fetchUsersByTenant(tenantId);
+            String tenantIdStr = tenantId.toString();
+            List<Map<String, Object>> tenantUsers = allIsUsers.stream()
+                    .filter(u -> {
+                        Object t = u.get("tenantId");
+                        return t != null && tenantIdStr.equals(t.toString());
+                    })
+                    .toList();
+
+            if (!tenantUsers.isEmpty()) {
+                List<MemberRepository.MemberAccordionTotals> totals =
+                        memberRepository.findAccordionTotalsByGroupIdAndMeetingId(groupId, meetingId);
+                Map<String, MemberRepository.MemberAccordionTotals> localByIdentityId = totals.stream()
+                        .filter(t -> t.getIdentityUserId() != null)
+                        .collect(Collectors.toMap(MemberRepository.MemberAccordionTotals::getIdentityUserId,
+                                Function.identity(), (a, b) -> a));
+
+                List<String> isUserIds = tenantUsers.stream()
+                        .filter(u -> u.get("id") != null)
+                        .map(u -> u.get("id").toString())
+                        .toList();
+                Map<String, Integer> creditScores = identityServerClient.fetchMemberCreditScoresBatch(isUserIds);
+
+                List<MeetingResponseModels.MemberAccordionResponse> rows = tenantUsers.stream()
+                        .filter(u -> u.get("id") != null)
+                        .map(u -> {
+                            String isUserId = u.get("id").toString();
+                            MemberRepository.MemberAccordionTotals local = localByIdentityId.get(isUserId);
+                            String fullName = u.getOrDefault("fullName", "Unknown") != null
+                                    ? u.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+                            Integer consistencyScore = local != null ? local.getConsistencyScore() : null;
+                            Integer risk = creditScores.getOrDefault(isUserId, consistencyScore);
+                            BigDecimal contribution = local != null && local.getTotalContribution() != null
+                                    ? local.getTotalContribution() : BigDecimal.ZERO;
+                            long activeLoans = local != null && local.getActiveLoanCount() != null
+                                    ? local.getActiveLoanCount() : 0L;
+                            return new MeetingResponseModels.MemberAccordionResponse(
+                                    local != null ? local.getMemberId() : null,
+                                    fullName,
+                                    contribution,
+                                    risk,
+                                    toRiskBand(risk),
+                                    activeLoans
+                            );
+                        })
+                        .toList();
+
+                return new MeetingResponseModels.MeetingAccordionResponse(meetingId, rows);
+            }
+        }
+
+        // Fallback: local members only
+        List<MemberRepository.MemberAccordionTotals> totals =
+                memberRepository.findAccordionTotalsByGroupIdAndMeetingId(groupId, meetingId);
         List<String> identityUserIds = totals.stream()
                 .map(MemberRepository.MemberAccordionTotals::getIdentityUserId)
                 .filter(java.util.Objects::nonNull)
@@ -260,7 +361,6 @@ public class MeetingManagementService {
                     Integer risk = creditScores.getOrDefault(member.getIdentityUserId(), member.getConsistencyScore());
                     long activeLoans = member.getActiveLoanCount() != null ? member.getActiveLoanCount() : 0L;
                     BigDecimal contribution = member.getTotalContribution() != null ? member.getTotalContribution() : BigDecimal.ZERO;
-
                     return new MeetingResponseModels.MemberAccordionResponse(
                             member.getMemberId(),
                             member.getFullName(),
@@ -280,10 +380,11 @@ public class MeetingManagementService {
                                                                           MeetingAttendanceRequest req,
                                                                           String actorId) {
         Meeting meeting = getOpenMeeting(meetingId);
-        Member member = memberRepository.findByIdentityUserId(req.identityUserId())
-                .orElseThrow(() -> new EntityNotFoundException("Member identity not found"));
+        String identityUserId = req.id().toString();
+        Member member = memberRepository.findByIdentityUserId(identityUserId)
+                .orElseGet(() -> autoRegisterMemberFromIdentityServer(identityUserId, meeting));
         if (!member.getGroup().getId().equals(meeting.getGroup().getId())) {
-            throw new IllegalArgumentException("Identity member is not in this meeting's group");
+            throw new IllegalArgumentException("Member is not in this meeting's group");
         }
 
         MeetingAttendance attendance = attendanceRepository.findByMeeting_IdAndMember_Id(meetingId, member.getId())
@@ -300,6 +401,92 @@ public class MeetingManagementService {
                 member.getIdentityUserId(),
                 saved.getStatus()
         );
+    }
+
+    @Transactional
+    public MeetingResponseModels.InitiateShareoutResponse initiateShareout(UUID meetingId, String actorId) {
+        Meeting meeting = getOpenMeeting(meetingId);
+        VSLAGroup group = meeting.getGroup();
+        BigDecimal shareValue = group.getShareValue();
+        UUID groupId = group.getId();
+
+        UUID tenantId = group.getLocation() != null ? group.getLocation().getTenantId() : null;
+
+        // Build member list — IS-first, local fallback
+        List<Map<String, Object>> isUsers = tenantId != null
+                ? identityServerClient.fetchUsersByTenant(tenantId).stream()
+                        .filter(u -> {
+                            Object t = u.get("tenantId");
+                            return t != null && tenantId.toString().equals(t.toString());
+                        }).toList()
+                : List.of();
+
+        // Always need local records for financial data and transaction creation
+        Map<String, Member> localByIdentityId = memberRepository.findByGroup_Id(groupId).stream()
+                .collect(Collectors.toMap(Member::getIdentityUserId, Function.identity(), (a, b) -> a));
+
+        Instant now = Instant.now();
+        List<MeetingResponseModels.ShareoutMemberPayout> payouts;
+
+        if (!isUsers.isEmpty()) {
+            payouts = isUsers.stream()
+                    .filter(u -> u.get("id") != null)
+                    .map(u -> {
+                        String isUserId = u.get("id").toString();
+                        Member local = localByIdentityId.get(isUserId);
+                        String fullName = u.getOrDefault("fullName", "Unknown") != null
+                                ? u.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+                        BigDecimal shares = local != null ? local.getTotalShares() : BigDecimal.ZERO;
+                        BigDecimal payout = shares.multiply(shareValue);
+
+                        if (local != null && shares.compareTo(BigDecimal.ZERO) > 0) {
+                            transactionRepository.save(Transaction.builder()
+                                    .group(group).member(local).meeting(meeting)
+                                    .amount(payout).type(Transaction.TransactionType.SHARE_OUT)
+                                    .transactionTimestamp(now).originDevice("MEETING_API").build());
+                            local.setTotalShares(BigDecimal.ZERO);
+                            local.setTotalSavings(BigDecimal.ZERO);
+                            memberRepository.save(local);
+                        }
+
+                        return new MeetingResponseModels.ShareoutMemberPayout(
+                                local != null ? local.getId() : null,
+                                isUserId, fullName, shares, shareValue, payout);
+                    }).toList();
+        } else {
+            payouts = memberRepository.findByGroup_Id(groupId).stream()
+                    .map(m -> {
+                        BigDecimal payout = m.getTotalShares().multiply(shareValue);
+                        if (m.getTotalShares().compareTo(BigDecimal.ZERO) > 0) {
+                            transactionRepository.save(Transaction.builder()
+                                    .group(group).member(m).meeting(meeting)
+                                    .amount(payout).type(Transaction.TransactionType.SHARE_OUT)
+                                    .transactionTimestamp(now).originDevice("MEETING_API").build());
+                            m.setTotalShares(BigDecimal.ZERO);
+                            m.setTotalSavings(BigDecimal.ZERO);
+                            memberRepository.save(m);
+                        }
+                        return new MeetingResponseModels.ShareoutMemberPayout(
+                                m.getId(), m.getIdentityUserId(), m.getFullName(),
+                                m.getTotalShares(), shareValue, payout);
+                    }).toList();
+        }
+
+        BigDecimal totalDistributed = payouts.stream()
+                .map(MeetingResponseModels.ShareoutMemberPayout::payout)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Reset group capital and close the meeting
+        group.setTotalCapital(BigDecimal.ZERO);
+        groupRepository.save(group);
+        regionalDistributionService.refreshAfterGroupChange();
+
+        meeting.setStatus(Meeting.MeetingStatus.CLOSED);
+        meeting.setClosedAt(now);
+        meetingRepository.save(meeting);
+
+        return new MeetingResponseModels.InitiateShareoutResponse(
+                meetingId, groupId, shareValue, totalDistributed, now, payouts);
     }
 
     @Transactional
@@ -408,6 +595,127 @@ public class MeetingManagementService {
                 meeting.getStartedAt(),
                 meeting.getClosedAt()
         );
+    }
+
+    /**
+     * Fetches the IS user and creates a local Member stub so that attendance
+     * can be recorded for users who exist in IS but not yet in the local DB.
+     * The stub is assigned to the meeting's group and uses a placeholder phone
+     * number derived from the identity user id.
+     */
+    private Member autoRegisterMemberFromIdentityServer(String identityUserId, Meeting meeting) {
+        // Try direct user lookup first
+        java.util.Optional<Map<String, Object>> isUserOpt =
+                identityServerClient.getUserById(identityUserId);
+
+        // Fallback: scan the tenant's user list when direct lookup is unavailable
+        if (isUserOpt.isEmpty()) {
+            UUID tenantId = meeting.getGroup().getLocation() != null
+                    ? meeting.getGroup().getLocation().getTenantId() : null;
+            if (tenantId != null) {
+                isUserOpt = identityServerClient.fetchUsersByTenant(tenantId).stream()
+                        .filter(u -> u.get("id") != null && identityUserId.equals(u.get("id").toString()))
+                        .findFirst();
+            }
+        }
+
+        Map<String, Object> isUser = isUserOpt.orElseThrow(() ->
+                new EntityNotFoundException("No member found for identity id: " + identityUserId));
+
+        String fullName = isUser.getOrDefault("fullName", "Unknown") != null
+                ? isUser.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+
+        // Placeholder phone — max 20 chars, unique per identity user id
+        String phone = "IS" + identityUserId.replace("-", "").substring(0, 18);
+
+        Member stub = Member.builder()
+                .identityUserId(identityUserId)
+                .fullName(fullName)
+                .phoneNumber(phone)
+                .group(meeting.getGroup())
+                .status(Member.MemberStatus.ACTIVE)
+                .build();
+
+        return memberRepository.save(stub);
+    }
+
+    /**
+     * Fetches all users belonging to {@code tenantId} from the Identity Server
+     * and maps them to MeetingMemberView.
+     *
+     * The service account has global-admin privileges so the IS may return
+     * users from every tenant.  We filter strictly by the user's own
+     * {@code tenantId} field so only members of the requested tenant appear.
+     *
+     * Local Member records (savings, shares) are used for enrichment when
+     * available.  A user without a local record is still included — their
+     * financial fields just show zero until they are synced.
+     *
+     * Falls back to the local member table only when the IS call returns nothing.
+     */
+    private List<MeetingResponseModels.MeetingMemberView> buildMemberViewsFromIdentityServer(
+            UUID tenantId, UUID groupId) {
+
+        List<Map<String, Object>> allIsUsers = identityServerClient.fetchUsersByTenant(tenantId);
+
+        if (allIsUsers.isEmpty()) {
+            return memberRepository.findByGroup_Id(groupId).stream()
+                    .map(this::toMeetingMemberView)
+                    .toList();
+        }
+
+        // Keep only users whose own tenantId field matches the requested tenant.
+        String tenantIdStr = tenantId.toString();
+        List<Map<String, Object>> tenantUsers = allIsUsers.stream()
+                .filter(user -> {
+                    Object userTenantId = user.get("tenantId");
+                    return userTenantId != null && tenantIdStr.equals(userTenantId.toString());
+                })
+                .toList();
+
+        // Build an enrichment index: identityUserId → local Member (savings/shares).
+        Map<String, Member> localByIdentityId = memberRepository.findByGroup_Id(groupId).stream()
+                .collect(Collectors.toMap(Member::getIdentityUserId, Function.identity(), (a, b) -> a));
+
+        return tenantUsers.stream()
+                .filter(user -> user.get("id") != null)
+                .map(user -> {
+                    String isUserId = user.get("id").toString();
+                    Member local    = localByIdentityId.get(isUserId);
+
+                    String fullName = user.getOrDefault("fullName", "Unknown") != null
+                            ? user.getOrDefault("fullName", "Unknown").toString()
+                            : "Unknown";
+
+                    return new MeetingResponseModels.MeetingMemberView(
+                            local != null ? local.getId()           : null,
+                            isUserId,
+                            fullName,
+                            inferRoleFromIdentityUser(user),
+                            local != null ? local.getTotalSavings() : BigDecimal.ZERO,
+                            local != null ? local.getTotalShares()  : BigDecimal.ZERO);
+                })
+                .toList();
+    }
+
+    /**
+     * Resolves a role label from the Identity Server user map.
+     * Uses the {@code roles} list when present; falls back to name-based
+     * inference for backward compatibility.
+     */
+    private String inferRoleFromIdentityUser(Map<String, Object> isUser) {
+        Object roles = isUser.get("roles");
+        if (roles instanceof List<?> roleList) {
+            for (Object r : roleList) {
+                if (r == null) continue;
+                String rs = r.toString().toUpperCase(Locale.ROOT);
+                if (rs.contains("CHAIRPERSON")) return "CHAIRPERSON";
+                if (rs.contains("SECRETARY"))   return "SECRETARY";
+                if (rs.contains("TREASURER"))   return "TREASURER";
+            }
+        }
+        Object fullName = isUser.get("fullName");
+        return fullName != null ? inferRole(fullName.toString()) : "MEMBER";
     }
 }
 

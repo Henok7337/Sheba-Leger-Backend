@@ -1,8 +1,10 @@
 package com.shebaledger.core.controller;
 
+import com.shebaledger.core.entity.Member;
 import com.shebaledger.core.entity.VSLAGroup;
 import com.shebaledger.core.entity.Location;
 import com.shebaledger.core.repository.LocationRepository;
+import com.shebaledger.core.repository.MemberRepository;
 import com.shebaledger.core.repository.VSLAGroupRepository;
 import com.shebaledger.core.dto.response.GroupPerformanceResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +13,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 
@@ -21,11 +25,15 @@ public class GroupController {
 
     private final VSLAGroupRepository groupRepository;
     private final LocationRepository locationRepository;
+    private final MemberRepository memberRepository;
 
     @Autowired
-    public GroupController(VSLAGroupRepository groupRepository, LocationRepository locationRepository) {
+    public GroupController(VSLAGroupRepository groupRepository,
+                           LocationRepository locationRepository,
+                           MemberRepository memberRepository) {
         this.groupRepository = groupRepository;
         this.locationRepository = locationRepository;
+        this.memberRepository = memberRepository;
     }
 
 
@@ -90,9 +98,46 @@ public class GroupController {
 
 
     @GetMapping
-    public ResponseEntity<List<VSLAGroup>> getAllGroups() {
-        List<VSLAGroup> groups = groupRepository.findAll();
-        return ResponseEntity.ok(groups);
+    public ResponseEntity<List<Map<String, Object>>> getAllGroups(
+            @RequestParam(required = false) UUID tenantId,
+            @RequestParam(required = false) UUID locationId
+    ) {
+        List<VSLAGroup> groups;
+        if (tenantId != null && locationId != null) {
+            groups = groupRepository.findByLocationIdAndTenantId(locationId, tenantId);
+        } else if (tenantId != null) {
+            groups = groupRepository.findByLocationTenantId(tenantId);
+        } else if (locationId != null) {
+            groups = groupRepository.findByLocationId(locationId);
+        } else {
+            groups = groupRepository.findAll();
+        }
+
+        List<Map<String, Object>> result = groups.stream().map(g -> {
+            List<Member> members = memberRepository.findByGroup_Id(g.getId());
+            List<Map<String, Object>> memberList = members.stream().map(m -> {
+                Map<String, Object> mv = new LinkedHashMap<>();
+                mv.put("id", m.getId());
+                mv.put("identityUserId", m.getIdentityUserId());
+                mv.put("fullName", m.getFullName());
+                mv.put("totalSavings", m.getTotalSavings());
+                mv.put("totalShares", m.getTotalShares());
+                return mv;
+            }).toList();
+
+            Map<String, Object> gm = new LinkedHashMap<>();
+            gm.put("id", g.getId());
+            gm.put("groupName", g.getGroupName());
+            gm.put("status", g.getStatus());
+            gm.put("shareValue", g.getShareValue());
+            gm.put("interestRate", g.getInterestRate());
+            gm.put("totalCapital", g.getTotalCapital());
+            gm.put("location", g.getLocation());
+            gm.put("members", memberList);
+            return gm;
+        }).toList();
+
+        return ResponseEntity.ok(result);
     }
 
 

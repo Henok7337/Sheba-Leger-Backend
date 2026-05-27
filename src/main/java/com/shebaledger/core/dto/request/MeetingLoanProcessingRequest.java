@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record MeetingLoanProcessingRequest(
-        @NotNull UUID memberId,
+        @NotNull UUID id,
         @NotNull @DecimalMin("0.01") BigDecimal principal,
         Instant dueDate
 ) {

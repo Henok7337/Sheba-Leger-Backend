@@ -1130,7 +1130,8 @@ class CoreServerIntegrationTest {
     @Test
     void addContribution_triggersSmsNotification() throws Exception {
         VSLAGroup group = createTestGroup();
-        Member member = createTestMember("user-" + UUID.randomUUID(), group);
+        UUID identityId = UUID.randomUUID();
+        Member member = createTestMember(identityId.toString(), group);
         member.setPhoneNumber("+251911111111");
         memberRepository.save(member);
 
@@ -1138,10 +1139,10 @@ class CoreServerIntegrationTest {
 
         String body = """
             {
-              "memberId": "%s",
+              "id": "%s",
               "amount": 100.00
             }
-            """.formatted(member.getId());
+            """.formatted(identityId);
 
         mockMvc.perform(post("/v1/meetings/" + meeting.getId() + "/contributions")
                         .with(jwtWithRoles("SECRETARY"))
