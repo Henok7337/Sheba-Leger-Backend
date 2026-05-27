@@ -127,7 +127,7 @@ chapa:
 
 # ── Africa's Talking (SMS / USSD) ──────────────────────────────────────────
 africas-talking:
-  api-key: ${AT_API_KEY:your-api-key}
+  api-key: ${AT_API_KEY:atsk_ed97ca53b67849a77d489727acb85f473b3dabd55929e37e7aca8cc664cfccaf1fdfde90}
   username: ${AT_USERNAME:sandbox}
   sender-id: ${AT_SENDER_ID:8445}
   host-override: ${AT_HOST_OVERRIDE:https://api.sandbox.africastalking.com}
