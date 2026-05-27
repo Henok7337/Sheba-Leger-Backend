@@ -14,18 +14,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {
                 "spring.datasource.url=jdbc:h2:mem:locationTestDb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
+                "spring.datasource.driver-class-name=org.h2.Driver",
                 "spring.quartz.job-store-type=memory",
-                "spring.quartz.properties.org.quartz.jobStore.class=org.quartz.simpl.RAMJobStore",
-                "spring.autoconfigure.exclude=org.springframework.ai.vectorstore.pgvector.autoconfigure.PgVectorStoreAutoConfiguration"
+                "spring.quartz.properties.org.quartz.jobStore.class=org.quartz.simpl.RAMJobStore"
         })
 @Import(com.shebaledger.test.config.ChatbotTestConfig.class)
-@ActiveProfiles("local")
+@ActiveProfiles("test")
 class LocationLocalDatabaseTest {
 
     @Autowired
@@ -52,7 +53,7 @@ class LocationLocalDatabaseTest {
         assertNotNull(saved.getId(), "Saved location should get an id");
         assertEquals(regionName, saved.getRegion(), "Region should match the provided region name");
         assertTrue(locationRepository.findById(saved.getId()).isPresent(), "Saved location should be readable from the local database");
-        assertTrue(!locationRepository.findByRegion(regionName).isEmpty(), "Saved location should be queryable by the region name");
+        assertFalse(locationRepository.findByRegion(regionName).isEmpty(), "Saved location should be queryable by the region name");
     }
 }
 

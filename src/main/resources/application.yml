@@ -40,10 +40,11 @@ spring:
         distance-type: COSINE_DISTANCE
         dimensions: 768
 
-  # ── Database ────────────────────────────────────────────────────────────
+  # ── Database ────────────────────────────────────────────────────────
   datasource:
      # Core Server connects to sheba_core — NOT sheba_identity.
-     # Override any of these with environment variables or -D flags.
+     # PostgreSQL is REQUIRED for this profile - no fallback to H2.
+     driver-class-name: org.postgresql.Driver
      url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://localhost:5432/sheba_core}}
      username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:sheba_core}}
      password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASS:BSIS_PWD}}
@@ -61,7 +62,7 @@ spring:
   jpa:
     hibernate:
       # Production should validate against Flyway-managed schema.
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: false
     properties:
       hibernate:

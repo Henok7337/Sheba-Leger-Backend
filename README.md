@@ -103,10 +103,10 @@ export REPORT_TEMP_DIR=/tmp/sheba-reports
 mvn spring-boot:run
 ```
 
-By default the Core Server now boots with the `local` profile, which prefers
-PostgreSQL when it is available and falls back to an in-memory H2 database if
-the local PostgreSQL instance is unavailable. Flyway and Quartz remain disabled
-for fast startup without PostgreSQL or Redis.
+By default the Core Server now boots with the `local` profile and expects
+PostgreSQL to be available. Location records and all other persistent data are
+stored in PostgreSQL, so restarts keep the data intact. Flyway and Quartz
+remain disabled for fast startup without Redis.
 
 ### 4. Swagger UI
 
