@@ -1,5 +1,8 @@
 package com.shebaledger.core.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -12,6 +15,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "members")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Member {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -34,9 +38,11 @@ public class Member {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Language preferredLanguage;
+    @JsonBackReference("group-members")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "group_id", nullable = false)
     private VSLAGroup group;
+    @JsonManagedReference("member-loans")
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL)
     private List<Loan> loans;
     @CreationTimestamp

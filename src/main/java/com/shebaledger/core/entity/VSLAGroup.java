@@ -1,5 +1,7 @@
 package com.shebaledger.core.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -12,6 +14,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "vsla_groups")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class VSLAGroup {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -30,6 +33,7 @@ public class VSLAGroup {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "location_id")
     private Location location;
+    @JsonManagedReference("group-members")
     @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Member> members;
     @CreationTimestamp
