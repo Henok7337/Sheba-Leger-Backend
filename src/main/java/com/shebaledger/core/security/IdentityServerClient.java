@@ -346,7 +346,8 @@ public class IdentityServerClient {
                     }
                 }
             } catch (Exception ex) {
-                log.debug("Batch credit score fetch failed for batch {}-{}: {}", start, end, ex.getMessage());
+                log.warn("Batch credit score fetch failed for {} members (batch {}-{}): {}",
+                        batch.size(), start, end, ex.getMessage());
             }
         }
         return scores;

@@ -265,16 +265,27 @@ public class MeetingManagementService {
             throw new IllegalArgumentException("Member is not in this meeting's group");
         }
 
-        Integer riskScore = identityServerClient.fetchMemberCreditScore(member.getIdentityUserId())
-                .orElse(member.getConsistencyScore());
+        // Issue 10: null-safe fallback — getConsistencyScore() can be null
+        java.util.Optional<Integer> isScore = identityServerClient.fetchMemberCreditScore(member.getIdentityUserId());
+        Integer riskScore = isScore.orElseGet(() ->
+                member.getConsistencyScore() != null ? member.getConsistencyScore() : 50);
+
+        // Issue 14: record the actual source so the audit trail is truthful
+        String riskSource = isScore.isPresent() ? "IDENTITY_SERVER" : "LOCAL_CONSISTENCY_SCORE";
+
+        // Issue 11: HIGH risk loans require manual review instead of immediate activation
+        String riskBand = toRiskBand(riskScore);
+        Loan.LoanStatus initialStatus = "HIGH".equals(riskBand)
+                ? Loan.LoanStatus.PENDING
+                : Loan.LoanStatus.ACTIVE;
 
         Loan loan = new Loan();
         loan.setMember(member);
         loan.setPrincipal(req.principal());
         loan.setDueDate(req.dueDate());
-        loan.setStatus(Loan.LoanStatus.ACTIVE);
+        loan.setStatus(initialStatus);
         loan.setRiskScore(riskScore);
-        loan.setRiskJustification("Credit score from identity server");
+        loan.setRiskJustification("Source: " + riskSource);
         Loan saved = loanRepository.save(loan);
 
         return new MeetingResponseModels.MeetingLoanProcessingResponse(
@@ -282,8 +293,8 @@ public class MeetingManagementService {
                 member.getId(),
                 saved.getPrincipal(),
                 riskScore,
-                toRiskBand(riskScore),
-                "IDENTITY_SERVER"
+                riskBand,
+                riskSource
         );
     }
 
@@ -572,15 +583,10 @@ public class MeetingManagementService {
     }
 
     private String toRiskBand(Integer score) {
-        if (score == null) {
-            return "UNKNOWN";
-        }
-        if (score >= 75) {
-            return "LOW";
-        }
-        if (score >= 45) {
-            return "MEDIUM";
-        }
+        if (score == null) return "UNKNOWN";
+        if (score >= 75)   return "LOW";
+        if (score >= 50)   return "MEDIUM";
+        if (score >= 25)   return "FAIR";
         return "HIGH";
     }
 
