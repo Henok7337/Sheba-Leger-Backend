@@ -43,4 +43,10 @@ public interface LoanRepository extends JpaRepository<Loan, UUID> {
 
     @Query("SELECT l FROM Loan l WHERE (l.dueDate BETWEEN :from AND :to) OR (l.createdAt BETWEEN :from AND :to)")
     List<Loan> findByDateRange(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("SELECT COUNT(l) FROM Loan l WHERE l.member.id = :memberId AND l.status = 'PAID'")
+    long countPaidByMember(@Param("memberId") UUID memberId);
+
+    @Query("SELECT COUNT(l) FROM Loan l WHERE l.member.id = :memberId AND l.status IN ('PAID','OVERDUE','DEFAULTED')")
+    long countClosedByMember(@Param("memberId") UUID memberId);
 }

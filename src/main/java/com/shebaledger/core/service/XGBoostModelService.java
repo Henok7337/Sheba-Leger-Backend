@@ -1,8 +1,12 @@
 package com.shebaledger.core.service;
 
+import com.shebaledger.core.repository.LoanRepository;
+import com.shebaledger.core.repository.MeetingAttendanceRepository;
+import com.shebaledger.core.repository.MemberRepository;
 import ml.dmlc.xgboost4j.java.Booster;
 import ml.dmlc.xgboost4j.java.DMatrix;
 import ml.dmlc.xgboost4j.java.XGBoost;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -11,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -29,18 +34,22 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 public class XGBoostModelService {
 
     private Booster booster;
-    private final float THRESHOLD = 0.8f; // 80% certainty threshold
-    private final float UNCERTAINTY_LOWER_BOUND = 0.4f; // Flags items between 40% and 80% confidence
+    private final float THRESHOLD = 0.8f;
+    private final float UNCERTAINTY_LOWER_BOUND = 0.4f;
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
     private int modelVersion = 1;
 
-    // In-memory operational batch buffer for continuous streaming active learning feedback data loops
     private final List<TrainingSample> continuousLearningBuffer = new ArrayList<>();
     private static final int MAX_BUFFER_CAPACITY = 1000;
 
     @Value("${fraud.model.storage-path:/var/lib/sheba-ledger/models}")
     private String modelStoragePath;
+
+    // Injected for building real member feature vectors (Issue 4)
+    @Autowired private MemberRepository memberRepository;
+    @Autowired private LoanRepository loanRepository;
+    @Autowired private MeetingAttendanceRepository attendanceRepository;
 
     @PostConstruct
     public void init() {
@@ -271,28 +280,72 @@ public class XGBoostModelService {
     }
 
     /**
-     * Formulates localized credit scoring and eligibility indicators from standard risk evaluations.
+     * Evaluates a member using real feature data from the database.
+     *
+     * Feature vector (must match training order):
+     *   [0] consistencyScore normalized to [0,1]
+     *   [1] totalSavings normalized to [0,1] (capped at 100,000 ETB)
+     *   [2] repaymentRate = paidLoans / closedLoans (0 if none)
+     *   [3] attendanceRate = attended / totalGroupMeetings (0 if none)
      */
     public CreditScoreResult evaluateMember(String memberId) {
         if (!isModelLoaded()) {
             return new CreditScoreResult(0, "UNKNOWN", 0.0, "Model state uninitialized; scoring metrics unavailable.");
         }
 
-        // Feature placeholder mapping for evaluation
-        float[] sampleFeatures = new float[] {0.1f, 0.2f, 0.3f, 0.4f};
-        float prediction = predict(sampleFeatures);
-        int score = Math.round((1.0f - prediction) * 100); // Invert risk score to match financial health scale
-        
-        String riskCategory = score < 40 ? "HIGH RISK" : score < 70 ? "MEDIUM RISK" : "LOW RISK";
-        double eligibilityLimit = score < 40 ? 1000.0 : score < 70 ? 5000.0 : 15000.0;
-        
-        String recommendation = score < 40
-                ? "Increase savings balances and reduce loan drawdowns to improve ledger credit score indicators."
-                : score < 70
-                ? "Maintain consistent, timely loan performance repayments and ensure steady savings logs."
-                : "Your credit status profile is exceptional; eligible for extended tier loan limits.";
+        float[] features = buildFeatureVector(memberId);
+        float prediction = predict(features);
+        int score = Math.round((1.0f - prediction) * 100);
+
+        String riskCategory    = score < 25 ? "HIGH RISK" : score < 50 ? "FAIR RISK" : score < 75 ? "MEDIUM RISK" : "LOW RISK";
+        double eligibilityLimit = score < 25 ? 500.0 : score < 50 ? 2000.0 : score < 75 ? 8000.0 : 20000.0;
+
+        String recommendation = score < 25
+                ? "Increase savings and ensure loan repayments are made on time to improve your credit standing."
+                : score < 50
+                ? "Maintain savings contributions and address any overdue loans to move to a better risk tier."
+                : score < 75
+                ? "Good standing — consistent repayments and attendance will unlock higher loan limits."
+                : "Excellent credit profile — eligible for the highest loan tier.";
 
         return new CreditScoreResult(score, riskCategory, eligibilityLimit, recommendation);
+    }
+
+    private float[] buildFeatureVector(String identityUserId) {
+        try {
+            var memberOpt = memberRepository.findByIdentityUserId(identityUserId);
+            if (memberOpt.isEmpty()) {
+                log.warn("buildFeatureVector: no member for identityUserId={}", identityUserId);
+                return new float[]{0.5f, 0.1f, 0.5f, 0.5f};
+            }
+            var member = memberOpt.get();
+
+            // [0] consistency score normalized
+            float consistencyNorm = member.getConsistencyScore() != null
+                    ? member.getConsistencyScore() / 100.0f : 0.5f;
+
+            // [1] total savings normalized (cap at 100k ETB)
+            float savingsNorm = member.getTotalSavings() != null
+                    ? member.getTotalSavings().min(BigDecimal.valueOf(100_000))
+                              .divide(BigDecimal.valueOf(100_000), 4, java.math.RoundingMode.HALF_UP)
+                              .floatValue()
+                    : 0.0f;
+
+            // [2] repayment rate
+            long closed = loanRepository.countClosedByMember(member.getId());
+            long paid   = loanRepository.countPaidByMember(member.getId());
+            float repaymentRate = closed > 0 ? (float) paid / closed : 0.5f;
+
+            // [3] attendance rate
+            long totalMeetings = attendanceRepository.countClosedMeetingsByGroup(member.getGroup().getId());
+            long attended      = attendanceRepository.countAttendedByMember(member.getId());
+            float attendanceRate = totalMeetings > 0 ? (float) attended / totalMeetings : 0.5f;
+
+            return new float[]{consistencyNorm, savingsNorm, repaymentRate, attendanceRate};
+        } catch (Exception e) {
+            log.warn("buildFeatureVector failed for memberId={}: {}", identityUserId, e.getMessage());
+            return new float[]{0.5f, 0.1f, 0.5f, 0.5f};
+        }
     }
 
     public int getModelVersion() {

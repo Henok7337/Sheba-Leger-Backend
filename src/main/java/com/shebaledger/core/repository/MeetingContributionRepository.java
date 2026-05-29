@@ -32,5 +32,32 @@ public interface MeetingContributionRepository extends JpaRepository<MeetingCont
     @Query("select new map(c.member.id as memberId, coalesce(sum(c.amount), 0) as totalAmount) " +
            "from MeetingContribution c where c.meeting.id = :meetingId group by c.member.id")
     List<Map<String, Object>> sumAmountByMeetingGroupedByMember(@Param("meetingId") UUID meetingId);
+
+    @Query("select coalesce(sum(c.amount), 0) from MeetingContribution c where c.member.id = :memberId")
+    BigDecimal sumAmountByMember(@Param("memberId") UUID memberId);
+
+    /** How many CLOSED meetings did this member make any contribution to? */
+    @Query("SELECT COUNT(DISTINCT c.meeting.id) FROM MeetingContribution c " +
+           "WHERE c.member.id = :memberId AND c.meeting.status = 'CLOSED'")
+    long countClosedMeetingsWithContribution(@Param("memberId") UUID memberId);
+
+    /** Average shares per meeting for this member across all their contributions. */
+    @Query("SELECT COALESCE(AVG(c.shares), 0) FROM MeetingContribution c WHERE c.member.id = :memberId")
+    BigDecimal avgSharesByMember(@Param("memberId") UUID memberId);
+
+    /**
+     * How many members in this group have a strictly lower average shares-per-meeting
+     * than the given threshold? Used to compute percentile rank.
+     */
+    @Query(value = "SELECT COUNT(*) FROM (" +
+           "    SELECT mc.member_id FROM meeting_contributions mc " +
+           "    JOIN members m ON m.id = mc.member_id " +
+           "    WHERE m.group_id = :groupId " +
+           "    GROUP BY mc.member_id " +
+           "    HAVING AVG(mc.shares) < :threshold" +
+           ") sub",
+           nativeQuery = true)
+    long countGroupMembersWithLowerAvgShares(@Param("groupId") UUID groupId,
+                                              @Param("threshold") BigDecimal threshold);
 }
 
