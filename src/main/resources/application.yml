@@ -184,6 +184,12 @@ chatbot:
     cleanup-cron: "0 30 3 * * *"
 
 # ── Sheba AI Custom Prompt (local AI + RAG) ───────────────────────────────
+scoring:
+  thresholds:
+    low: 75
+    medium: 50
+    fair: 25
+
 sheba:
   ai:
     system-prompt: |
