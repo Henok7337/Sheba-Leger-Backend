@@ -40,6 +40,14 @@ public class MeetingManagementController {
         return ResponseEntity.ok(ApiResponse.ok(meetingService.getAvailableMeetings(groupId)));
     }
 
+    @GetMapping("/closed")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
+    public ResponseEntity<ApiResponse<java.util.List<MeetingResponseModels.AvailableMeetingResponse>>> closedMeetings(
+            @RequestParam(required = false) UUID groupId
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(meetingService.getClosedMeetings(groupId)));
+    }
+
     @PutMapping("/{meetingId}")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY')")
     public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingLifecycleResponse>> editMeeting(
@@ -49,13 +57,21 @@ public class MeetingManagementController {
         return ResponseEntity.ok(ApiResponse.ok(meetingService.editMeeting(meetingId, req)));
     }
 
+    @GetMapping("/{meetingId}/contributions")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
+    public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingContributionsListResponse>> getContributions(
+            @PathVariable UUID meetingId
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(meetingService.getContributions(meetingId)));
+    }
+
     @PostMapping("/{meetingId}/contributions")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY')")
-    public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingContributionResponse>> addContribution(
+    public ResponseEntity<ApiResponse<MeetingResponseModels.BulkContributionResponse>> addContributions(
             @PathVariable UUID meetingId,
-            @Valid @RequestBody MeetingContributionRequest req
+            @Valid @RequestBody BulkContributionRequest req
     ) {
-        return ResponseEntity.ok(ApiResponse.ok("Contribution saved", meetingService.addContribution(meetingId, req)));
+        return ResponseEntity.ok(ApiResponse.ok("Contributions saved", meetingService.addContributions(meetingId, req)));
     }
 
     @GetMapping("/{meetingId}/contributions/total")
@@ -72,8 +88,16 @@ public class MeetingManagementController {
 
     @GetMapping("/{meetingId}/collected-today")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
-    public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingCollectedTodayResponse>> collectedToday(@PathVariable UUID meetingId) {
+    public ResponseEntity<ApiResponse<MeetingResponseModels.CollectedTodayDetailResponse>> collectedToday(@PathVariable UUID meetingId) {
         return ResponseEntity.ok(ApiResponse.ok(meetingService.getCollectedToday(meetingId)));
+    }
+
+    @GetMapping("/{meetingId}/loans/processed")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
+    public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingProcessedLoansResponse>> getLoansProcessed(
+            @PathVariable UUID meetingId
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(meetingService.getLoansProcessed(meetingId)));
     }
 
     @PostMapping("/{meetingId}/loans/process")
@@ -93,12 +117,12 @@ public class MeetingManagementController {
 
     @PostMapping("/{meetingId}/attendance")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','SECRETARY')")
-    public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingAttendanceResponse>> markAttendance(
+    public ResponseEntity<ApiResponse<MeetingResponseModels.BulkAttendanceResponse>> markAttendances(
             @PathVariable UUID meetingId,
-            @Valid @RequestBody MeetingAttendanceRequest req,
+            @Valid @RequestBody BulkAttendanceRequest req,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return ResponseEntity.ok(ApiResponse.ok("Attendance updated", meetingService.markAttendance(meetingId, req, jwt.getSubject())));
+        return ResponseEntity.ok(ApiResponse.ok("Attendance saved", meetingService.markAttendances(meetingId, req, jwt.getSubject())));
     }
 
     @PostMapping("/{meetingId}/shareout/initiate")

@@ -21,6 +21,10 @@ public class Loan {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_id", nullable = false)
     private Member member;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "meeting_id")
+    private Meeting meeting;
     @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal principal;
     @Column(nullable = false, precision = 19, scale = 4)
@@ -303,6 +307,14 @@ public class Loan {
     @lombok.Generated
     public void setMember(final Member member) {
         this.member = member;
+    }
+
+    public Meeting getMeeting() {
+        return this.meeting;
+    }
+
+    public void setMeeting(final Meeting meeting) {
+        this.meeting = meeting;
     }
 
     @java.lang.SuppressWarnings("all")

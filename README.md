@@ -99,7 +99,6 @@ export REPORT_TEMP_DIR=/tmp/sheba-reports
 
 ### 3. Build and run
 
-
 ```bash
 mvn spring-boot:run
 ```
