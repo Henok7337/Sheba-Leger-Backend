@@ -34,5 +34,18 @@ public interface MeetingContributionRepository extends JpaRepository<MeetingCont
     List<Map<String, Object>> sumAmountByMeetingGroupedByMember(@Param("meetingId") UUID meetingId);
 
     List<MeetingContribution> findByMeeting_IdAndCreatedAtBetween(UUID meetingId, Instant from, Instant to);
-}
 
+    @Query("select count(distinct c.meeting.id) from MeetingContribution c " +
+           "where c.member.id = :memberId and c.meeting.status = 'CLOSED'")
+    long countClosedMeetingsWithContribution(@Param("memberId") UUID memberId);
+
+    @Query("select coalesce(avg(c.shares), 0) from MeetingContribution c " +
+           "where c.member.id = :memberId and c.meeting.status = 'CLOSED'")
+    BigDecimal avgSharesByMember(@Param("memberId") UUID memberId);
+
+    @Query("select count(distinct m.id) from Member m " +
+           "where m.group.id = :groupId and " +
+           "(select coalesce(avg(c.shares), 0) from MeetingContribution c " +
+           "where c.member.id = m.id and c.meeting.status = 'CLOSED') < :memberAvgShares")
+    long countGroupMembersWithLowerAvgShares(@Param("groupId") UUID groupId, @Param("memberAvgShares") BigDecimal memberAvgShares);
+}
