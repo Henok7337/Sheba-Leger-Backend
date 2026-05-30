@@ -67,6 +67,22 @@ public class MeetingResponseModels {
     ) {
     }
 
+    public record MemberCollectionEntry(
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal amountToday
+    ) {
+    }
+
+    public record CollectedTodayDetailResponse(
+            UUID meetingId,
+            String date,
+            BigDecimal totalCollectedToday,
+            List<MemberCollectionEntry> members
+    ) {
+    }
+
     public record MeetingLoanProcessingResponse(
             UUID loanId,
             UUID memberId,
@@ -137,6 +153,80 @@ public class MeetingResponseModels {
             BigDecimal totalDistributed,
             Instant executedAt,
             List<ShareoutMemberPayout> payouts
+    ) {
+    }
+
+    public record ContributionEntry(
+            UUID contributionId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal amount,
+            BigDecimal shares,
+            Instant contributedAt
+    ) {
+    }
+
+    public record MeetingContributionsListResponse(
+            UUID meetingId,
+            List<ContributionEntry> contributions,
+            BigDecimal totalAmount,
+            BigDecimal totalShares
+    ) {
+    }
+
+    public record ProcessedLoanEntry(
+            UUID loanId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal principal,
+            Integer riskScore,
+            String riskBand,
+            String status,
+            Instant dueDate,
+            Instant processedAt
+    ) {
+    }
+
+    public record MeetingProcessedLoansResponse(
+            UUID meetingId,
+            List<ProcessedLoanEntry> loans,
+            long totalLoans
+    ) {
+    }
+
+    public record ContributionSavedEntry(
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal amount,
+            BigDecimal shares
+    ) {
+    }
+
+    public record BulkContributionResponse(
+            UUID meetingId,
+            List<ContributionSavedEntry> saved,
+            BigDecimal totalMeetingContribution,
+            BigDecimal totalMeetingShares
+    ) {
+    }
+
+    public record AttendanceSavedEntry(
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            MeetingAttendance.AttendanceStatus status
+    ) {
+    }
+
+    public record BulkAttendanceResponse(
+            UUID meetingId,
+            List<AttendanceSavedEntry> saved,
+            long totalPresent,
+            long totalLate,
+            long totalAbsent
     ) {
     }
 

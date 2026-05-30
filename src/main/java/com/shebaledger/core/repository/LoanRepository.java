@@ -15,6 +15,7 @@ import java.util.UUID;
 public interface LoanRepository extends JpaRepository<Loan, UUID> {
     List<Loan> findByMember_Id(UUID memberId);
     List<Loan> findByStatus(Loan.LoanStatus status);
+    List<Loan> findByMeeting_Id(UUID meetingId);
 
     @Query("SELECT l FROM Loan l WHERE l.member.group.id = :gid")
     List<Loan> findByGroupId(@Param("gid") UUID groupId);
