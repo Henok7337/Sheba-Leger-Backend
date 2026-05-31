@@ -6,13 +6,6 @@ import java.time.Instant;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * TokenCacheService manages M2M authentication token caching with thread-safety.
- * 
- * THREAD SAFETY: Uses AtomicReference to prevent check-then-act race conditions.
- * Multiple threads racing to refresh the token will safely serialize their updates
- * and avoid concurrent Redis overwrites.
- */
 @Service
 public class TokenCacheService {
     private static final String M2M_TOKEN_KEY = "core:m2m:token";
