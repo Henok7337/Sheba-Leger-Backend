@@ -11,10 +11,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
 
-/**
- * Resilience4j configuration for distributed circuit breakers and retries.
- * Provides fault tolerance for payments (Chapa) and critical fraud operations (Identity, Meetings).
- */
+
 @Configuration
 public class ResilienceConfig {
 
