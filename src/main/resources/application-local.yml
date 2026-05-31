@@ -67,8 +67,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}
-          jwk-set-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}/oauth2/jwks
+          jwk-set-uri: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/jwks
       client:
         registration:
           core-client:

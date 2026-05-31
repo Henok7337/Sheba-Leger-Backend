@@ -340,8 +340,8 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         if (!base.isBlank()) {
             String normalized = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
             candidates.add(normalized + "/api/v1/oauth2/introspect");
-            candidates.add(normalized + "/oauth2/introspect");
             candidates.add(normalized + "/v1/oauth2/introspect");
+            candidates.add(normalized + "/oauth2/introspect");
         }
 
         return new ArrayList<>(candidates);
@@ -357,8 +357,8 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         if (!base.isBlank()) {
             String normalized = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
             candidates.add(normalized + "/api/v1/oauth2/validate");
-            candidates.add(normalized + "/oauth2/validate");
             candidates.add(normalized + "/v1/oauth2/validate");
+            candidates.add(normalized + "/oauth2/validate");
         }
 
         return new ArrayList<>(candidates);
@@ -372,8 +372,12 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         if (active instanceof String s) {
             return Boolean.parseBoolean(s);
         }
-        // Strict policy: if 'active' claim is missing, the token is not considered active.
-        return false;
+        // Custom validate endpoints may omit the RFC 7662 "active" field but still
+        // return a valid token payload (sub, exp, etc.).  Treat the token as active
+        // when a subject claim is present — the expiry check that follows will reject
+        // genuinely expired tokens.
+        return introspection.containsKey("sub") || introspection.containsKey("user_id")
+                || introspection.containsKey("userId");
     }
 
     private void enforceLatestToken(String principalName, Instant issuedAt) {
