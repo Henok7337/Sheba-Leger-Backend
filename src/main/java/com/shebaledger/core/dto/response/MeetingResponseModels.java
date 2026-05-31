@@ -285,6 +285,59 @@ public class MeetingResponseModels {
     ) {
     }
 
+    public record MeetingLoanBorrowerEntry(
+            UUID loanId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal principal,
+            BigDecimal amountRepaid,
+            BigDecimal outstanding,
+            String status,
+            Integer riskScore,
+            String riskBand,
+            Instant dueDate,
+            Instant processedAt
+    ) {
+    }
+
+    public record MeetingLoanAnalyticsResponse(
+            UUID meetingId,
+            List<MeetingLoanBorrowerEntry> borrowers,
+            long totalBorrowers,
+            BigDecimal totalPrincipalDisbursed,
+            BigDecimal totalOutstanding,
+            BigDecimal totalRepaid
+    ) {
+    }
+
+    public record GroupLoanEntry(
+            UUID loanId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal principal,
+            BigDecimal amountRepaid,
+            BigDecimal outstanding,
+            String status,
+            Integer riskScore,
+            String riskBand,
+            Instant dueDate,
+            Instant issuedAt
+    ) {
+    }
+
+    public record GroupLoansResponse(
+            UUID groupId,
+            String groupName,
+            List<GroupLoanEntry> loans,
+            long totalLoans,
+            BigDecimal totalPrincipal,
+            BigDecimal totalOutstanding,
+            BigDecimal totalRepaid
+    ) {
+    }
+
     private MeetingResponseModels() {
     }
 }

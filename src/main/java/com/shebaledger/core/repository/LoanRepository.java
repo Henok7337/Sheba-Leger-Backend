@@ -62,4 +62,7 @@ public interface LoanRepository extends JpaRepository<Loan, UUID> {
 
     @Query("SELECT COALESCE(SUM(l.principal - l.amountRepaid), 0) FROM Loan l WHERE l.status IN ('ACTIVE', 'OVERDUE')")
     BigDecimal sumOutstandingAllGroups();
+
+    @Query("SELECT l FROM Loan l JOIN FETCH l.member m JOIN FETCH m.group g ORDER BY g.groupName, m.fullName")
+    List<Loan> findAllWithMemberAndGroup();
 }

@@ -42,4 +42,12 @@ public class GroupAnalyticsController {
     ) {
         return ResponseEntity.ok(ApiResponse.ok(analyticsService.getGroupShareouts(groupId)));
     }
+
+    @GetMapping("/{groupId}/loans/members")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
+    public ResponseEntity<ApiResponse<MeetingResponseModels.GroupLoansResponse>> groupLoanMembers(
+            @PathVariable UUID groupId
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(analyticsService.getGroupLoanMembers(groupId)));
+    }
 }

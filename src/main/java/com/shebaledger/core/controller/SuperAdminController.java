@@ -22,4 +22,10 @@ public class SuperAdminController {
     public ResponseEntity<ApiResponse<SuperAdminResponseModels.SystemOverviewResponse>> systemOverview() {
         return ResponseEntity.ok(ApiResponse.ok(analyticsService.getSystemOverview()));
     }
+
+    @GetMapping("/loans/cross-tenant")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN')")
+    public ResponseEntity<ApiResponse<SuperAdminResponseModels.CrossTenantLoanMonitorResponse>> crossTenantLoans() {
+        return ResponseEntity.ok(ApiResponse.ok(analyticsService.getCrossTenantLoanMonitor()));
+    }
 }
