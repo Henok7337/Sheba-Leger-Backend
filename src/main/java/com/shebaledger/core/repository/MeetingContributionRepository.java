@@ -54,4 +54,7 @@ public interface MeetingContributionRepository extends JpaRepository<MeetingCont
 
     @Query("select count(distinct c.meeting.id) from MeetingContribution c where c.meeting.group.id = :groupId")
     long countDistinctMeetingsByGroup(@Param("groupId") UUID groupId);
+
+    @Query("select coalesce(sum(c.amount), 0) from MeetingContribution c")
+    BigDecimal sumAmountAll();
 }
