@@ -49,97 +49,126 @@ public class IdentityServerClient {
     private final TokenCacheService tokenCache;
 
     public String getClientCredentialsToken() {
+        // Serve from cache when possible — avoids a round-trip on every M2M call.
+        String cached = tokenCache.getM2MToken();
+        if (cached != null && !cached.isBlank()) {
+            return cached;
+        }
         return (String) getClientCredentialsTokenResponse().get("access_token");
     }
 
     public Map<String, Object> getClientCredentialsTokenResponse() {
-        List<String> candidates = new java.util.ArrayList<>();
+        // Only try the configured token URL and the canonical /api/v1/oauth2/token path.
+        // Avoid guessing wrong endpoints (/oauth/token, /connect/token, etc.) which
+        // pollute logs and cause the last-error to be a misleading 404.
+        java.util.LinkedHashSet<String> candidateSet = new java.util.LinkedHashSet<>();
+        if (identityTokenUrl != null && !identityTokenUrl.isBlank()) {
+            candidateSet.add(identityTokenUrl.trim());
+        }
         String base = identityBaseUrl != null ? identityBaseUrl.trim() : "";
         if (!base.isBlank()) {
             String normalized = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
-            candidates.add(normalized + "/api/v1/oauth2/token");
-            candidates.add(normalized + "/oauth2/token");
-            candidates.add(normalized + "/v1/oauth2/token");
-            candidates.add(normalized + "/connect/token");
-            candidates.add(normalized + "/oauth/token");
+            candidateSet.add(normalized + "/api/v1/oauth2/token");
         }
-
-        if (identityTokenUrl != null && !identityTokenUrl.isBlank()) {
-            String trimmed = identityTokenUrl.trim();
-            if (!candidates.contains(trimmed)) candidates.add(trimmed);
-        }
+        List<String> candidates = new java.util.ArrayList<>(candidateSet);
 
         HttpClientErrorException lastClientError = null;
         for (String url : candidates) {
+            // ── Attempt 1: Basic auth (credentials in Authorization header only) ──
             try {
-                log.info("Attempting token request to {} (Basic auth)", url);
-                Map<String, Object> resp = requestClientCredentialsToken(url, true);
-                log.info("Token request successful to {}", url);
+                log.info("Requesting token from {} via Basic auth", url);
+                Map<String, Object> resp = requestTokenWithBasicAuth(url);
+                log.info("Token obtained successfully from {}", url);
                 return resp;
             } catch (HttpClientErrorException ex) {
                 lastClientError = ex;
-                log.warn("Token request to {} returned HTTP {}: {}", url, ex.getStatusCode(), safeResponseBody(ex));
-                if (ex.getStatusCode() == HttpStatus.UNAUTHORIZED || ex.getStatusCode() == HttpStatus.FORBIDDEN) {
-                    try {
-                        log.info("Retrying token request to {} (form-encoded credentials)", url);
-                        Map<String, Object> resp = requestClientCredentialsToken(url, false);
-                        log.info("Token request (form) successful to {}", url);
-                        return resp;
-                    } catch (HttpClientErrorException ex2) {
-                        lastClientError = ex2;
-                        log.warn("Token request (form) to {} returned HTTP {}: {}", url, ex2.getStatusCode(), safeResponseBody(ex2));
-                    }
+                log.warn("Token request to {} (Basic auth) returned HTTP {}: {}",
+                        url, ex.getStatusCode(), safeResponseBody(ex));
+                if (ex.getStatusCode() != HttpStatus.UNAUTHORIZED
+                        && ex.getStatusCode() != HttpStatus.FORBIDDEN) {
+                    continue; // non-auth error — skip form-encoded retry
                 }
             } catch (Exception ex) {
-                log.debug("Token request to {} failed: {}", url, ex.getMessage());
+                log.warn("Token request to {} (Basic auth) failed: {}", url, ex.getMessage());
+                continue;
+            }
+
+            // ── Attempt 2: form-encoded credentials (fallback for servers that
+            //    reject Basic auth or require credentials only in the body) ───────
+            try {
+                log.info("Retrying token from {} with form-encoded credentials", url);
+                Map<String, Object> resp = requestTokenWithFormCredentials(url);
+                log.info("Token obtained successfully from {} (form-encoded)", url);
+                return resp;
+            } catch (HttpClientErrorException ex) {
+                lastClientError = ex;
+                log.warn("Token request to {} (form-encoded) returned HTTP {}: {}",
+                        url, ex.getStatusCode(), safeResponseBody(ex));
+            } catch (Exception ex) {
+                log.warn("Token request to {} (form-encoded) failed: {}", url, ex.getMessage());
             }
         }
 
         if (lastClientError != null) {
-            log.error("Identity Server token requests all failed. Last HTTP status={}", lastClientError.getStatusCode());
+            log.error("All token endpoints failed. Last HTTP status={}. " +
+                    "Verify identity-server.token-url points to the correct endpoint.",
+                    lastClientError.getStatusCode());
             throw lastClientError;
         }
-
-        throw new RuntimeException("Failed to obtain client_credentials token from Identity Server (no candidate endpoints succeeded). Check identity-server.base-url and identity-server.token-url configuration.");
+        throw new RuntimeException(
+                "Failed to obtain a client_credentials token from Identity Server. " +
+                "Check identity-server.base-url and identity-server.token-url.");
     }
 
-    private Map<String, Object> requestClientCredentialsToken(boolean basicAuth) {
-        return requestClientCredentialsToken(identityTokenUrl, basicAuth);
+    /** RFC 6749 §2.3.1 — credentials in Authorization header, NOT in the body. */
+    private Map<String, Object> requestTokenWithBasicAuth(String url) {
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("grant_type", "client_credentials");
+
+        String encoded = Base64.getEncoder().encodeToString(
+                (clientId + ":" + clientSecret).getBytes(StandardCharsets.UTF_8));
+
+        return executeTokenRequest(url, body, "Basic " + encoded);
     }
 
-    private Map<String, Object> requestClientCredentialsToken(String url, boolean basicAuth) {
+    /** RFC 6749 §2.3.1 alternative — credentials in the form body. */
+    private Map<String, Object> requestTokenWithFormCredentials(String url) {
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("grant_type", "client_credentials");
         body.add("client_id", clientId);
         body.add("client_secret", clientSecret);
 
+        return executeTokenRequest(url, body, null);
+    }
+
+    private Map<String, Object> executeTokenRequest(String url,
+                                                     MultiValueMap<String, String> body,
+                                                     String authorizationHeader) {
         RestClient.RequestBodySpec spec = restClient.post()
                 .uri(url)
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(body);
 
-        if (basicAuth) {
-            spec = spec.header(HttpHeaders.AUTHORIZATION, "Basic " + Base64.getEncoder().encodeToString((clientId + ":" + clientSecret).getBytes()));
+        if (authorizationHeader != null) {
+            spec = spec.header(HttpHeaders.AUTHORIZATION, authorizationHeader);
         }
 
         try {
             ResponseEntity<Map<String, Object>> response = spec.retrieve().toEntity(mapType());
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 String token = (String) response.getBody().get("access_token");
-                Integer expiresIn = response.getBody().get("expires_in") instanceof Number n ? n.intValue() : null;
+                Integer expiresIn = response.getBody().get("expires_in") instanceof Number n
+                        ? n.intValue() : null;
                 if (token != null && !token.isBlank()) {
                     tokenCache.storeM2MToken(token, expiresIn != null ? expiresIn : 300);
                 }
                 return response.getBody();
             }
-            log.warn("Token endpoint {} returned non-2xx status {}", url, response.getStatusCode());
-            throw new RuntimeException("Failed to obtain client_credentials token from Identity Server at " + url + " status=" + response.getStatusCode());
+            throw new RuntimeException("Token endpoint " + url + " returned " + response.getStatusCode());
         } catch (HttpClientErrorException ex) {
-            log.warn("HTTP error from token endpoint {}: {} - {}", url, ex.getStatusCode(), safeResponseBody(ex));
             throw ex;
         } catch (Exception ex) {
-            log.warn("Non-HTTP error when calling token endpoint {}: {}", url, ex.getMessage());
-            throw new RuntimeException(ex);
+            throw ex instanceof RuntimeException ? (RuntimeException) ex : new RuntimeException(ex);
         }
     }
 
