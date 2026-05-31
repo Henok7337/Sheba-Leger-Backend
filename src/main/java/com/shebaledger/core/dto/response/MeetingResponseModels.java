@@ -230,6 +230,27 @@ public class MeetingResponseModels {
     ) {
     }
 
+    public record AttendanceEntry(
+            UUID attendanceId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            MeetingAttendance.AttendanceStatus status,
+            String markedBy,
+            Instant markedAt
+    ) {
+    }
+
+    public record MeetingAttendanceListResponse(
+            UUID meetingId,
+            List<AttendanceEntry> attendance,
+            long totalPresent,
+            long totalLate,
+            long totalAbsent,
+            long totalMembers
+    ) {
+    }
+
     private MeetingResponseModels() {
     }
 }

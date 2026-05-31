@@ -92,6 +92,23 @@ public class MeetingManagementController {
         return ResponseEntity.ok(ApiResponse.ok(meetingService.getCollectedToday(meetingId)));
     }
 
+    @PostMapping("/{meetingId}/collected-today")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
+    public ResponseEntity<ApiResponse<MeetingResponseModels.CollectedTodayDetailResponse>> collectedByDate(
+            @PathVariable UUID meetingId,
+            @RequestBody(required = false) com.shebaledger.core.dto.request.CollectedTodayRequest req
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(meetingService.getCollectedByDate(meetingId, req)));
+    }
+
+    @GetMapping("/{meetingId}/attendance")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
+    public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingAttendanceListResponse>> getAttendance(
+            @PathVariable UUID meetingId
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(meetingService.getAttendance(meetingId)));
+    }
+
     @GetMapping("/{meetingId}/loans/processed")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
     public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingProcessedLoansResponse>> getLoansProcessed(

@@ -53,24 +53,39 @@ public class H2DbInitializer implements CommandLineRunner {
             log.debug("Check for location_name bypassed: {}", e.getMessage());
         }
 
-        // 2. Safely add columns using individual try-catches (H2 doesn't always support IF NOT EXISTS for columns)
-        addColumnSafely("tenant_id UUID DEFAULT random_uuid()");
-        addColumnSafely("subcity VARCHAR(100)");
-        addColumnSafely("woreda VARCHAR(100)");
-        addColumnSafely("kebele VARCHAR(100)");
-        addColumnSafely("maximum_members INT");
-        addColumnSafely("interest_rate DECIMAL(5,2)");
-        addColumnSafely("share_value DECIMAL(19,4)");
-        
+        // 2. Safely add legacy location columns using individual try-catches
+        // (H2 doesn't always support IF NOT EXISTS for columns)
+        addColumnSafely("locations", "tenant_id UUID DEFAULT random_uuid()");
+        addColumnSafely("locations", "subcity VARCHAR(100)");
+        addColumnSafely("locations", "woreda VARCHAR(100)");
+        addColumnSafely("locations", "kebele VARCHAR(100)");
+        addColumnSafely("locations", "maximum_members INT");
+        addColumnSafely("locations", "interest_rate DECIMAL(5,2)");
+        addColumnSafely("locations", "share_value DECIMAL(19,4)");
+
+        // 3. Ensure loans can be linked to meetings on older local DB snapshots.
+        addColumnSafely("loans", "meeting_id UUID");
+        executeSafely("ALTER TABLE loans ADD CONSTRAINT fk_loans_meeting FOREIGN KEY (meeting_id) REFERENCES meetings(id)");
+        executeSafely("CREATE INDEX IF NOT EXISTS idx_loans_meeting_id ON loans(meeting_id)");
+
         log.info("Successfully applied local H2 schema fallbacks.");
     }
 
-    private void addColumnSafely(String columnDef) {
+    private void addColumnSafely(String tableName, String columnDef) {
         try {
-            jdbcTemplate.execute("ALTER TABLE locations ADD COLUMN " + columnDef);
+            jdbcTemplate.execute("ALTER TABLE " + tableName + " ADD COLUMN " + columnDef);
         } catch (Exception e) {
             // Ignored - column already exists or syntax not supported by the DB dialect
-            log.trace("Bypassed adding column {} : {}", columnDef, e.getMessage());
+            log.trace("Bypassed adding column {}.{} : {}", tableName, columnDef, e.getMessage());
+        }
+    }
+
+    private void executeSafely(String sql) {
+        try {
+            jdbcTemplate.execute(sql);
+        } catch (Exception e) {
+            // Ignored - already exists or not applicable for the current schema state
+            log.trace("Bypassed SQL '{}' : {}", sql, e.getMessage());
         }
     }
 }
