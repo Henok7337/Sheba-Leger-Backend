@@ -35,6 +35,34 @@ public class SuperAdminResponseModels {
     ) {
     }
 
+    public record CrossTenantLoanEntry(
+            UUID loanId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            UUID groupId,
+            String groupName,
+            BigDecimal principal,
+            BigDecimal amountRepaid,
+            BigDecimal outstanding,
+            String status,
+            Integer riskScore,
+            String riskBand,
+            Instant dueDate,
+            Instant issuedAt
+    ) {
+    }
+
+    public record CrossTenantLoanMonitorResponse(
+            List<CrossTenantLoanEntry> loans,
+            long totalLoans,
+            BigDecimal totalPrincipal,
+            BigDecimal totalOutstanding,
+            BigDecimal totalRepaid,
+            long totalGroups
+    ) {
+    }
+
     private SuperAdminResponseModels() {
     }
 }

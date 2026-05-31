@@ -117,6 +117,14 @@ public class MeetingManagementController {
         return ResponseEntity.ok(ApiResponse.ok(meetingService.getLoansProcessed(meetingId)));
     }
 
+    @GetMapping("/{meetingId}/loans/analytics")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY','AUDITOR')")
+    public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingLoanAnalyticsResponse>> getMeetingLoanAnalytics(
+            @PathVariable UUID meetingId
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(meetingService.getMeetingLoanAnalytics(meetingId)));
+    }
+
     @PostMapping("/{meetingId}/loans/process")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER')")
     public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingLoanProcessingResponse>> processLoan(

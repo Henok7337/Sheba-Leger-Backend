@@ -145,4 +145,110 @@ public class GroupAnalyticsService {
                 defaulters.size()
         );
     }
+
+    @Transactional(readOnly = true)
+    public MeetingResponseModels.GroupLoansResponse getGroupLoanMembers(UUID groupId) {
+        VSLAGroup group = groupRepository.findById(groupId)
+                .orElseThrow(() -> new EntityNotFoundException("Group not found"));
+        List<Loan> loans = loanRepository.findByGroupId(groupId);
+
+        List<MeetingResponseModels.GroupLoanEntry> entries = loans.stream()
+                .map(l -> {
+                    Member m = l.getMember();
+                    BigDecimal repaid = l.getAmountRepaid() != null ? l.getAmountRepaid() : BigDecimal.ZERO;
+                    BigDecimal outstanding = l.getPrincipal().subtract(repaid).max(BigDecimal.ZERO);
+                    return new MeetingResponseModels.GroupLoanEntry(
+                            l.getId(),
+                            m.getId(),
+                            m.getIdentityUserId(),
+                            m.getFullName(),
+                            l.getPrincipal(),
+                            repaid,
+                            outstanding,
+                            l.getStatus().name(),
+                            l.getRiskScore(),
+                            toRiskBand(l.getRiskScore()),
+                            l.getDueDate(),
+                            l.getCreatedAt()
+                    );
+                })
+                .toList();
+
+        BigDecimal totalPrincipal = loans.stream()
+                .map(Loan::getPrincipal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalRepaid = loans.stream()
+                .map(l -> l.getAmountRepaid() != null ? l.getAmountRepaid() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalOutstanding = totalPrincipal.subtract(totalRepaid).max(BigDecimal.ZERO);
+
+        return new MeetingResponseModels.GroupLoansResponse(
+                group.getId(),
+                group.getGroupName(),
+                entries,
+                entries.size(),
+                totalPrincipal,
+                totalOutstanding,
+                totalRepaid
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public SuperAdminResponseModels.CrossTenantLoanMonitorResponse getCrossTenantLoanMonitor() {
+        List<Loan> loans = loanRepository.findAllWithMemberAndGroup();
+
+        List<SuperAdminResponseModels.CrossTenantLoanEntry> entries = loans.stream()
+                .map(l -> {
+                    Member m = l.getMember();
+                    VSLAGroup g = m.getGroup();
+                    BigDecimal repaid = l.getAmountRepaid() != null ? l.getAmountRepaid() : BigDecimal.ZERO;
+                    BigDecimal outstanding = l.getPrincipal().subtract(repaid).max(BigDecimal.ZERO);
+                    return new SuperAdminResponseModels.CrossTenantLoanEntry(
+                            l.getId(),
+                            m.getId(),
+                            m.getIdentityUserId(),
+                            m.getFullName(),
+                            g.getId(),
+                            g.getGroupName(),
+                            l.getPrincipal(),
+                            repaid,
+                            outstanding,
+                            l.getStatus().name(),
+                            l.getRiskScore(),
+                            toRiskBand(l.getRiskScore()),
+                            l.getDueDate(),
+                            l.getCreatedAt()
+                    );
+                })
+                .toList();
+
+        BigDecimal totalPrincipal = loans.stream()
+                .map(Loan::getPrincipal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalRepaid = loans.stream()
+                .map(l -> l.getAmountRepaid() != null ? l.getAmountRepaid() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalOutstanding = totalPrincipal.subtract(totalRepaid).max(BigDecimal.ZERO);
+        long totalGroups = loans.stream()
+                .map(l -> l.getMember().getGroup().getId())
+                .distinct()
+                .count();
+
+        return new SuperAdminResponseModels.CrossTenantLoanMonitorResponse(
+                entries,
+                entries.size(),
+                totalPrincipal,
+                totalOutstanding,
+                totalRepaid,
+                totalGroups
+        );
+    }
+
+    private String toRiskBand(Integer score) {
+        if (score == null) return "UNKNOWN";
+        if (score >= 75)   return "LOW";
+        if (score >= 50)   return "MEDIUM";
+        if (score >= 25)   return "FAIR";
+        return "HIGH";
+    }
 }

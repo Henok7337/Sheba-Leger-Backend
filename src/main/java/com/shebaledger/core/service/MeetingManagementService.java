@@ -552,6 +552,51 @@ public class MeetingManagementService {
         return new MeetingResponseModels.MeetingProcessedLoansResponse(meetingId, entries, entries.size());
     }
 
+    @Transactional(readOnly = true)
+    public MeetingResponseModels.MeetingLoanAnalyticsResponse getMeetingLoanAnalytics(UUID meetingId) {
+        assertMeetingExists(meetingId);
+        List<Loan> loans = loanRepository.findByMeeting_Id(meetingId);
+
+        List<MeetingResponseModels.MeetingLoanBorrowerEntry> borrowers = loans.stream()
+                .map(l -> {
+                    Member m = l.getMember();
+                    BigDecimal repaid = l.getAmountRepaid() != null ? l.getAmountRepaid() : BigDecimal.ZERO;
+                    BigDecimal outstanding = l.getPrincipal().subtract(repaid).max(BigDecimal.ZERO);
+                    return new MeetingResponseModels.MeetingLoanBorrowerEntry(
+                            l.getId(),
+                            m.getId(),
+                            m.getIdentityUserId(),
+                            m.getFullName(),
+                            l.getPrincipal(),
+                            repaid,
+                            outstanding,
+                            l.getStatus().name(),
+                            l.getRiskScore(),
+                            toRiskBand(l.getRiskScore()),
+                            l.getDueDate(),
+                            l.getCreatedAt()
+                    );
+                })
+                .toList();
+
+        BigDecimal totalPrincipal = loans.stream()
+                .map(Loan::getPrincipal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalRepaid = loans.stream()
+                .map(l -> l.getAmountRepaid() != null ? l.getAmountRepaid() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalOutstanding = totalPrincipal.subtract(totalRepaid).max(BigDecimal.ZERO);
+
+        return new MeetingResponseModels.MeetingLoanAnalyticsResponse(
+                meetingId,
+                borrowers,
+                borrowers.size(),
+                totalPrincipal,
+                totalOutstanding,
+                totalRepaid
+        );
+    }
+
     @Transactional
     public MeetingResponseModels.MeetingLifecycleResponse editMeeting(UUID meetingId, EditMeetingRequest req) {
         Meeting meeting = assertMeetingExists(meetingId);
