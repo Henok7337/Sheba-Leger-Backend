@@ -67,6 +67,22 @@ public class MeetingResponseModels {
     ) {
     }
 
+    public record MemberCollectionEntry(
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal amountToday
+    ) {
+    }
+
+    public record CollectedTodayDetailResponse(
+            UUID meetingId,
+            String date,
+            BigDecimal totalCollectedToday,
+            List<MemberCollectionEntry> members
+    ) {
+    }
+
     public record MeetingLoanProcessingResponse(
             UUID loanId,
             UUID memberId,
@@ -137,6 +153,188 @@ public class MeetingResponseModels {
             BigDecimal totalDistributed,
             Instant executedAt,
             List<ShareoutMemberPayout> payouts
+    ) {
+    }
+
+    public record ContributionEntry(
+            UUID contributionId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal amount,
+            BigDecimal shares,
+            Instant contributedAt
+    ) {
+    }
+
+    public record MeetingContributionsListResponse(
+            UUID meetingId,
+            List<ContributionEntry> contributions,
+            BigDecimal totalAmount,
+            BigDecimal totalShares
+    ) {
+    }
+
+    public record ProcessedLoanEntry(
+            UUID loanId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal principal,
+            Integer riskScore,
+            String riskBand,
+            String status,
+            Instant dueDate,
+            Instant processedAt
+    ) {
+    }
+
+    public record MeetingProcessedLoansResponse(
+            UUID meetingId,
+            List<ProcessedLoanEntry> loans,
+            long totalLoans
+    ) {
+    }
+
+    public record ContributionSavedEntry(
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal amount,
+            BigDecimal shares
+    ) {
+    }
+
+    public record BulkContributionResponse(
+            UUID meetingId,
+            List<ContributionSavedEntry> saved,
+            BigDecimal totalMeetingContribution,
+            BigDecimal totalMeetingShares
+    ) {
+    }
+
+    public record AttendanceSavedEntry(
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            MeetingAttendance.AttendanceStatus status
+    ) {
+    }
+
+    public record BulkAttendanceResponse(
+            UUID meetingId,
+            List<AttendanceSavedEntry> saved,
+            long totalPresent,
+            long totalLate,
+            long totalAbsent
+    ) {
+    }
+
+    public record AttendanceEntry(
+            UUID attendanceId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            MeetingAttendance.AttendanceStatus status,
+            String markedBy,
+            Instant markedAt
+    ) {
+    }
+
+    public record MeetingAttendanceListResponse(
+            UUID meetingId,
+            List<AttendanceEntry> attendance,
+            long totalPresent,
+            long totalLate,
+            long totalAbsent,
+            long totalMembers
+    ) {
+    }
+
+    public record GroupContributionSummaryResponse(
+            UUID groupId,
+            String groupName,
+            BigDecimal totalContributions,
+            long meetingCount
+    ) {
+    }
+
+    public record GroupLoanSummaryResponse(
+            UUID groupId,
+            String groupName,
+            long totalLoans,
+            BigDecimal totalPrincipal,
+            BigDecimal outstandingPrincipal
+    ) {
+    }
+
+    public record ShareoutEntry(
+            UUID transactionId,
+            UUID memberId,
+            String memberName,
+            BigDecimal amount,
+            Instant executedAt
+    ) {
+    }
+
+    public record GroupShareoutSummaryResponse(
+            UUID groupId,
+            String groupName,
+            List<ShareoutEntry> shareouts,
+            BigDecimal totalDistributed
+    ) {
+    }
+
+    public record MeetingLoanBorrowerEntry(
+            UUID loanId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal principal,
+            BigDecimal amountRepaid,
+            BigDecimal outstanding,
+            String status,
+            Integer riskScore,
+            String riskBand,
+            Instant dueDate,
+            Instant processedAt
+    ) {
+    }
+
+    public record MeetingLoanAnalyticsResponse(
+            UUID meetingId,
+            List<MeetingLoanBorrowerEntry> borrowers,
+            long totalBorrowers,
+            BigDecimal totalPrincipalDisbursed,
+            BigDecimal totalOutstanding,
+            BigDecimal totalRepaid
+    ) {
+    }
+
+    public record GroupLoanEntry(
+            UUID loanId,
+            UUID memberId,
+            String identityUserId,
+            String memberName,
+            BigDecimal principal,
+            BigDecimal amountRepaid,
+            BigDecimal outstanding,
+            String status,
+            Integer riskScore,
+            String riskBand,
+            Instant dueDate,
+            Instant issuedAt
+    ) {
+    }
+
+    public record GroupLoansResponse(
+            UUID groupId,
+            String groupName,
+            List<GroupLoanEntry> loans,
+            long totalLoans,
+            BigDecimal totalPrincipal,
+            BigDecimal totalOutstanding,
+            BigDecimal totalRepaid
     ) {
     }
 

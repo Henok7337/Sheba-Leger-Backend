@@ -1139,8 +1139,12 @@ class CoreServerIntegrationTest {
 
         String body = """
             {
-              "id": "%s",
-              "amount": 100.00
+              "contributions": [
+                {
+                  "id": "%s",
+                  "amount": 100.00
+                }
+              ]
             }
             """.formatted(identityId);
 

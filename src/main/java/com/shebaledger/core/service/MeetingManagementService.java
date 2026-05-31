@@ -1,5 +1,8 @@
 package com.shebaledger.core.service;
 
+import com.shebaledger.core.dto.request.BulkAttendanceRequest;
+import com.shebaledger.core.dto.request.BulkContributionRequest;
+import com.shebaledger.core.dto.request.CollectedTodayRequest;
 import com.shebaledger.core.dto.request.MeetingAttendanceRequest;
 import com.shebaledger.core.dto.request.MeetingContributionRequest;
 import com.shebaledger.core.dto.request.EditMeetingRequest;
@@ -93,8 +96,9 @@ public class MeetingManagementService {
     public MeetingResponseModels.MeetingContributionResponse addContribution(UUID meetingId,
                                                                              MeetingContributionRequest req) {
         Meeting meeting = getOpenMeeting(meetingId);
-        Member member = memberRepository.findByIdentityUserId(req.id().toString())
-                .orElseThrow(() -> new EntityNotFoundException("No member found for identity id: " + req.id()));
+        String identityUserId = req.id().toString();
+        Member member = memberRepository.findByIdentityUserId(identityUserId)
+                .orElseGet(() -> autoRegisterMemberFromIdentityServer(identityUserId, meeting));
 
         if (!member.getGroup().getId().equals(meeting.getGroup().getId())) {
             throw new IllegalArgumentException("Member is not in this meeting's group");
@@ -145,6 +149,79 @@ public class MeetingManagementService {
                 member.getId(),
                 req.amount(),
                 shares,
+                contributionRepository.sumAmountByMeeting(meetingId),
+                contributionRepository.sumSharesByMeeting(meetingId)
+        );
+    }
+
+    @Transactional
+    public MeetingResponseModels.BulkContributionResponse addContributions(UUID meetingId,
+                                                                           BulkContributionRequest req) {
+        Meeting meeting = getOpenMeeting(meetingId);
+        VSLAGroup group = meeting.getGroup();
+        BigDecimal shareValue = group.getShareValue();
+
+        List<MeetingResponseModels.ContributionSavedEntry> saved = new java.util.ArrayList<>();
+        BigDecimal totalAdded = BigDecimal.ZERO;
+
+        for (MeetingContributionRequest entry : req.contributions()) {
+            String identityUserId = entry.id().toString();
+            Member member = memberRepository.findByIdentityUserId(identityUserId)
+                    .orElseGet(() -> autoRegisterMemberFromIdentityServer(identityUserId, meeting));
+
+            if (!member.getGroup().getId().equals(group.getId())) {
+                throw new IllegalArgumentException(
+                        "Member " + identityUserId + " is not in this meeting's group");
+            }
+
+            BigDecimal shares = entry.amount().divide(shareValue, 4, RoundingMode.HALF_UP);
+
+            MeetingContribution contribution = new MeetingContribution();
+            contribution.setMeeting(meeting);
+            contribution.setMember(member);
+            contribution.setAmount(entry.amount());
+            contribution.setShares(shares);
+            contributionRepository.save(contribution);
+
+            member.setTotalSavings(member.getTotalSavings().add(entry.amount()));
+            member.setTotalShares(member.getTotalShares().add(shares));
+            memberRepository.save(member);
+
+            transactionRepository.save(Transaction.builder()
+                    .group(group)
+                    .member(member)
+                    .amount(entry.amount())
+                    .type(Transaction.TransactionType.SAVING)
+                    .transactionTimestamp(Instant.now())
+                    .originDevice("MEETING_API")
+                    .build());
+
+            try {
+                communicationService.sendTemplateSms(member, SmsTemplate.TemplateType.CONTRIBUTION_CONFIRM, Map.of(
+                        "memberName", member.getFullName(),
+                        "amount", entry.amount().toString(),
+                        "balance", member.getTotalSavings().toString()
+                ));
+            } catch (Exception ignored) {
+            }
+
+            totalAdded = totalAdded.add(entry.amount());
+            saved.add(new MeetingResponseModels.ContributionSavedEntry(
+                    member.getId(),
+                    member.getIdentityUserId(),
+                    member.getFullName(),
+                    entry.amount(),
+                    shares
+            ));
+        }
+
+        group.setTotalCapital(group.getTotalCapital().add(totalAdded));
+        groupRepository.save(group);
+        regionalDistributionService.refreshAfterGroupChange();
+
+        return new MeetingResponseModels.BulkContributionResponse(
+                meetingId,
+                saved,
                 contributionRepository.sumAmountByMeeting(meetingId),
                 contributionRepository.sumSharesByMeeting(meetingId)
         );
@@ -220,23 +297,304 @@ public class MeetingManagementService {
     }
 
     @Transactional(readOnly = true)
-    public MeetingResponseModels.MeetingCollectedTodayResponse getCollectedToday(UUID meetingId) {
-        assertMeetingExists(meetingId);
+    public MeetingResponseModels.CollectedTodayDetailResponse getCollectedToday(UUID meetingId) {
+        Meeting meeting = assertMeetingExists(meetingId);
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
         Instant from = today.atStartOfDay(ZoneId.systemDefault()).toInstant();
-        Instant to = today.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusMillis(1);
-        BigDecimal total = contributionRepository.sumAmountByMeetingAndDateRange(meetingId, from, to);
-        return new MeetingResponseModels.MeetingCollectedTodayResponse(meetingId, total);
+        Instant to   = today.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusMillis(1);
+
+        List<MeetingContribution> todayContributions =
+                contributionRepository.findByMeeting_IdAndCreatedAtBetween(meetingId, from, to);
+
+        // Build IS name index for enrichment
+        UUID tenantId = meeting.getGroup().getLocation() != null
+                ? meeting.getGroup().getLocation().getTenantId() : null;
+        Map<String, String> identityNames = new java.util.HashMap<>();
+        if (tenantId != null) {
+            identityServerClient.fetchUsersByTenant(tenantId).stream()
+                    .filter(u -> u.get("id") != null)
+                    .forEach(u -> {
+                        String name = u.getOrDefault("fullName", "Unknown") != null
+                                ? u.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+                        identityNames.put(u.get("id").toString(), name);
+                    });
+        }
+
+        // Group contributions by member, summing amounts
+        Map<UUID, MeetingResponseModels.MemberCollectionEntry> byMember = new java.util.LinkedHashMap<>();
+        for (MeetingContribution c : todayContributions) {
+            Member m = c.getMember();
+            String name = identityNames.getOrDefault(m.getIdentityUserId(), m.getFullName());
+            byMember.merge(m.getId(),
+                    new MeetingResponseModels.MemberCollectionEntry(
+                            m.getId(), m.getIdentityUserId(), name, c.getAmount()),
+                    (existing, incoming) -> new MeetingResponseModels.MemberCollectionEntry(
+                            existing.memberId(), existing.identityUserId(), existing.memberName(),
+                            existing.amountToday().add(incoming.amountToday())));
+        }
+
+        List<MeetingResponseModels.MemberCollectionEntry> members = new java.util.ArrayList<>(byMember.values());
+        BigDecimal total = members.stream()
+                .map(MeetingResponseModels.MemberCollectionEntry::amountToday)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new MeetingResponseModels.CollectedTodayDetailResponse(
+                meetingId,
+                today.toString(),
+                total,
+                members
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public MeetingResponseModels.CollectedTodayDetailResponse getCollectedByDate(UUID meetingId,
+                                                                                 CollectedTodayRequest req) {
+        Meeting meeting = assertMeetingExists(meetingId);
+        LocalDate date = (req != null && req.date() != null) ? req.date() : LocalDate.now(ZoneId.systemDefault());
+        Instant from = date.atStartOfDay(ZoneId.systemDefault()).toInstant();
+        Instant to   = date.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusMillis(1);
+
+        List<MeetingContribution> contributions =
+                contributionRepository.findByMeeting_IdAndCreatedAtBetween(meetingId, from, to);
+
+        UUID tenantId = meeting.getGroup().getLocation() != null
+                ? meeting.getGroup().getLocation().getTenantId() : null;
+        Map<String, String> identityNames = new java.util.HashMap<>();
+        if (tenantId != null) {
+            identityServerClient.fetchUsersByTenant(tenantId).stream()
+                    .filter(u -> u.get("id") != null)
+                    .forEach(u -> {
+                        String name = u.getOrDefault("fullName", "Unknown") != null
+                                ? u.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+                        identityNames.put(u.get("id").toString(), name);
+                    });
+        }
+
+        Map<UUID, MeetingResponseModels.MemberCollectionEntry> byMember = new java.util.LinkedHashMap<>();
+        for (MeetingContribution c : contributions) {
+            Member m = c.getMember();
+            String name = identityNames.getOrDefault(m.getIdentityUserId(), m.getFullName());
+            byMember.merge(m.getId(),
+                    new MeetingResponseModels.MemberCollectionEntry(
+                            m.getId(), m.getIdentityUserId(), name, c.getAmount()),
+                    (existing, incoming) -> new MeetingResponseModels.MemberCollectionEntry(
+                            existing.memberId(), existing.identityUserId(), existing.memberName(),
+                            existing.amountToday().add(incoming.amountToday())));
+        }
+
+        List<MeetingResponseModels.MemberCollectionEntry> members = new java.util.ArrayList<>(byMember.values());
+        BigDecimal total = members.stream()
+                .map(MeetingResponseModels.MemberCollectionEntry::amountToday)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new MeetingResponseModels.CollectedTodayDetailResponse(
+                meetingId,
+                date.toString(),
+                total,
+                members
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public MeetingResponseModels.MeetingAttendanceListResponse getAttendance(UUID meetingId) {
+        Meeting meeting = assertMeetingExists(meetingId);
+        List<com.shebaledger.core.entity.MeetingAttendance> records =
+                attendanceRepository.findByMeeting_Id(meetingId);
+
+        UUID tenantId = meeting.getGroup().getLocation() != null
+                ? meeting.getGroup().getLocation().getTenantId() : null;
+        Map<String, String> identityNames = new java.util.HashMap<>();
+        if (tenantId != null) {
+            identityServerClient.fetchUsersByTenant(tenantId).stream()
+                    .filter(u -> u.get("id") != null)
+                    .forEach(u -> {
+                        String name = u.getOrDefault("fullName", "Unknown") != null
+                                ? u.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+                        identityNames.put(u.get("id").toString(), name);
+                    });
+        }
+
+        List<MeetingResponseModels.AttendanceEntry> entries = records.stream()
+                .map(a -> {
+                    Member m = a.getMember();
+                    String name = identityNames.getOrDefault(m.getIdentityUserId(), m.getFullName());
+                    return new MeetingResponseModels.AttendanceEntry(
+                            a.getId(),
+                            m.getId(),
+                            m.getIdentityUserId(),
+                            name,
+                            a.getStatus(),
+                            a.getMarkedBy(),
+                            a.getCreatedAt()
+                    );
+                })
+                .toList();
+
+        long totalPresent = entries.stream()
+                .filter(e -> e.status() == com.shebaledger.core.entity.MeetingAttendance.AttendanceStatus.PRESENT)
+                .count();
+        long totalLate = entries.stream()
+                .filter(e -> e.status() == com.shebaledger.core.entity.MeetingAttendance.AttendanceStatus.LATE)
+                .count();
+        long totalAbsent = entries.stream()
+                .filter(e -> e.status() == com.shebaledger.core.entity.MeetingAttendance.AttendanceStatus.ABSENT)
+                .count();
+
+        return new MeetingResponseModels.MeetingAttendanceListResponse(
+                meetingId,
+                entries,
+                totalPresent,
+                totalLate,
+                totalAbsent,
+                entries.size()
+        );
     }
 
     @Transactional(readOnly = true)
     public List<MeetingResponseModels.AvailableMeetingResponse> getAvailableMeetings(UUID groupId) {
         List<Meeting> meetings = groupId != null
-                ? meetingRepository.findByGroup_IdAndStatusOrderByStartedAtDesc(groupId, Meeting.MeetingStatus.OPEN)
-                : meetingRepository.findByStatusOrderByStartedAtDesc(Meeting.MeetingStatus.OPEN);
+                ? meetingRepository.findByGroup_IdOrderByStartedAtDesc(groupId)
+                : meetingRepository.findAllByOrderByStartedAtDesc();
         return meetings.stream()
                 .map(this::toAvailableMeeting)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MeetingResponseModels.AvailableMeetingResponse> getClosedMeetings(UUID groupId) {
+        List<Meeting> meetings = groupId != null
+                ? meetingRepository.findByGroup_IdAndStatusOrderByStartedAtDesc(groupId, Meeting.MeetingStatus.CLOSED)
+                : meetingRepository.findByStatusOrderByStartedAtDesc(Meeting.MeetingStatus.CLOSED);
+        return meetings.stream()
+                .map(this::toAvailableMeeting)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MeetingResponseModels.MeetingContributionsListResponse getContributions(UUID meetingId) {
+        Meeting meeting = assertMeetingExists(meetingId);
+        List<MeetingContribution> contributions = contributionRepository.findByMeeting_Id(meetingId);
+
+        UUID tenantId = meeting.getGroup().getLocation() != null
+                ? meeting.getGroup().getLocation().getTenantId() : null;
+
+        Map<String, String> identityNames = new java.util.HashMap<>();
+        if (tenantId != null) {
+            identityServerClient.fetchUsersByTenant(tenantId).stream()
+                    .filter(u -> u.get("id") != null)
+                    .forEach(u -> {
+                        String name = u.getOrDefault("fullName", "Unknown") != null
+                                ? u.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+                        identityNames.put(u.get("id").toString(), name);
+                    });
+        }
+
+        List<MeetingResponseModels.ContributionEntry> entries = contributions.stream()
+                .map(c -> {
+                    Member m = c.getMember();
+                    String name = identityNames.getOrDefault(m.getIdentityUserId(), m.getFullName());
+                    return new MeetingResponseModels.ContributionEntry(
+                            c.getId(),
+                            m.getId(),
+                            m.getIdentityUserId(),
+                            name,
+                            c.getAmount(),
+                            c.getShares(),
+                            c.getCreatedAt()
+                    );
+                })
+                .toList();
+
+        BigDecimal totalAmount = contributionRepository.sumAmountByMeeting(meetingId);
+        BigDecimal totalShares = contributionRepository.sumSharesByMeeting(meetingId);
+
+        return new MeetingResponseModels.MeetingContributionsListResponse(meetingId, entries, totalAmount, totalShares);
+    }
+
+    @Transactional(readOnly = true)
+    public MeetingResponseModels.MeetingProcessedLoansResponse getLoansProcessed(UUID meetingId) {
+        Meeting meeting = assertMeetingExists(meetingId);
+        List<Loan> loans = loanRepository.findByMeeting_Id(meetingId);
+
+        UUID tenantId = meeting.getGroup().getLocation() != null
+                ? meeting.getGroup().getLocation().getTenantId() : null;
+
+        Map<String, String> identityNames = new java.util.HashMap<>();
+        if (tenantId != null) {
+            identityServerClient.fetchUsersByTenant(tenantId).stream()
+                    .filter(u -> u.get("id") != null)
+                    .forEach(u -> {
+                        String name = u.getOrDefault("fullName", "Unknown") != null
+                                ? u.getOrDefault("fullName", "Unknown").toString() : "Unknown";
+                        identityNames.put(u.get("id").toString(), name);
+                    });
+        }
+
+        List<MeetingResponseModels.ProcessedLoanEntry> entries = loans.stream()
+                .map(l -> {
+                    Member m = l.getMember();
+                    String name = identityNames.getOrDefault(m.getIdentityUserId(), m.getFullName());
+                    return new MeetingResponseModels.ProcessedLoanEntry(
+                            l.getId(),
+                            m.getId(),
+                            m.getIdentityUserId(),
+                            name,
+                            l.getPrincipal(),
+                            l.getRiskScore(),
+                            toRiskBand(l.getRiskScore()),
+                            l.getStatus().name(),
+                            l.getDueDate(),
+                            l.getCreatedAt()
+                    );
+                })
+                .toList();
+
+        return new MeetingResponseModels.MeetingProcessedLoansResponse(meetingId, entries, entries.size());
+    }
+
+    @Transactional(readOnly = true)
+    public MeetingResponseModels.MeetingLoanAnalyticsResponse getMeetingLoanAnalytics(UUID meetingId) {
+        assertMeetingExists(meetingId);
+        List<Loan> loans = loanRepository.findByMeeting_Id(meetingId);
+
+        List<MeetingResponseModels.MeetingLoanBorrowerEntry> borrowers = loans.stream()
+                .map(l -> {
+                    Member m = l.getMember();
+                    BigDecimal repaid = l.getAmountRepaid() != null ? l.getAmountRepaid() : BigDecimal.ZERO;
+                    BigDecimal outstanding = l.getPrincipal().subtract(repaid).max(BigDecimal.ZERO);
+                    return new MeetingResponseModels.MeetingLoanBorrowerEntry(
+                            l.getId(),
+                            m.getId(),
+                            m.getIdentityUserId(),
+                            m.getFullName(),
+                            l.getPrincipal(),
+                            repaid,
+                            outstanding,
+                            l.getStatus().name(),
+                            l.getRiskScore(),
+                            toRiskBand(l.getRiskScore()),
+                            l.getDueDate(),
+                            l.getCreatedAt()
+                    );
+                })
+                .toList();
+
+        BigDecimal totalPrincipal = loans.stream()
+                .map(Loan::getPrincipal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalRepaid = loans.stream()
+                .map(l -> l.getAmountRepaid() != null ? l.getAmountRepaid() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalOutstanding = totalPrincipal.subtract(totalRepaid).max(BigDecimal.ZERO);
+
+        return new MeetingResponseModels.MeetingLoanAnalyticsResponse(
+                meetingId,
+                borrowers,
+                borrowers.size(),
+                totalPrincipal,
+                totalOutstanding,
+                totalRepaid
+        );
     }
 
     @Transactional
@@ -260,7 +618,7 @@ public class MeetingManagementService {
                                                                            MeetingLoanProcessingRequest req) {
         Meeting meeting = getOpenMeeting(meetingId);
         Member member = memberRepository.findByIdentityUserId(req.id().toString())
-                .orElseThrow(() -> new EntityNotFoundException("No member found for identity id: " + req.id()));
+                .orElseGet(() -> autoRegisterMemberFromIdentityServer(req.id().toString(), meeting));
         if (!member.getGroup().getId().equals(meeting.getGroup().getId())) {
             throw new IllegalArgumentException("Member is not in this meeting's group");
         }
@@ -281,6 +639,7 @@ public class MeetingManagementService {
 
         Loan loan = new Loan();
         loan.setMember(member);
+        loan.setMeeting(meeting);
         loan.setPrincipal(req.principal());
         loan.setDueDate(req.dueDate());
         loan.setStatus(initialStatus);
@@ -412,6 +771,52 @@ public class MeetingManagementService {
                 member.getIdentityUserId(),
                 saved.getStatus()
         );
+    }
+
+    @Transactional
+    public MeetingResponseModels.BulkAttendanceResponse markAttendances(UUID meetingId,
+                                                                        BulkAttendanceRequest req,
+                                                                        String actorId) {
+        Meeting meeting = getOpenMeeting(meetingId);
+        VSLAGroup group = meeting.getGroup();
+
+        List<MeetingResponseModels.AttendanceSavedEntry> saved = new java.util.ArrayList<>();
+
+        for (MeetingAttendanceRequest entry : req.attendances()) {
+            String identityUserId = entry.id().toString();
+            Member member = memberRepository.findByIdentityUserId(identityUserId)
+                    .orElseGet(() -> autoRegisterMemberFromIdentityServer(identityUserId, meeting));
+
+            if (!member.getGroup().getId().equals(group.getId())) {
+                throw new IllegalArgumentException(
+                        "Member " + identityUserId + " is not in this meeting's group");
+            }
+
+            MeetingAttendance attendance = attendanceRepository
+                    .findByMeeting_IdAndMember_Id(meetingId, member.getId())
+                    .orElseGet(MeetingAttendance::new);
+
+            attendance.setMeeting(meeting);
+            attendance.setMember(member);
+            attendance.setStatus(entry.status());
+            attendance.setMarkedBy(actorId);
+            attendanceRepository.save(attendance);
+
+            saved.add(new MeetingResponseModels.AttendanceSavedEntry(
+                    member.getId(),
+                    member.getIdentityUserId(),
+                    member.getFullName(),
+                    entry.status()
+            ));
+        }
+
+        List<MeetingAttendance> all = attendanceRepository.findByMeeting_Id(meetingId);
+        long totalPresent = all.stream().filter(a -> a.getStatus() == MeetingAttendance.AttendanceStatus.PRESENT).count();
+        long totalLate    = all.stream().filter(a -> a.getStatus() == MeetingAttendance.AttendanceStatus.LATE).count();
+        long totalAbsent  = all.stream().filter(a -> a.getStatus() == MeetingAttendance.AttendanceStatus.ABSENT).count();
+
+        return new MeetingResponseModels.BulkAttendanceResponse(
+                meetingId, saved, totalPresent, totalLate, totalAbsent);
     }
 
     @Transactional

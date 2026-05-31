@@ -1,5 +1,7 @@
 package com.shebaledger.core.controller;
 
+import com.shebaledger.core.dto.request.CreateGroupRequest;
+import com.shebaledger.core.dto.response.ApiResponse;
 import com.shebaledger.core.entity.Member;
 import com.shebaledger.core.entity.VSLAGroup;
 import com.shebaledger.core.entity.Location;
@@ -7,6 +9,7 @@ import com.shebaledger.core.repository.LocationRepository;
 import com.shebaledger.core.repository.MemberRepository;
 import com.shebaledger.core.repository.VSLAGroupRepository;
 import com.shebaledger.core.dto.response.GroupPerformanceResponse;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,40 +41,24 @@ public class GroupController {
 
 
     @PostMapping
-    public ResponseEntity<Object> createGroup(
-            @RequestParam UUID tenantId,
-            @RequestParam UUID locationId,
-            @RequestParam(required = false) String groupName,
-            @RequestParam(required = false) BigDecimal shareValue,
-            @RequestParam(required = false) BigDecimal interestRate
-    ) {
+    public ResponseEntity<ApiResponse<VSLAGroup>> createGroup(@Valid @RequestBody CreateGroupRequest req) {
+        Location location = locationRepository.findById(req.getLocationId())
+                .orElseThrow(() -> new IllegalArgumentException("Location not found with ID: " + req.getLocationId()));
 
-        // Validate location exists and belongs to the specified tenant
-        Location location = locationRepository.findById(locationId)
-                .orElseThrow(() -> new IllegalArgumentException("Location not found with ID: " + locationId));
-
-        if (!location.getTenantId().equals(tenantId)) {
+        if (!location.getTenantId().equals(req.getTenantId())) {
             return ResponseEntity.badRequest()
-                    .body("Location ID " + locationId + " does not belong to tenant ID " + tenantId);
+                    .body(ApiResponse.error("Location ID " + req.getLocationId() + " does not belong to tenant ID " + req.getTenantId()));
         }
 
-        // Generate group name if not provided
-        String resolvedGroupName = groupName;
-        if (resolvedGroupName == null || resolvedGroupName.trim().isEmpty()) {
-            resolvedGroupName = "Group - " + UUID.randomUUID().toString().substring(0, 8);
-        }
+        String resolvedGroupName = (req.getGroupName() == null || req.getGroupName().trim().isEmpty())
+                ? "Group - " + UUID.randomUUID().toString().substring(0, 8)
+                : req.getGroupName();
 
-        // Resolve share value from param, location, or fallback default
-        BigDecimal resolvedShareValue = shareValue;
-        if (resolvedShareValue == null) {
-            resolvedShareValue = location.getShareValue() != null ? location.getShareValue() : BigDecimal.valueOf(100);
-        }
+        BigDecimal resolvedShareValue = req.getShareValue() != null ? req.getShareValue()
+                : (location.getShareValue() != null ? location.getShareValue() : BigDecimal.valueOf(100));
 
-        // Resolve interest rate from param, location, or fallback default
-        BigDecimal resolvedInterestRate = interestRate;
-        if (resolvedInterestRate == null) {
-            resolvedInterestRate = location.getInterestRate() != null ? location.getInterestRate() : BigDecimal.valueOf(10);
-        }
+        BigDecimal resolvedInterestRate = req.getInterestRate() != null ? req.getInterestRate()
+                : (location.getInterestRate() != null ? location.getInterestRate() : BigDecimal.valueOf(10));
 
         VSLAGroup group = VSLAGroup.builder()
                 .location(location)
@@ -85,7 +72,7 @@ public class GroupController {
         VSLAGroup savedGroup = groupRepository.save(group);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(savedGroup);
+                .body(ApiResponse.ok("Group created successfully", savedGroup));
     }
 
 

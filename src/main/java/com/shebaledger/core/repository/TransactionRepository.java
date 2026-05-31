@@ -76,4 +76,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @Query("SELECT t.member.id, COUNT(t) FROM Transaction t " +
            "WHERE t.member.id IN :mids AND t.type = 'SAVING' GROUP BY t.member.id")
     List<Object[]> countSavingsByMembers(@Param("mids") List<UUID> memberIds);
+
+    @Query("SELECT t FROM Transaction t LEFT JOIN FETCH t.member WHERE t.group.id = :groupId AND t.type = 'SHARE_OUT' ORDER BY t.transactionTimestamp DESC")
+    List<Transaction> findShareoutsByGroup(@Param("groupId") UUID groupId);
+
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.type = 'SHARE_OUT'")
+    BigDecimal sumShareoutsAll();
 }

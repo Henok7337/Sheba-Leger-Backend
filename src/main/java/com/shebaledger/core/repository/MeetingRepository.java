@@ -18,12 +18,8 @@ public interface MeetingRepository extends JpaRepository<Meeting, UUID> {
     @Query("SELECT m FROM Meeting m WHERE m.scheduledAt >= :start AND m.scheduledAt <= :end")
     List<Meeting> findScheduledBetween(@Param("start") Instant start, @Param("end") Instant end);
 
-    /**
-     * Returns meetings that were active for a group at the given instant.
-     * A meeting is considered active if it started before or at the timestamp
-     * and either has no closedAt (still open) or closed after the timestamp.
-     * Used by AttendanceGateFilter to verify meeting context for offline synced transactions.
-     */
+    List<Meeting> findAllByOrderByStartedAtDesc();
+
     @Query("SELECT m FROM Meeting m WHERE m.group.id = :groupId " +
            "AND m.startedAt <= :timestamp " +
            "AND (m.status = 'OPEN' OR (m.closedAt IS NOT NULL AND m.closedAt >= :timestamp)) " +

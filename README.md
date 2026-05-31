@@ -99,7 +99,6 @@ export REPORT_TEMP_DIR=/tmp/sheba-reports
 
 ### 3. Build and run
 
-
 ```bash
 mvn spring-boot:run
 ```
@@ -114,7 +113,6 @@ remain disabled for fast startup without Redis.
 Open **http://localhost:8080/api/v1/swagger-ui.html** in your browser.
 
 Obtain a token through the Core Server proxy:
-
 ```bash
 curl -s -X POST http://localhost:8080/api/v1/auth/token \
   -H "Content-Type: application/x-www-form-urlencoded" \
