@@ -23,6 +23,9 @@ public class SuperAdminResponseModels {
 
     public record SystemOverviewResponse(
             BigDecimal totalCapital,
+            BigDecimal totalContributions,
+            BigDecimal totalShareouts,
+            BigDecimal totalSavings,
             BigDecimal outstandingLoans,
             long activeGroups,
             long totalGroups,

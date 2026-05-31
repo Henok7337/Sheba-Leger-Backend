@@ -102,6 +102,9 @@ public class GroupAnalyticsService {
     @Transactional(readOnly = true)
     public SuperAdminResponseModels.SystemOverviewResponse getSystemOverview() {
         BigDecimal totalCapital = groupRepository.sumTotalCapitalAll();
+        BigDecimal totalContributions = contributionRepository.sumAmountAll();
+        BigDecimal totalShareouts = transactionRepository.sumShareoutsAll();
+        BigDecimal totalSavings = memberRepository.sumTotalSavingsAll();
         BigDecimal outstandingLoans = loanRepository.sumOutstandingAllGroups();
         long activeGroups = groupRepository.countByStatus(VSLAGroup.GroupStatus.ACTIVE);
         long totalGroups = groupRepository.count();
@@ -131,6 +134,9 @@ public class GroupAnalyticsService {
 
         return new SuperAdminResponseModels.SystemOverviewResponse(
                 totalCapital != null ? totalCapital : BigDecimal.ZERO,
+                totalContributions != null ? totalContributions : BigDecimal.ZERO,
+                totalShareouts != null ? totalShareouts : BigDecimal.ZERO,
+                totalSavings != null ? totalSavings : BigDecimal.ZERO,
                 outstandingLoans != null ? outstandingLoans : BigDecimal.ZERO,
                 activeGroups,
                 totalGroups,

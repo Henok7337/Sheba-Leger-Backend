@@ -44,6 +44,9 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
     @Query("SELECT AVG(m.consistencyScore) FROM Member m WHERE m.group.id = :gid")
     Double avgConsistencyScore(@Param("gid") UUID groupId);
 
+    @Query("SELECT COALESCE(SUM(m.totalSavings), 0) FROM Member m")
+    BigDecimal sumTotalSavingsAll();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT m FROM Member m WHERE m.id = :id")
     java.util.Optional<Member> findByIdForUpdate(@Param("id") UUID id);

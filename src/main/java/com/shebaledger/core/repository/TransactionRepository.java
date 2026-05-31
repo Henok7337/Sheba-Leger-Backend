@@ -71,4 +71,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     @Query("SELECT t FROM Transaction t LEFT JOIN FETCH t.member WHERE t.group.id = :groupId AND t.type = 'SHARE_OUT' ORDER BY t.transactionTimestamp DESC")
     List<Transaction> findShareoutsByGroup(@Param("groupId") UUID groupId);
+
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.type = 'SHARE_OUT'")
+    BigDecimal sumShareoutsAll();
 }
