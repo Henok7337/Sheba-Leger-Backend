@@ -14,6 +14,7 @@ import com.shebaledger.core.entity.Member;
 import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.entity.VSLAGroup;
 import com.shebaledger.core.repository.*;
+import com.shebaledger.core.security.IdentityServerClient;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,6 +54,7 @@ public class ReportService {
     private final AuditLogRepository auditRepo;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
+    private final IdentityServerClient identityClient;
 
     @Value("${reports.export.temp-dir}")
     private String tempDir;
@@ -630,11 +632,47 @@ public class ReportService {
             logs = logs.stream().filter(l -> matchesSearch(l, needle)).toList();
         }
 
-        return logs.stream().map(this::mapAuditLogRow).toList();
+        // Map core logs and carry a sort key from eventTimestamp
+        List<Map<String, Object>> coreRows = logs.stream()
+                .map(l -> {
+                    Map<String, Object> row = mapAuditLogRow(l);
+                    row.put("_ts", l.getEventTimestamp() != null ? l.getEventTimestamp().toString() : "");
+                    return row;
+                })
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        // Fetch identity-server logs and apply the same filters
+        List<Map<String, Object>> identityRows = fetchAndMapIdentityLogs(window, actionFilters, search);
+
+        // Merge, sort descending by timestamp, then strip the hidden sort key
+        List<Map<String, Object>> merged = new ArrayList<>(coreRows.size() + identityRows.size());
+        merged.addAll(coreRows);
+        merged.addAll(identityRows);
+        merged.sort((a, b) -> {
+            String ta = String.valueOf(a.getOrDefault("_ts", ""));
+            String tb = String.valueOf(b.getOrDefault("_ts", ""));
+            return tb.compareTo(ta);
+        });
+        merged.forEach(row -> row.remove("_ts"));
+        return merged;
     }
 
-    public Map<String, Object> getAuditLogEntryDetail(Long logId) {
-        AuditLog log = auditRepo.findById(logId)
+    public Map<String, Object> getAuditLogEntryDetail(String logId) {
+        if (logId != null && logId.startsWith("IDN-")) {
+            String uuid = logId.substring(4);
+            Map<String, Object> identityLog = identityClient.fetchIdentityAuditLogById(uuid)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Identity audit log entry not found"));
+            return mapIdentityLogDetail(identityLog);
+        }
+
+        long numericId;
+        try {
+            numericId = Long.parseLong(logId);
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid audit log ID: " + logId);
+        }
+
+        AuditLog log = auditRepo.findById(numericId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Audit log entry not found"));
 
         String beforeText = extractChangeText(log.getPreValue());
@@ -648,6 +686,7 @@ public class ReportService {
         detail.put("before", beforeText);
         detail.put("after", afterText);
         detail.put("integrity", buildIntegrityMask(log.getLogId()));
+        detail.put("source", "CORE");
         return detail;
     }
 
@@ -1263,6 +1302,133 @@ public class ReportService {
         return normalized == null ? "" : normalized.trim().toUpperCase(Locale.ROOT).replace(' ', '_');
     }
 
+    // ── Identity-server log helpers ──────────────────────────────────────────
+
+    private List<Map<String, Object>> fetchAndMapIdentityLogs(ReportWindow window,
+                                                               List<String> actionFilters,
+                                                               String search) {
+        List<Map<String, Object>> rawLogs = identityClient.fetchIdentityAuditLogs(window.from(), window.to());
+
+        if (!actionFilters.isEmpty()) {
+            rawLogs = rawLogs.stream()
+                    .filter(l -> actionFilters.contains(normalizeAction(String.valueOf(l.getOrDefault("action", "")))))
+                    .toList();
+        }
+        if (window.groupId() != null) {
+            String gidStr = window.groupId().toString();
+            rawLogs = rawLogs.stream()
+                    .filter(l -> gidStr.equals(String.valueOf(l.getOrDefault("tenantId", ""))))
+                    .toList();
+        }
+        if (search != null && !search.isBlank()) {
+            String needle = search.trim().toLowerCase(Locale.ROOT);
+            rawLogs = rawLogs.stream()
+                    .filter(l -> matchesIdentitySearch(l, needle))
+                    .toList();
+        }
+
+        return rawLogs.stream()
+                .map(l -> {
+                    Map<String, Object> row = mapIdentityLogRow(l);
+                    String createdAt = String.valueOf(l.getOrDefault("createdAt", ""));
+                    row.put("_ts", createdAt);
+                    return row;
+                })
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private Map<String, Object> mapIdentityLogRow(Map<String, Object> l) {
+        String id         = String.valueOf(l.getOrDefault("id", ""));
+        String action     = String.valueOf(l.getOrDefault("action", "N/A"));
+        String actorId    = String.valueOf(l.getOrDefault("actorId", ""));
+        String actorName  = String.valueOf(l.getOrDefault("createdByName", ""));
+        String ipAddress  = String.valueOf(l.getOrDefault("ipAddress", ""));
+        String status     = String.valueOf(l.getOrDefault("status", ""));
+        String checksum   = String.valueOf(l.getOrDefault("checksum", ""));
+        String createdAt  = String.valueOf(l.getOrDefault("createdAt", ""));
+        Object detailObj  = l.get("detailMap");
+
+        String afterText = detailObj != null && !"null".equals(String.valueOf(detailObj))
+                ? String.valueOf(detailObj) : "N/A";
+
+        String actorDisplay = buildIdentityActorDisplay(actorId, actorName);
+        String tsDisplay    = formatIdentityTimestamp(createdAt);
+        String ipDisplay    = ipAddress.isBlank() || "null".equals(ipAddress) ? "N/A" : ipAddress;
+
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("logId",      "IDN-" + id);
+        row.put("timestamp",  tsDisplay);
+        row.put("actor",      actorDisplay);
+        row.put("action",     toActionDisplay(action));
+        row.put("ipAddress",  ipDisplay);
+        row.put("before",     "N/A");
+        row.put("after",      afterText);
+        row.put("changes",    "Status: " + status + (!"N/A".equals(afterText) ? "\n\nDetails: " + afterText : ""));
+        row.put("integrity",  checksum.length() >= 6 ? checksum.substring(0, 6) : checksum);
+        row.put("source",     "IDENTITY");
+        row.put("details",    "View");
+        row.put("user",       actorDisplay);
+        return row;
+    }
+
+    private Map<String, Object> mapIdentityLogDetail(Map<String, Object> l) {
+        String id        = String.valueOf(l.getOrDefault("id", ""));
+        String action    = String.valueOf(l.getOrDefault("action", "N/A"));
+        String actorId   = String.valueOf(l.getOrDefault("actorId", ""));
+        String actorName = String.valueOf(l.getOrDefault("createdByName", ""));
+        String ipAddress = String.valueOf(l.getOrDefault("ipAddress", ""));
+        String deviceId  = String.valueOf(l.getOrDefault("deviceId", ""));
+        String status    = String.valueOf(l.getOrDefault("status", "N/A"));
+        String checksum  = String.valueOf(l.getOrDefault("checksum", ""));
+        String createdAt = String.valueOf(l.getOrDefault("createdAt", ""));
+        Object detailObj = l.get("detailMap");
+
+        String afterText = detailObj != null && !"null".equals(String.valueOf(detailObj))
+                ? String.valueOf(detailObj) : "N/A";
+        String ipDisplay = ipAddress.isBlank() || "null".equals(ipAddress)
+                ? (deviceId.isBlank() || "null".equals(deviceId) ? "N/A" : deviceId)
+                : ipAddress;
+
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("logId",              "IDN-" + id);
+        detail.put("timestamp",          formatIdentityTimestamp(createdAt));
+        detail.put("actor",              buildIdentityActorDisplay(actorId, actorName));
+        detail.put("action",             toActionDisplay(action));
+        detail.put("ipAddressOrDeviceId", ipDisplay);
+        detail.put("status",             status);
+        detail.put("before",             "N/A");
+        detail.put("after",              afterText);
+        detail.put("integrity",          checksum.length() >= 6 ? checksum.substring(0, 6) : checksum);
+        detail.put("source",             "IDENTITY");
+        return detail;
+    }
+
+    private String buildIdentityActorDisplay(String actorId, String actorName) {
+        boolean hasId   = actorId   != null && !actorId.isBlank()   && !"null".equals(actorId);
+        boolean hasName = actorName != null && !actorName.isBlank() && !"null".equals(actorName);
+        if (!hasId && !hasName) return "N/A";
+        if (!hasId)   return actorName;
+        if (!hasName || actorName.equalsIgnoreCase(actorId)) return actorId;
+        return actorId + " (" + actorName + ")";
+    }
+
+    private String formatIdentityTimestamp(String createdAt) {
+        if (createdAt == null || createdAt.isBlank() || "null".equals(createdAt)) return "N/A";
+        // LocalDateTime ISO format: "2024-01-01T10:00:00" or "2024-01-01T10:00:00.123456"
+        return createdAt.replace('T', ' ').replaceAll("\\.[0-9]+$", "") + " UTC";
+    }
+
+    private boolean matchesIdentitySearch(Map<String, Object> l, String needle) {
+        return containsIgnoreCase(String.valueOf(l.getOrDefault("action",        "")), needle)
+            || containsIgnoreCase(String.valueOf(l.getOrDefault("actorId",       "")), needle)
+            || containsIgnoreCase(String.valueOf(l.getOrDefault("createdByName", "")), needle)
+            || containsIgnoreCase(String.valueOf(l.getOrDefault("ipAddress",     "")), needle)
+            || containsIgnoreCase(String.valueOf(l.getOrDefault("status",        "")), needle)
+            || containsIgnoreCase(String.valueOf(l.getOrDefault("detailMap",     "")), needle);
+    }
+
+    // ── End identity-server log helpers ──────────────────────────────────────
+
     private boolean matchesGroup(AuditLog log, String groupId) {
         if (log.getEntityId() != null && log.getEntityId().toString().equals(groupId)) {
             return true;
@@ -1537,7 +1703,8 @@ public class ReportService {
                          TransactionRepository txRepo,
                          AuditLogRepository auditRepo,
                          AuditService auditService,
-                         ObjectMapper objectMapper) {
+                         ObjectMapper objectMapper,
+                         IdentityServerClient identityClient) {
         this.groupRepo = groupRepo;
         this.memberRepo = memberRepo;
         this.loanRepo = loanRepo;
@@ -1545,5 +1712,6 @@ public class ReportService {
         this.auditRepo = auditRepo;
         this.auditService = auditService;
         this.objectMapper = objectMapper;
+        this.identityClient = identityClient;
     }
 }

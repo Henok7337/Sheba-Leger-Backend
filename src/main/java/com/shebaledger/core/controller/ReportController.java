@@ -99,7 +99,7 @@ public class ReportController {
 
     @GetMapping("/audit-log/{logId}")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','AUDITOR')")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getAuditLogEntryDetail(@PathVariable Long logId) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getAuditLogEntryDetail(@PathVariable String logId) {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getAuditLogEntryDetail(logId)));
     }
 
