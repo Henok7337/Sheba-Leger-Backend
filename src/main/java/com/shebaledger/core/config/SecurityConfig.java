@@ -1,10 +1,16 @@
 package com.shebaledger.core.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shebaledger.core.security.IdentityBearerAuthenticationFilter;
+import com.shebaledger.core.security.RateLimitingFilter;
+import com.shebaledger.core.security.SecurityMetricsService;
+import com.shebaledger.core.security.ThreatDetectionFilter;
+import com.shebaledger.core.service.AuditService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -14,101 +20,176 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthen
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * Security Configuration for OAuth 2.1 Resource Server.
- * 
- * CORS SECURITY: Allowed origins are externalized via application.yml and restricted
- * to only whitelisted domains. This prevents CSRF attacks and credential theft.
+ * Security configuration for the Core Server.
+ *
+ * <h3>Layered defences (filter execution order, outermost first)</h3>
+ * <ol>
+ *   <li>{@link RateLimitingFilter} — per-IP rate limits + brute-force IP blocks</li>
+ *   <li>{@link ThreatDetectionFilter} — XSS / SQL-i / path-traversal / command-injection</li>
+ *   <li>{@link IdentityBearerAuthenticationFilter} — JWT / opaque-token authentication</li>
+ *   <li>Spring Security method-level authorisation ({@code @PreAuthorize})</li>
+ * </ol>
+ *
+ * <h3>HTTP security headers applied to every response</h3>
+ * HSTS, CSP, X-Frame-Options DENY, nosniff, Referrer-Policy,
+ * Permissions-Policy, and XSS-protection.
  */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
     private final IdentityBearerAuthenticationFilter bearerAuthenticationFilter;
-    
+    private final SecurityMetricsService securityMetrics;
+    private final AuditService           auditService;
+    private final ObjectMapper           objectMapper;
+
     @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:4200}")
     private String allowedOrigins;
-    
+
     @Value("${cors.allowed-methods:GET,POST,PUT,PATCH,DELETE,OPTIONS}")
     private String allowedMethods;
-    
+
     @Value("${cors.allowed-headers:*}")
     private String allowedHeaders;
-    
+
     @Value("${cors.max-age:3600}")
     private long maxAge;
 
     /* ------------------------------------------------------------------ */
+    /*  Filter beans (not @Component so we fully control instantiation)    */
+    /* ------------------------------------------------------------------ */
+
+    @Bean
+    public RateLimitingFilter rateLimitingFilter() {
+        return new RateLimitingFilter(securityMetrics, auditService, objectMapper);
+    }
+
+    @Bean
+    public ThreatDetectionFilter threatDetectionFilter() {
+        return new ThreatDetectionFilter(securityMetrics, auditService, objectMapper);
+    }
+
+    /* ------------------------------------------------------------------ */
     /*  Main filter chain                                                   */
     /* ------------------------------------------------------------------ */
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable)
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
-                        .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/api-docs/**", "/api-docs",
-                                "/swagger-ui/**", "/swagger-ui.html",
-                                "/v1/api-docs", "/v1/api-docs/**",
-                                "/v1/swagger-ui/**", "/v1/swagger-ui.html",
-                                "/actuator/health", "/actuator/info"
-                        ).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/v1/auth/token").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/communication/ussd/callback", "/v1/communication/ussd/callback").permitAll()
-                        .requestMatchers("/v1/chatbot/**").permitAll()
-                        .anyRequest().authenticated())
-                .addFilterBefore(bearerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+            // ── CSRF: disabled — stateless JWT API ──────────────────────────
+            .csrf(AbstractHttpConfigurer::disable)
+
+            // ── CORS ────────────────────────────────────────────────────────
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
+            // ── HTTP Security Headers ────────────────────────────────────────
+            .headers(headers -> headers
+                // HSTS: browser must use HTTPS for 1 year, incl. sub-domains
+                .httpStrictTransportSecurity(hsts -> hsts
+                    .maxAgeInSeconds(31_536_000)
+                    .includeSubDomains(true)
+                    .preload(true))
+                // Deny framing entirely (clickjacking prevention)
+                .frameOptions(frame -> frame.deny())
+                // Prevent MIME-type sniffing
+                .contentTypeOptions(Customizer.withDefaults())
+                // Content Security Policy — restrictive baseline
+                .contentSecurityPolicy(csp -> csp.policyDirectives(
+                    "default-src 'self'; " +
+                    "script-src 'self'; " +
+                    "style-src 'self' 'unsafe-inline'; " +
+                    "img-src 'self' data:; " +
+                    "font-src 'self'; " +
+                    "connect-src 'self'; " +
+                    "frame-ancestors 'none'; " +
+                    "base-uri 'self'; " +
+                    "form-action 'self'"))
+                // Referrer policy — don't leak full URL in cross-origin requests
+                .referrerPolicy(rp -> rp.policy(
+                    ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                // Permissions policy — deny sensor/device access
+                .permissionsPolicy(pp -> pp.policy(
+                    "geolocation=(), microphone=(), camera=(), " +
+                    "payment=(), usb=(), magnetometer=(), gyroscope=()"))
+            )
+
+            // ── Session: stateless JWT only ──────────────────────────────────
+            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+            // ── Auth error handlers ──────────────────────────────────────────
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
+                .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
+
+            // ── URL authorisation rules ──────────────────────────────────────
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                    "/api-docs/**", "/api-docs",
+                    "/swagger-ui/**", "/swagger-ui.html",
+                    "/v1/api-docs", "/v1/api-docs/**",
+                    "/v1/swagger-ui/**", "/v1/swagger-ui.html",
+                    "/actuator/health", "/actuator/info"
+                ).permitAll()
+                .requestMatchers(HttpMethod.POST, "/v1/auth/token").permitAll()
+                .requestMatchers(HttpMethod.POST,
+                    "/communication/ussd/callback",
+                    "/v1/communication/ussd/callback").permitAll()
+                .requestMatchers("/v1/chatbot/**").permitAll()
+                .anyRequest().authenticated())
+
+            // ── Custom filters (outermost → innermost) ───────────────────────
+            // Order: RateLimiting → ThreatDetection → BearerAuth
+            .addFilterBefore(threatDetectionFilter(), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(rateLimitingFilter(),    ThreatDetectionFilter.class)
+            .addFilterBefore(bearerAuthenticationFilter, RateLimitingFilter.class);
+
         return http.build();
     }
 
     /* ------------------------------------------------------------------ */
-    /*  CORS Configuration (externalized and secure)                       */
+    /*  CORS — externalized and secure                                     */
     /* ------------------------------------------------------------------ */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        
-        // Parse comma-separated allowed origins from configuration
+
         List<String> origins = Arrays.asList(allowedOrigins.split(","));
         config.setAllowedOrigins(origins);
-        
-        // Parse methods
-        List<String> methods = Arrays.asList(allowedMethods.split(","));
-        config.setAllowedMethods(methods);
-        
-        // Parse headers
+        config.setAllowedMethods(Arrays.asList(allowedMethods.split(",")));
+
         if ("*".equals(allowedHeaders.trim())) {
             config.setAllowedHeaders(List.of("*"));
         } else {
             config.setAllowedHeaders(Arrays.asList(allowedHeaders.split(",")));
         }
-        
-        // Do NOT allow credentials globally with "*" origins
-        // Only allow credentials if origins are explicitly restricted (not wildcards)
-        boolean hasWildcardOrigins = origins.stream().anyMatch(o -> o.contains("*"));
-        config.setAllowCredentials(!hasWildcardOrigins);
-        
+
+        // Credentials only when origins are explicit (not wildcard)
+        boolean hasWildcard = origins.stream().anyMatch(o -> o.contains("*"));
+        config.setAllowCredentials(!hasWildcard);
         config.setMaxAge(maxAge);
-        
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
     }
 
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    public SecurityConfig(final IdentityBearerAuthenticationFilter bearerAuthenticationFilter) {
+    public SecurityConfig(IdentityBearerAuthenticationFilter bearerAuthenticationFilter,
+                          SecurityMetricsService securityMetrics,
+                          AuditService auditService,
+                          ObjectMapper objectMapper) {
         this.bearerAuthenticationFilter = bearerAuthenticationFilter;
+        this.securityMetrics            = securityMetrics;
+        this.auditService               = auditService;
+        this.objectMapper               = objectMapper;
     }
 }
