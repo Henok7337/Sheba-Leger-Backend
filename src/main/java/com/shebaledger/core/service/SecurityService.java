@@ -70,29 +70,41 @@ public class SecurityService {
     /*  Security Summary Dashboard                                         */
     /* ------------------------------------------------------------------ */
     public SecuritySummaryResponse getSecuritySummary() {
-        Instant now = Instant.now();
+        Instant now   = Instant.now();
         Instant last24h = now.minus(24, ChronoUnit.HOURS);
         Instant last7d  = now.minus(7,  ChronoUnit.DAYS);
         Instant last8h  = now.minus(8,  ChronoUnit.HOURS);
 
-        // Core metrics
-        long failedLogins    = countAuditEvents("LOGIN_FAILED",          last24h);
-        long loginSuccess    = countAuditEvents("LOGIN_SUCCESS",         last24h);
-        long tokenRevokes    = countAuditEvents("USER_SESSIONS_REVOKED", last7d);
-        long memberBlocks    = countAuditEvents("MEMBER_BLOCKED",        last7d);
-        long activeFraudAlerts = fraudService.getDashboard().getTotalActiveAlerts();
-        boolean chainIntact  = auditService.verifyChainIntegrity(null, null);
+        // --- Audit-log counters (fault-tolerant) ---
+        long failedLogins   = safeCount(() -> countAuditEvents("LOGIN_FAILED",          last24h));
+        long loginSuccess   = safeCount(() -> countAuditEvents("LOGIN_SUCCESS",         last24h));
+        long tokenRevokes   = safeCount(() -> countAuditEvents("USER_SESSIONS_REVOKED", last7d));
+        long memberBlocks   = safeCount(() -> countAuditEvents("MEMBER_BLOCKED",        last7d));
+        long eventsToday    = safeCount(() -> auditRepo.countByEventTimestampAfter(last24h));
+        long activeSessions = safeCount(() -> countAuditEvents("LOGIN_SUCCESS",         last8h));
+        long totalLogged    = safeCount(() -> auditRepo.count());
+        long threatsBlocked = safeCount(() -> auditRepo.countByActionInAndEventTimestampAfter(
+                Set.of("LOGIN_FAILED", "MEMBER_BLOCKED"), Instant.EPOCH));
 
-        // New dashboard metrics
-        long eventsToday     = auditRepo.countByEventTimestampAfter(last24h);
-        long blockedToday    = failedLogins + memberBlocks;
-        long activeSessions  = countAuditEvents("LOGIN_SUCCESS", last8h);
-        long totalLogged     = auditRepo.count();
-        long threatsBlocked  = auditRepo.countByActionInAndEventTimestampAfter(
-                Set.of("LOGIN_FAILED", "MEMBER_BLOCKED"), Instant.EPOCH);
+        // --- Fraud alerts (may fail if fraud_alerts schema is out of date) ---
+        long activeFraudAlerts = 0;
+        try {
+            activeFraudAlerts = fraudService.getDashboard().getTotalActiveAlerts();
+        } catch (Exception ex) {
+            log.warn("Could not fetch fraud alert count for security summary: {}", ex.getMessage());
+        }
 
-        long totalAttempts   = loginSuccess + failedLogins;
-        double successRate   = totalAttempts > 0
+        // --- Audit chain integrity (expensive full-scan, skip on error) ---
+        boolean chainIntact = false;
+        try {
+            chainIntact = auditService.verifyChainIntegrity(null, null);
+        } catch (Exception ex) {
+            log.warn("Audit chain integrity check failed in security summary: {}", ex.getMessage());
+        }
+
+        long blockedToday  = failedLogins + memberBlocks;
+        long totalAttempts = loginSuccess + failedLogins;
+        double successRate = totalAttempts > 0
                 ? Math.round((double) loginSuccess / totalAttempts * 1000.0) / 10.0
                 : 100.0;
 
@@ -139,6 +151,15 @@ public class SecurityService {
                 .auditChainIntact(chainIntact)
                 .generatedAt(now)
                 .build();
+    }
+
+    private long safeCount(java.util.function.Supplier<Long> supplier) {
+        try {
+            return supplier.get();
+        } catch (Exception ex) {
+            log.warn("Security summary count failed (returning 0): {}", ex.getMessage());
+            return 0L;
+        }
     }
 
     /* ------------------------------------------------------------------ */

@@ -73,18 +73,24 @@ public class H2DbInitializer implements CommandLineRunner {
         addColumnSafely("fraud_alerts", "rule_id UUID");
         addColumnSafely("fraud_alerts", "risk_score DOUBLE PRECISION");
         addColumnSafely("fraud_alerts", "justification TEXT");
-        addColumnSafely("fraud_alerts", "evidence_data JSONB");
+        // H2 in PostgreSQL mode maps JSONB to its internal JSON/VARCHAR type
+        addColumnSafely("fraud_alerts", "evidence_data VARCHAR(8192)");
         addColumnSafely("fraud_alerts", "confirmed_fraud BOOLEAN");
         addColumnSafely("fraud_alerts", "feedback_provided_by VARCHAR(255)");
-        addColumnSafely("fraud_alerts", "feedback_provided_at TIMESTAMPTZ");
+        addColumnSafely("fraud_alerts", "feedback_provided_at TIMESTAMP");
         addColumnSafely("fraud_alerts", "feedback_note VARCHAR(1000)");
-        addColumnSafely("fraud_alerts", "is_shadow_mode BOOLEAN NOT NULL DEFAULT FALSE");
+        addColumnSafely("fraud_alerts", "is_shadow_mode BOOLEAN DEFAULT FALSE");
         addColumnSafely("fraud_alerts", "resolved_by VARCHAR(255)");
-        addColumnSafely("fraud_alerts", "resolved_at TIMESTAMPTZ");
+        addColumnSafely("fraud_alerts", "resolved_at TIMESTAMP");
         addColumnSafely("fraud_alerts", "resolution_note VARCHAR(500)");
         executeSafely("CREATE INDEX IF NOT EXISTS idx_fraud_alerts_rule_id ON fraud_alerts(rule_id)");
         executeSafely("CREATE INDEX IF NOT EXISTS idx_fraud_alerts_confirmed_fraud ON fraud_alerts(confirmed_fraud)");
         executeSafely("CREATE INDEX IF NOT EXISTS idx_fraud_alerts_shadow_mode ON fraud_alerts(is_shadow_mode)");
+
+        // 5. Ensure audit_log_seq sequence exists (needed when the table was created
+        //    before the sequence was explicitly defined in the entity).
+        executeSafely("CREATE SEQUENCE IF NOT EXISTS audit_log_seq START WITH 1 INCREMENT BY 1");
+        executeSafely("CREATE INDEX IF NOT EXISTS idx_audit_logs_event_ts ON audit_logs(event_timestamp)");
 
         log.info("Successfully applied local H2 schema fallbacks.");
     }
