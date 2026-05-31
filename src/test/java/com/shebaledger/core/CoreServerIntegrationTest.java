@@ -15,6 +15,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.GrantedAuthority;
+import java.util.Collection;
 import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -101,6 +103,14 @@ class CoreServerIntegrationTest {
         Files.createDirectories(loanDocumentDir);
         seedRequiredSmsTemplates();
 
+        // Return a default authenticated principal for any introspected token.
+        // Include the common application roles so test requests that rely on
+        // @PreAuthorize checks (hasRole/hasAnyRole) succeed when the
+        // test uses SecurityMockMvcRequestPostProcessors.jwt(...) to attach
+        // a JWT to the request. The IdentityBearerAuthenticationFilter will
+        // call this introspector and use the returned authorities for
+        // authorization, so the mocked principal needs to contain the
+        // expected roles used across integration tests.
         when(introspector.introspect(anyString())).thenAnswer(invocation -> {
             Map<String, Object> claims = new HashMap<>();
             claims.put("active", true);
@@ -108,8 +118,17 @@ class CoreServerIntegrationTest {
             claims.put("iat", Instant.now().getEpochSecond());
             claims.put("exp", Instant.now().plusSeconds(3600).getEpochSecond());
 
-            return new DefaultOAuth2AuthenticatedPrincipal("authenticated", claims,
-                    List.of(new SimpleGrantedAuthority("ROLE_AUTHENTICATED")));
+            Collection<GrantedAuthority> authorities = List.of(
+                    new SimpleGrantedAuthority("ROLE_AUTHENTICATED"),
+                    new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"),
+                    new SimpleGrantedAuthority("ROLE_NGO_ADMIN"),
+                    new SimpleGrantedAuthority("ROLE_AUDITOR"),
+                    new SimpleGrantedAuthority("ROLE_SECRETARY"),
+                    new SimpleGrantedAuthority("ROLE_TREASURER"),
+                    new SimpleGrantedAuthority("ROLE_MEMBER")
+            );
+
+            return new DefaultOAuth2AuthenticatedPrincipal("authenticated", claims, authorities);
         });
     }
 

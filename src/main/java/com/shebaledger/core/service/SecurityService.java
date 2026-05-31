@@ -7,6 +7,7 @@ import com.shebaledger.core.dto.response.SecuritySummaryResponse;
 import com.shebaledger.core.entity.AuditLog;
 import com.shebaledger.core.repository.AuditLogRepository;
 import com.shebaledger.core.security.IdentityServerClient;
+import com.shebaledger.core.security.SecurityMetricsService;
 import org.springframework.data.domain.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -20,9 +21,10 @@ public class SecurityService {
     @lombok.Generated
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SecurityService.class);
     private final IdentityServerClient identityClient;
-    private final AuditLogRepository auditRepo;
-    private final AuditService auditService;
-    private final FraudService fraudService;
+    private final AuditLogRepository   auditRepo;
+    private final AuditService         auditService;
+    private final FraudService         fraudService;
+    private final SecurityMetricsService securityMetrics;
 
     /* ------------------------------------------------------------------ */
     /*  Token Introspection                                                 */
@@ -102,16 +104,29 @@ public class SecurityService {
             log.warn("Audit chain integrity check failed in security summary: {}", ex.getMessage());
         }
 
-        long blockedToday  = failedLogins + memberBlocks;
+        // --- Real-time threat intelligence from SecurityMetricsService -------
+        long  attackAttempts24h   = securityMetrics.getThreatDetectionsLast24h();
+        long  rateLimited24h      = securityMetrics.getRateLimitedLast24h();
+        int   blockedIpCount      = securityMetrics.getActivelyBlockedIpCount();
+        long  totalThreatBlocked  = securityMetrics.getBlockedRequestsTotal();
+        String topThreat          = securityMetrics.getMostCommonThreatType();
+
+        long blockedToday  = failedLogins + memberBlocks + attackAttempts24h;
         long totalAttempts = loginSuccess + failedLogins;
         double successRate = totalAttempts > 0
                 ? Math.round((double) loginSuccess / totalAttempts * 1000.0) / 10.0
                 : 100.0;
 
+        // --- Smart security status: considers chain integrity, fraud, brute force,
+        //     active attack attempts, and currently blocked IPs ---
         String securityStatus;
-        if (!chainIntact || activeFraudAlerts > 5) {
+        boolean underActiveAttack = attackAttempts24h > 10 || blockedIpCount > 5;
+        boolean severeRisk        = !chainIntact || activeFraudAlerts > 5 || underActiveAttack;
+        boolean moderateRisk      = failedLogins > 10 || activeFraudAlerts > 0
+                                    || attackAttempts24h > 0 || blockedIpCount > 0;
+        if (severeRisk) {
             securityStatus = "DANGER";
-        } else if (failedLogins > 10 || activeFraudAlerts > 0) {
+        } else if (moderateRisk) {
             securityStatus = "WARNING";
         } else {
             securityStatus = "SECURE";
@@ -125,7 +140,7 @@ public class SecurityService {
                 // Cards
                 .securityStatus(securityStatus)
                 .activeSessions(activeSessions)
-                .warningsToday(failedLogins)
+                .warningsToday(failedLogins + attackAttempts24h)
                 .blockedAttempts(blockedToday)
                 // Data Encryption
                 .databaseEncryption("ENCRYPTED")
@@ -142,7 +157,12 @@ public class SecurityService {
                 // Monitoring
                 .intrusionDetection("ACTIVE")
                 .firewallStatus("ENABLED")
-                .threatsBlocked(threatsBlocked)
+                .threatsBlocked(totalThreatBlocked + threatsBlocked)
+                // Real-time threat intelligence
+                .blockedIpCount(blockedIpCount)
+                .attackAttemptsLast24h(attackAttempts24h)
+                .rateLimitedRequestsLast24h(rateLimited24h)
+                .topThreatType(topThreat)
                 // Legacy
                 .failedLoginsLast24h(failedLogins)
                 .sessionRevocationsLast7d(tokenRevokes)
@@ -172,7 +192,8 @@ public class SecurityService {
                 "USER_SESSIONS_REVOKED", "MEMBER_BLOCKED", "MEMBER_UNBLOCKED",
                 "BACKUP_MANUAL_TRIGGERED", "BACKUP_RESTORED", "KEY_ROTATED",
                 "FRAUD_ALERT_RESOLVED", "PASSWORD_CHANGED", "DATA_EXPORT",
-                "AUDIT_INTEGRITY_CHECKED", "IDENTITY_USERS_LISTED");
+                "AUDIT_INTEGRITY_CHECKED", "IDENTITY_USERS_LISTED",
+                "THREAT_DETECTED", "RATE_LIMIT_EXCEEDED", "BRUTE_FORCE_BLOCKED");
         return auditRepo.findByActionIn(securityActions, pageable).map(this::toSecurityEvent);
     }
 
@@ -266,15 +287,20 @@ public class SecurityService {
             case "KEY_ROTATED"              -> "Key Rotation";
             case "AUDIT_INTEGRITY_CHECKED"  -> "Audit Verification";
             case "IDENTITY_USERS_LISTED"    -> "User Listing";
+            case "THREAT_DETECTED"          -> "Attack Detected";
+            case "RATE_LIMIT_EXCEEDED"      -> "Rate Limit Exceeded";
+            case "BRUTE_FORCE_BLOCKED"      -> "Brute Force Blocked";
             default -> action.replace('_', ' ').toLowerCase();
         };
     }
 
     private String toEventStatus(String action) {
         return switch (action) {
-            case "LOGIN_FAILED", "MEMBER_BLOCKED"   -> "BLOCKED";
-            case "USER_SESSIONS_REVOKED"            -> "WARNING";
-            default                                 -> "SUCCESS";
+            case "LOGIN_FAILED", "MEMBER_BLOCKED",
+                 "THREAT_DETECTED", "BRUTE_FORCE_BLOCKED"  -> "BLOCKED";
+            case "USER_SESSIONS_REVOKED",
+                 "RATE_LIMIT_EXCEEDED"                     -> "WARNING";
+            default                                        -> "SUCCESS";
         };
     }
 
@@ -294,16 +320,24 @@ public class SecurityService {
             case "BACKUP_RESTORED"          -> "Restore Completed";
             case "KEY_ROTATED"              -> "Key Updated";
             case "AUDIT_INTEGRITY_CHECKED"  -> "Integrity Verified";
+            case "THREAT_DETECTED"          -> "Request Blocked";
+            case "RATE_LIMIT_EXCEEDED"      -> "Request Throttled";
+            case "BRUTE_FORCE_BLOCKED"      -> "IP Blocked";
             default                         -> "Processed";
         };
     }
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-    public SecurityService(final IdentityServerClient identityClient, final AuditLogRepository auditRepo, final AuditService auditService, final FraudService fraudService) {
-        this.identityClient = identityClient;
-        this.auditRepo = auditRepo;
-        this.auditService = auditService;
-        this.fraudService = fraudService;
+    public SecurityService(final IdentityServerClient identityClient,
+                           final AuditLogRepository auditRepo,
+                           final AuditService auditService,
+                           final FraudService fraudService,
+                           final SecurityMetricsService securityMetrics) {
+        this.identityClient   = identityClient;
+        this.auditRepo        = auditRepo;
+        this.auditService     = auditService;
+        this.fraudService     = fraudService;
+        this.securityMetrics  = securityMetrics;
     }
 }
