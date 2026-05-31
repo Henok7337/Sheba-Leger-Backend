@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -299,6 +300,56 @@ public class IdentityServerClient {
      * 
      * This avoids 50 sequential HTTP calls when processing a meeting with 50 members.
      */
+    /**
+     * Fetches all identity-server audit logs within a time window for merging into the
+     * unified Core Server audit report.  Returns the raw log maps so ReportService can
+     * apply its own filtering and mapping.  Returns an empty list on any error.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> fetchIdentityAuditLogs(Instant from, Instant to) {
+        if (from == null || to == null) return List.of();
+        try {
+            String path = "/api/v1/audit/system?from=" + from.toString() + "&to=" + to.toString() + "&page=0&size=500";
+            ResponseEntity<Map<String, Object>> response = get(path, mapType());
+            Map<String, Object> body = response.getBody();
+            if (body == null) return List.of();
+            Object dataObj = body.get("data");
+            if (!(dataObj instanceof Map<?, ?> dataMap)) return List.of();
+            Object contentObj = dataMap.get("content");
+            if (!(contentObj instanceof List<?> content)) return List.of();
+            return content.stream()
+                    .filter(item -> item instanceof Map)
+                    .map(item -> (Map<String, Object>) item)
+                    .toList();
+        } catch (Exception ex) {
+            log.warn("Failed to fetch identity audit logs: {}", ex.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
+     * Fetches a single identity-server audit log entry by UUID.
+     * Used to back the Core Server's /v1/reports/audit-log/{logId} detail endpoint
+     * when logId has the "IDN-" prefix.
+     */
+    @SuppressWarnings("unchecked")
+    public Optional<Map<String, Object>> fetchIdentityAuditLogById(String uuid) {
+        if (uuid == null || uuid.isBlank()) return Optional.empty();
+        try {
+            ResponseEntity<Map<String, Object>> response = get("/api/v1/audit/entry/" + uuid, mapType());
+            Map<String, Object> body = response.getBody();
+            if (body == null) return Optional.empty();
+            Object data = body.get("data");
+            if (data instanceof Map<?, ?> dataMap) {
+                return Optional.of((Map<String, Object>) dataMap);
+            }
+            return Optional.empty();
+        } catch (Exception ex) {
+            log.debug("Failed to fetch identity audit log {}: {}", uuid, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
     public Map<String, Integer> fetchMemberCreditScoresBatch(List<String> identityUserIds) {
         if (identityUserIds == null || identityUserIds.isEmpty()) {
             return new HashMap<>();
