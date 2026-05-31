@@ -251,6 +251,40 @@ public class MeetingResponseModels {
     ) {
     }
 
+    public record GroupContributionSummaryResponse(
+            UUID groupId,
+            String groupName,
+            BigDecimal totalContributions,
+            long meetingCount
+    ) {
+    }
+
+    public record GroupLoanSummaryResponse(
+            UUID groupId,
+            String groupName,
+            long totalLoans,
+            BigDecimal totalPrincipal,
+            BigDecimal outstandingPrincipal
+    ) {
+    }
+
+    public record ShareoutEntry(
+            UUID transactionId,
+            UUID memberId,
+            String memberName,
+            BigDecimal amount,
+            Instant executedAt
+    ) {
+    }
+
+    public record GroupShareoutSummaryResponse(
+            UUID groupId,
+            String groupName,
+            List<ShareoutEntry> shareouts,
+            BigDecimal totalDistributed
+    ) {
+    }
+
     private MeetingResponseModels() {
     }
 }
