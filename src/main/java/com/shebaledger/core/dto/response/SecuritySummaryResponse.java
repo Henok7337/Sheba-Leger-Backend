@@ -31,9 +31,15 @@ public class SecuritySummaryResponse {
     private String blockchainHashStatus; // VERIFIED / INVALID
 
     // ── Monitoring ────────────────────────────────────────────────────────────
-    private String intrusionDetection;   // ACTIVE
-    private String firewallStatus;       // ENABLED
+    private String intrusionDetection;         // ACTIVE
+    private String firewallStatus;             // ENABLED
     private long threatsBlocked;
+
+    // ── Real-time threat intelligence ─────────────────────────────────────────
+    private int  blockedIpCount;               // IPs currently in hard-block
+    private long attackAttemptsLast24h;        // XSS / SQLi / traversal detections
+    private long rateLimitedRequestsLast24h;   // requests throttled by rate limiter
+    private String topThreatType;              // most frequent attack vector detected
 
     // ── Legacy / backward-compatible fields ───────────────────────────────────
     private long failedLoginsLast24h;
@@ -65,6 +71,10 @@ public class SecuritySummaryResponse {
         this.intrusionDetection = b.intrusionDetection;
         this.firewallStatus = b.firewallStatus;
         this.threatsBlocked = b.threatsBlocked;
+        this.blockedIpCount = b.blockedIpCount;
+        this.attackAttemptsLast24h = b.attackAttemptsLast24h;
+        this.rateLimitedRequestsLast24h = b.rateLimitedRequestsLast24h;
+        this.topThreatType = b.topThreatType;
         this.failedLoginsLast24h = b.failedLoginsLast24h;
         this.sessionRevocationsLast7d = b.sessionRevocationsLast7d;
         this.memberBlocksLast7d = b.memberBlocksLast7d;
@@ -95,6 +105,10 @@ public class SecuritySummaryResponse {
         private String intrusionDetection;
         private String firewallStatus;
         private long threatsBlocked;
+        private int  blockedIpCount;
+        private long attackAttemptsLast24h;
+        private long rateLimitedRequestsLast24h;
+        private String topThreatType;
         private long failedLoginsLast24h;
         private long sessionRevocationsLast7d;
         private long memberBlocksLast7d;
@@ -118,10 +132,14 @@ public class SecuritySummaryResponse {
         public Builder logRetention(String v)           { this.logRetention = v; return this; }
         public Builder eventsLogged(long v)             { this.eventsLogged = v; return this; }
         public Builder blockchainHashStatus(String v)   { this.blockchainHashStatus = v; return this; }
-        public Builder intrusionDetection(String v)     { this.intrusionDetection = v; return this; }
-        public Builder firewallStatus(String v)         { this.firewallStatus = v; return this; }
-        public Builder threatsBlocked(long v)           { this.threatsBlocked = v; return this; }
-        public Builder failedLoginsLast24h(long v)      { this.failedLoginsLast24h = v; return this; }
+        public Builder intrusionDetection(String v)            { this.intrusionDetection = v; return this; }
+        public Builder firewallStatus(String v)                { this.firewallStatus = v; return this; }
+        public Builder threatsBlocked(long v)                  { this.threatsBlocked = v; return this; }
+        public Builder blockedIpCount(int v)                   { this.blockedIpCount = v; return this; }
+        public Builder attackAttemptsLast24h(long v)           { this.attackAttemptsLast24h = v; return this; }
+        public Builder rateLimitedRequestsLast24h(long v)      { this.rateLimitedRequestsLast24h = v; return this; }
+        public Builder topThreatType(String v)                 { this.topThreatType = v; return this; }
+        public Builder failedLoginsLast24h(long v)             { this.failedLoginsLast24h = v; return this; }
         public Builder sessionRevocationsLast7d(long v) { this.sessionRevocationsLast7d = v; return this; }
         public Builder memberBlocksLast7d(long v)       { this.memberBlocksLast7d = v; return this; }
         public Builder activeFraudAlerts(long v)        { this.activeFraudAlerts = v; return this; }
@@ -147,10 +165,14 @@ public class SecuritySummaryResponse {
     public String getLogRetention()           { return logRetention; }
     public long getEventsLogged()             { return eventsLogged; }
     public String getBlockchainHashStatus()   { return blockchainHashStatus; }
-    public String getIntrusionDetection()     { return intrusionDetection; }
-    public String getFirewallStatus()         { return firewallStatus; }
-    public long getThreatsBlocked()           { return threatsBlocked; }
-    public long getFailedLoginsLast24h()      { return failedLoginsLast24h; }
+    public String getIntrusionDetection()           { return intrusionDetection; }
+    public String getFirewallStatus()               { return firewallStatus; }
+    public long getThreatsBlocked()                 { return threatsBlocked; }
+    public int  getBlockedIpCount()                 { return blockedIpCount; }
+    public long getAttackAttemptsLast24h()          { return attackAttemptsLast24h; }
+    public long getRateLimitedRequestsLast24h()     { return rateLimitedRequestsLast24h; }
+    public String getTopThreatType()                { return topThreatType; }
+    public long getFailedLoginsLast24h()            { return failedLoginsLast24h; }
     public long getSessionRevocationsLast7d() { return sessionRevocationsLast7d; }
     public long getMemberBlocksLast7d()       { return memberBlocksLast7d; }
     public long getActiveFraudAlerts()        { return activeFraudAlerts; }
@@ -174,10 +196,14 @@ public class SecuritySummaryResponse {
     public void setLogRetention(String v)           { this.logRetention = v; }
     public void setEventsLogged(long v)             { this.eventsLogged = v; }
     public void setBlockchainHashStatus(String v)   { this.blockchainHashStatus = v; }
-    public void setIntrusionDetection(String v)     { this.intrusionDetection = v; }
-    public void setFirewallStatus(String v)         { this.firewallStatus = v; }
-    public void setThreatsBlocked(long v)           { this.threatsBlocked = v; }
-    public void setFailedLoginsLast24h(long v)      { this.failedLoginsLast24h = v; }
+    public void setIntrusionDetection(String v)          { this.intrusionDetection = v; }
+    public void setFirewallStatus(String v)              { this.firewallStatus = v; }
+    public void setThreatsBlocked(long v)                { this.threatsBlocked = v; }
+    public void setBlockedIpCount(int v)                 { this.blockedIpCount = v; }
+    public void setAttackAttemptsLast24h(long v)         { this.attackAttemptsLast24h = v; }
+    public void setRateLimitedRequestsLast24h(long v)    { this.rateLimitedRequestsLast24h = v; }
+    public void setTopThreatType(String v)               { this.topThreatType = v; }
+    public void setFailedLoginsLast24h(long v)           { this.failedLoginsLast24h = v; }
     public void setSessionRevocationsLast7d(long v) { this.sessionRevocationsLast7d = v; }
     public void setMemberBlocksLast7d(long v)       { this.memberBlocksLast7d = v; }
     public void setActiveFraudAlerts(long v)        { this.activeFraudAlerts = v; }
