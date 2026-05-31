@@ -3,6 +3,8 @@ package com.shebaledger.core.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 @Entity
@@ -21,8 +23,10 @@ public class AuditLog {
     @Column(nullable = false, length = 100)
     private String entityType;
     private UUID entityId;
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private String preValue;
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private String postValue;
     @Column(length = 64)

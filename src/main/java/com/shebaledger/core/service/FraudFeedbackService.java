@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+// Note: List import retained for getAlertsAwaitingFeedback() return type
 
 /**
  * FraudFeedbackService
@@ -60,6 +61,14 @@ public class FraudFeedbackService {
             if (features != null) {
                 xgBoostModelService.addTrainingExample(features, isConfirmedFraud);
                 log.debug("Added verified alert {} as training example to active learning buffer", alertId);
+
+                // Trigger retraining only when both classes have enough high-confidence examples.
+                // This ensures the model sees a meaningful, balanced signal rather than retraining
+                // on every single feedback click.
+                if (xgBoostModelService.hasEnoughConfidentSamples()) {
+                    log.info("Retraining threshold reached — triggering incremental model update.");
+                    xgBoostModelService.performPeriodicRetraining();
+                }
             }
         }
 
@@ -119,25 +128,13 @@ public class FraudFeedbackService {
     }
 
     /**
-     * Calculates feedback statistics for model improvement.
+     * Calculates feedback statistics for model improvement using indexed count queries.
      */
     public FeedbackStats calculateFeedbackStats() {
-        List<FraudAlert> allAlerts = fraudAlertRepository.findAll();
-
-        long totalFeedback = allAlerts.stream()
-            .mapToLong(a -> a.getConfirmedFraud() != null ? 1 : 0)
-            .sum();
-
-        long truePositives = allAlerts.stream()
-            .mapToLong(a -> (a.getConfirmedFraud() != null && a.getConfirmedFraud()) ? 1 : 0)
-            .sum();
-
-        long falsePositives = allAlerts.stream()
-            .mapToLong(a -> (a.getConfirmedFraud() != null && !a.getConfirmedFraud()) ? 1 : 0)
-            .sum();
-
-        long totalAlerts = allAlerts.size();
-
+        long totalAlerts    = fraudAlertRepository.count();
+        long totalFeedback  = fraudAlertRepository.countAllWithFeedback();
+        long truePositives  = fraudAlertRepository.countAllConfirmedFraud();
+        long falsePositives = totalFeedback - truePositives;
         return new FeedbackStats(totalAlerts, totalFeedback, truePositives, falsePositives);
     }
 

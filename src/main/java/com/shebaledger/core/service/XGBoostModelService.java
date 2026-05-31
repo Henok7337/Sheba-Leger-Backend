@@ -1,363 +1,446 @@
 package com.shebaledger.core.service;
 
-import com.shebaledger.core.repository.LoanRepository;
-import com.shebaledger.core.repository.MeetingAttendanceRepository;
-import com.shebaledger.core.repository.MemberRepository;
 import ml.dmlc.xgboost4j.java.Booster;
 import ml.dmlc.xgboost4j.java.DMatrix;
 import ml.dmlc.xgboost4j.java.XGBoost;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
- * High-performance, thread-safe native inference and continuous learning engine for XGBoost models.
- * Completely encapsulated in Java to support self-contained edge deployments without external Python dependencies.
+ * Thread-safe inference and continuous learning engine for the XGBoost fraud model.
+ * Supports hot-swap of the production model without server restarts.
+ *
+ * <p>Inference thresholds (dynamically updated after each retrain):
+ * <ul>
+ *   <li>≥ threshold          — fraud</li>
+ *   <li>0.40 – (threshold-1) — uncertain (route to human review)</li>
+ *   <li>< 0.40               — legitimate</li>
+ * </ul>
+ *
+ * <p>Retraining protocol:
+ * <ol>
+ *   <li>Buffer is split 80 % training / 20 % evaluation (shuffled).</li>
+ *   <li>Champion model is scored on the test set: F1 at current threshold.</li>
+ *   <li>Candidate model is trained (warm-start, 3 rounds) and scored at the same threshold.</li>
+ *   <li>AUC of both models is computed for logging and tie-breaking.</li>
+ *   <li>Candidate wins only if its F1 ≥ champion F1 — prevents regression.</li>
+ *   <li>If candidate wins, its optimal threshold is found via F1 sweep then updated
+ *       atomically alongside the booster swap.</li>
+ * </ol>
  */
 @Service
 @Slf4j
 public class XGBoostModelService {
 
     private Booster booster;
-    private final float THRESHOLD = 0.8f;
-    private final float UNCERTAINTY_LOWER_BOUND = 0.4f;
-    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
+    // Mutable — updated atomically when a better candidate is promoted.
+    private volatile float threshold          = 0.8f;
+    private static final float UNCERTAINTY_LOWER_BOUND = 0.4f;
+
+    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
     private int modelVersion = 1;
 
     private final List<TrainingSample> continuousLearningBuffer = new ArrayList<>();
     private static final int MAX_BUFFER_CAPACITY = 1000;
 
+    private final AtomicInteger confirmedFraudCount      = new AtomicInteger(0);
+    private final AtomicInteger confirmedLegitimateCount = new AtomicInteger(0);
+
+    public static final int MIN_SAMPLES_PER_CLASS = 20;
+
     @Value("${fraud.model.storage-path:/var/lib/sheba-ledger/models}")
     private String modelStoragePath;
 
-    // Injected for building real member feature vectors (Issue 4)
-    @Autowired private MemberRepository memberRepository;
-    @Autowired private LoanRepository loanRepository;
-    @Autowired private MeetingAttendanceRepository attendanceRepository;
+    // -----------------------------------------------------------------------
+    //  Model loading
+    // -----------------------------------------------------------------------
 
     @PostConstruct
     public void init() {
         loadModelArtifact();
     }
 
-    /**
-     * Loads the pre-compiled XGBoost model JSON artifact from local file paths 
-     * or the default application classpath resources.
-     */
     public void loadModelArtifact() {
         lock.writeLock().lock();
         try {
             Path customModelPath = Paths.get(modelStoragePath, "sheba_fraud_model.json");
-            
             if (Files.exists(customModelPath)) {
-                log.info("Loading externalized production AI model from path: {}", customModelPath);
+                log.info("Loading externalized production model from: {}", customModelPath);
                 try (InputStream is = Files.newInputStream(customModelPath)) {
                     this.booster = XGBoost.loadModel(is);
                 }
             } else {
-                log.info("Externalized model path not found. Falling back to default bundle resource artifact.");
+                log.info("External model not found — loading bundled classpath artifact.");
                 try (InputStream is = new ClassPathResource("models/sheba_fraud_model.json").getInputStream()) {
                     this.booster = XGBoost.loadModel(is);
                 }
             }
-            log.info("✅ Sheba Fraud AI Inference Model version {} loaded into Core runtime environment.", modelVersion);
+            log.info("Sheba Fraud AI model v{} loaded (threshold={}).", modelVersion, threshold);
         } catch (Exception e) {
-            log.error("❌ Critical Error: Could not load XGBoost model artifact. Inference operations are compromised. Error: {}", e.getMessage());
+            log.error("Could not load XGBoost model artifact — inference disabled. Error: {}", e.getMessage());
             this.booster = null;
         } finally {
             lock.writeLock().unlock();
         }
     }
 
-    /**
-     * Hot-reloads the internal model without dropping existing connections or stopping the server.
-     */
     public void reloadModelArtifact(int newVersionId) {
-        log.info("Hot-swap trigger received. Overwriting existing model with production version reference: {}", newVersionId);
         this.modelVersion = newVersionId;
         loadModelArtifact();
     }
 
-    /**
-     * Direct programmatic entry point to hot-swap a raw in-memory booster object directly from 
-     * our validation comparison pipeline.
-     */
+    /** Atomically swaps the in-memory booster and persists it to disk. */
     public void updateActiveBooster(Booster newBooster, int newVersionId) {
         lock.writeLock().lock();
         try {
             this.booster = newBooster;
             this.modelVersion = newVersionId;
-            
-            // Persist the verified champion model back down to persistent disk layer
-            Path customModelPath = Paths.get(modelStoragePath, "sheba_fraud_model.json");
-            Files.createDirectories(customModelPath.getParent());
-            try (OutputStream os = Files.newOutputStream(customModelPath)) {
+            Path path = Paths.get(modelStoragePath, "sheba_fraud_model.json");
+            Files.createDirectories(path.getParent());
+            try (OutputStream os = Files.newOutputStream(path)) {
                 newBooster.saveModel(os);
             }
-            log.info("✅ Champion evaluation verified. Safely hot-swapped memory registers and flushed version {} to disk.", modelVersion);
+            log.info("Model hot-swapped to version {}.", modelVersion);
         } catch (Exception e) {
-            log.error("❌ Failed to atomically commit freshly optimized booster reference target: {}", e.getMessage(), e);
+            log.error("Failed to commit updated booster to disk: {}", e.getMessage(), e);
         } finally {
             lock.writeLock().unlock();
         }
     }
+
+    // -----------------------------------------------------------------------
+    //  Inference API
+    // -----------------------------------------------------------------------
 
     public boolean isModelLoaded() {
         lock.readLock().lock();
-        try {
-            return booster != null;
-        } finally {
-            lock.readLock().unlock();
-        }
+        try { return booster != null; } finally { lock.readLock().unlock(); }
     }
 
-    /**
-     * Evaluates whether a transaction is classified as fraudulent based on the production boundary threshold.
-     */
+    public float getThreshold() {
+        return threshold;
+    }
+
     public boolean isFraudulent(float[] featureArray) {
-        return predict(featureArray) >= THRESHOLD;
+        return predict(featureArray) >= threshold;
     }
 
-    /**
-     * Resolves compilation error in XGBoostFilter.java.
-     * Captures prediction states that lie within the fuzzy zone requiring manual compliance review.
-     */
     public boolean isUncertain(float[] featureArray) {
-        float predictionScore = predict(featureArray);
-        return predictionScore >= UNCERTAINTY_LOWER_BOUND && predictionScore < THRESHOLD;
+        float score = predict(featureArray);
+        return score >= UNCERTAINTY_LOWER_BOUND && score < threshold;
     }
 
-    /**
-     * Resolves compilation error in FraudFeedbackService.java.
-     * Enqueues validated human adjustment logs directly into the incremental model training collection window.
-     */
-    public void addTrainingExample(float[] featureArray, boolean isFraud) {
-        if (featureArray == null || featureArray.length == 0) return;
-
-        lock.writeLock().lock();
-        try {
-            if (continuousLearningBuffer.size() >= MAX_BUFFER_CAPACITY) {
-                continuousLearningBuffer.remove(0); // Prune oldest sample to preserve fixed memory footprints
-            }
-            continuousLearningBuffer.add(new TrainingSample(featureArray, isFraud ? 1.0f : 0.0f));
-            log.debug("Enqueued new transaction feedback baseline. Active pipeline learning pool size: {}", continuousLearningBuffer.size());
-        } finally {
-            lock.writeLock().unlock();
-        }
-    }
-
-    /**
-     * Resolves compilation error in ScheduledJobs.java.
-     * Orchestrates periodic native incremental mini-batch updates by wrapping active adjustments into an updated DMatrix.
-     * Manual cleanup of trainingMatrix handles structural resource disposal safely without auto-closeable bindings.
-     */
-    public void performPeriodicRetraining() {
-        log.info("Executing periodic native incremental training evaluation sequence.");
-        List<TrainingSample> trainingBatch;
-
-        lock.writeLock().lock();
-        try {
-            if (continuousLearningBuffer.isEmpty()) {
-                log.info("Continuous analytical learning feedback buffer is empty. Skipping fine-tuning sweep.");
-                return;
-            }
-            trainingBatch = new ArrayList<>(continuousLearningBuffer);
-            continuousLearningBuffer.clear();
-        } finally {
-            lock.writeLock().unlock();
-        }
-
-        lock.readLock().lock();
-        DMatrix trainingMatrix = null;
-        try {
-            if (booster == null) {
-                log.warn("Cannot perform incremental optimization; base model structure state remains uninitialized.");
-                return;
-            }
-
-            // Unpack collected structural instances into flat primitive layouts
-            int sampleCount = trainingBatch.size();
-            int featureDimensions = trainingBatch.get(0).features().length;
-            
-            float[] flatFeatures = new float[sampleCount * featureDimensions];
-            float[] flatLabels = new float[sampleCount];
-
-            for (int i = 0; i < sampleCount; i++) {
-                TrainingSample sample = trainingBatch.get(i);
-                System.arraycopy(sample.features(), 0, flatFeatures, i * featureDimensions, featureDimensions);
-                flatLabels[i] = sample.label();
-            }
-
-            // Materialize matrix mappings natively inside the active system memory bounds
-            trainingMatrix = new DMatrix(flatFeatures, sampleCount, featureDimensions);
-            trainingMatrix.setLabel(flatLabels);
-
-            Map<String, Object> params = new HashMap<>();
-            params.put("objective", "binary:logistic");
-            params.put("eval_metric", "logloss");
-            params.put("max_depth", 5);
-            params.put("eta", 0.1);
-
-            log.info("Fine-tuning existing decision tree arrays natively on {} verified human corrections...", sampleCount);
-            
-            // Execute native Java mini-batch booster iteration using the existing model state as a baseline
-            Booster updatedBooster;
-            synchronized (this) {
-                // Synchronize native base tracking to ensure pointer stability during native retraining duplication
-                updatedBooster = XGBoost.train(trainingMatrix, params, 3, new HashMap<>(), null, null, null, 0, booster);
-            }
-            
-            // Release read lock to allow safe transition over to memory mutation blocks
-            lock.readLock().unlock();
-            updateActiveBooster(updatedBooster, this.modelVersion + 1);
-            lock.readLock().lock();
-
-        } catch (Exception e) {
-            log.error("❌ Core internal incremental training update routine encountered a fatal fault: {}", e.getMessage(), e);
-        } finally {
-            if (trainingMatrix != null) {
-                try {
-                    trainingMatrix.dispose();
-                } catch (Exception disposeEx) {
-                    log.warn("Failed to dispose training matrix resource context: {}", disposeEx.getMessage());
-                }
-            }
-            lock.readLock().unlock();
-        }
-    }
-
-    /**
-     * Evaluates an incoming single feature vector vector matrix mapping against the immutable model state.
-     * Fast, lock-guarded production prediction with local instance synchronization for thread-safe native inference.
-     */
+    /** Thread-safe single-sample inference. */
     public float predict(float[] featureArray) {
         lock.readLock().lock();
         DMatrix matrix = null;
         try {
-            if (booster == null || featureArray == null || featureArray.length == 0) {
-                return 0.0f;
-            }
-
+            if (booster == null || featureArray == null || featureArray.length == 0) return 0.0f;
             matrix = new DMatrix(featureArray, 1, featureArray.length);
-            
             float[][] predictions;
-            // CRITICAL FIX: Synchronize on the shared native booster instance to prevent concurrent 
-            // C++ off-heap access conflicts across multiple transaction worker threads.
-            synchronized (this) {
-                predictions = booster.predict(matrix);
-            }
-            
+            synchronized (this) { predictions = booster.predict(matrix); }
             return predictions.length > 0 && predictions[0].length > 0 ? predictions[0][0] : 0.0f;
         } catch (Exception e) {
-            log.error("AI Prediction inference processing failed: {}", e.getMessage(), e);
+            log.error("Prediction failed: {}", e.getMessage(), e);
             return 0.0f;
         } finally {
-            if (matrix != null) {
-                try {
-                    matrix.dispose();
-                } catch (Exception disposeEx) {
-                    log.warn("Failed to dispose calculation matrix resource context: {}", disposeEx.getMessage());
-                }
-            }
+            if (matrix != null) { try { matrix.dispose(); } catch (Exception ignored) {} }
             lock.readLock().unlock();
         }
     }
 
-    /**
-     * Evaluates a member using real feature data from the database.
-     *
-     * Feature vector (must match training order):
-     *   [0] consistencyScore normalized to [0,1]
-     *   [1] totalSavings normalized to [0,1] (capped at 100,000 ETB)
-     *   [2] repaymentRate = paidLoans / closedLoans (0 if none)
-     *   [3] attendanceRate = attended / totalGroupMeetings (0 if none)
-     */
-    public CreditScoreResult evaluateMember(String memberId) {
-        if (!isModelLoaded()) {
-            return new CreditScoreResult(0, "UNKNOWN", 0.0, "Model state uninitialized; scoring metrics unavailable.");
-        }
+    // -----------------------------------------------------------------------
+    //  Active learning buffer
+    // -----------------------------------------------------------------------
 
-        float[] features = buildFeatureVector(memberId);
-        float prediction = predict(features);
-        int score = Math.round((1.0f - prediction) * 100);
-
-        String riskCategory    = score < 25 ? "HIGH RISK" : score < 50 ? "FAIR RISK" : score < 75 ? "MEDIUM RISK" : "LOW RISK";
-        double eligibilityLimit = score < 25 ? 500.0 : score < 50 ? 2000.0 : score < 75 ? 8000.0 : 20000.0;
-
-        String recommendation = score < 25
-                ? "Increase savings and ensure loan repayments are made on time to improve your credit standing."
-                : score < 50
-                ? "Maintain savings contributions and address any overdue loans to move to a better risk tier."
-                : score < 75
-                ? "Good standing — consistent repayments and attendance will unlock higher loan limits."
-                : "Excellent credit profile — eligible for the highest loan tier.";
-
-        return new CreditScoreResult(score, riskCategory, eligibilityLimit, recommendation);
-    }
-
-    private float[] buildFeatureVector(String identityUserId) {
+    public void addTrainingExample(float[] featureArray, boolean isFraud) {
+        if (featureArray == null || featureArray.length == 0) return;
+        lock.writeLock().lock();
         try {
-            var memberOpt = memberRepository.findByIdentityUserId(identityUserId);
-            if (memberOpt.isEmpty()) {
-                log.warn("buildFeatureVector: no member for identityUserId={}", identityUserId);
-                return new float[]{0.5f, 0.1f, 0.5f, 0.5f};
+            if (continuousLearningBuffer.size() >= MAX_BUFFER_CAPACITY) {
+                continuousLearningBuffer.remove(0);
             }
-            var member = memberOpt.get();
-
-            // [0] consistency score normalized
-            float consistencyNorm = member.getConsistencyScore() != null
-                    ? member.getConsistencyScore() / 100.0f : 0.5f;
-
-            // [1] total savings normalized (cap at 100k ETB)
-            float savingsNorm = member.getTotalSavings() != null
-                    ? member.getTotalSavings().min(BigDecimal.valueOf(100_000))
-                              .divide(BigDecimal.valueOf(100_000), 4, java.math.RoundingMode.HALF_UP)
-                              .floatValue()
-                    : 0.0f;
-
-            // [2] repayment rate
-            long closed = loanRepository.countClosedByMember(member.getId());
-            long paid   = loanRepository.countPaidByMember(member.getId());
-            float repaymentRate = closed > 0 ? (float) paid / closed : 0.5f;
-
-            // [3] attendance rate
-            long totalMeetings = attendanceRepository.countClosedMeetingsByGroup(member.getGroup().getId());
-            long attended      = attendanceRepository.countAttendedByMember(member.getId());
-            float attendanceRate = totalMeetings > 0 ? (float) attended / totalMeetings : 0.5f;
-
-            return new float[]{consistencyNorm, savingsNorm, repaymentRate, attendanceRate};
-        } catch (Exception e) {
-            log.warn("buildFeatureVector failed for memberId={}: {}", identityUserId, e.getMessage());
-            return new float[]{0.5f, 0.1f, 0.5f, 0.5f};
+            continuousLearningBuffer.add(new TrainingSample(featureArray, isFraud ? 1.0f : 0.0f));
+            if (isFraud) confirmedFraudCount.incrementAndGet();
+            else         confirmedLegitimateCount.incrementAndGet();
+            log.debug("Learning buffer: {} samples ({} fraud, {} legitimate)",
+                continuousLearningBuffer.size(), confirmedFraudCount.get(), confirmedLegitimateCount.get());
+        } finally {
+            lock.writeLock().unlock();
         }
     }
+
+    public boolean hasEnoughConfidentSamples() {
+        return confirmedFraudCount.get()      >= MIN_SAMPLES_PER_CLASS
+            && confirmedLegitimateCount.get() >= MIN_SAMPLES_PER_CLASS;
+    }
+
+    // -----------------------------------------------------------------------
+    //  Retraining with champion/challenger evaluation
+    // -----------------------------------------------------------------------
+
+    /**
+     * Retrains on buffered human-verified examples using an 80/20 train/test split.
+     *
+     * <p>Protocol:
+     * <ol>
+     *   <li>Shuffle and split: 80 % train, 20 % held-out test.</li>
+     *   <li>Score the current champion on the test set (F1 at current threshold, AUC).</li>
+     *   <li>Train a candidate booster (3 warm-start rounds from champion).</li>
+     *   <li>Score the candidate at the same threshold for a fair F1 comparison.</li>
+     *   <li>Candidate must match or beat champion F1 to be promoted.</li>
+     *   <li>If promoted, sweep candidate thresholds to find the one that maximises F1,
+     *       then update model + threshold atomically.</li>
+     * </ol>
+     */
+    public void performPeriodicRetraining() {
+        log.info("Incremental retraining triggered — draining feedback buffer.");
+
+        // Step 1 — drain buffer under write lock
+        List<TrainingSample> allSamples;
+        lock.writeLock().lock();
+        try {
+            if (continuousLearningBuffer.isEmpty()) {
+                log.info("Learning buffer is empty — skipping retraining.");
+                return;
+            }
+            allSamples = new ArrayList<>(continuousLearningBuffer);
+            continuousLearningBuffer.clear();
+            confirmedFraudCount.set(0);
+            confirmedLegitimateCount.set(0);
+        } finally {
+            lock.writeLock().unlock();
+        }
+
+        // Step 2 — shuffle then 80 / 20 split
+        Collections.shuffle(allSamples);
+        int splitIndex = Math.max(1, (int) (allSamples.size() * 0.8));
+        List<TrainingSample> trainSamples = allSamples.subList(0, splitIndex);
+        List<TrainingSample> testSamples  = allSamples.subList(splitIndex, allSamples.size());
+
+        if (testSamples.isEmpty()) {
+            log.warn("Buffer too small for an evaluation split — skipping retraining.");
+            return;
+        }
+
+        log.info("Train/test split: {} training, {} evaluation samples.",
+            trainSamples.size(), testSamples.size());
+
+        DMatrix trainMatrix     = null;
+        DMatrix testMatrix      = null;
+        Booster candidateBooster = null;
+
+        try {
+            trainMatrix = buildDMatrix(trainSamples);
+            testMatrix  = buildDMatrix(testSamples);
+            float[] testLabels = extractLabels(testSamples);
+
+            // Step 3 — read champion under read lock (no long hold)
+            Booster championBooster;
+            lock.readLock().lock();
+            try { championBooster = this.booster; } finally { lock.readLock().unlock(); }
+
+            if (championBooster == null) {
+                log.warn("Champion model is null — cannot retrain.");
+                return;
+            }
+
+            // Step 4 — evaluate champion on the held-out test set
+            float  championF1  = computeF1(championBooster, testMatrix, testLabels, this.threshold);
+            double championAUC = computeAUC(championBooster, testMatrix, testLabels);
+            log.info("Champion  — F1: {} | AUC: {} | threshold: {}",
+                fmt(championF1), fmt(championAUC), fmt(this.threshold));
+
+            // Step 5 — train candidate (warm-start, 3 rounds)
+            Map<String, Object> params = new HashMap<>();
+            params.put("objective",   "binary:logistic");
+            params.put("eval_metric", "logloss");
+            params.put("max_depth",   5);
+            params.put("eta",         0.1);
+
+            log.info("Training candidate on {} samples (warm-start from champion)...", trainSamples.size());
+            synchronized (this) {
+                candidateBooster = XGBoost.train(
+                    trainMatrix, params, 3, new HashMap<>(), null, null, null, 0, championBooster);
+            }
+
+            // Step 6 — evaluate candidate at the SAME threshold as champion (fair comparison)
+            float  candidateF1  = computeF1(candidateBooster, testMatrix, testLabels, this.threshold);
+            double candidateAUC = computeAUC(candidateBooster, testMatrix, testLabels);
+            log.info("Candidate — F1: {} | AUC: {} | threshold: {} (same as champion)",
+                fmt(candidateF1), fmt(candidateAUC), fmt(this.threshold));
+
+            // Step 7 — promote only if candidate matches or beats champion on F1
+            if (candidateF1 >= championF1) {
+                // Step 8 — find the threshold that maximises F1 for the candidate
+                float optimalThreshold    = findOptimalThreshold(candidateBooster, testMatrix, testLabels);
+                float candidateF1Optimal  = computeF1(candidateBooster, testMatrix, testLabels, optimalThreshold);
+
+                log.info("Candidate wins. Optimal threshold: {} → F1: {} | AUC gain: {} → {}",
+                    fmt(optimalThreshold), fmt(candidateF1Optimal), fmt(championAUC), fmt(candidateAUC));
+
+                // Atomically update threshold then swap booster
+                this.threshold = optimalThreshold;
+                updateActiveBooster(candidateBooster, this.modelVersion + 1);
+                candidateBooster = null; // ownership transferred — do not dispose
+            } else {
+                log.info("Candidate rejected: champion F1 {} > candidate F1 {}. Keeping current model.",
+                    fmt(championF1), fmt(candidateF1));
+            }
+
+        } catch (Exception e) {
+            log.error("Retraining failed: {}", e.getMessage(), e);
+        } finally {
+            if (trainMatrix      != null) try { trainMatrix.dispose();      } catch (Exception ignored) {}
+            if (testMatrix       != null) try { testMatrix.dispose();       } catch (Exception ignored) {}
+            if (candidateBooster != null) try { candidateBooster.dispose(); } catch (Exception ignored) {}
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    //  Evaluation helpers
+    // -----------------------------------------------------------------------
+
+    /** Builds a DMatrix from a list of training samples. */
+    private DMatrix buildDMatrix(List<TrainingSample> samples) throws Exception {
+        int n    = samples.size();
+        int dims = samples.get(0).features().length;
+        float[] flatFeatures = new float[n * dims];
+        float[] flatLabels   = new float[n];
+        for (int i = 0; i < n; i++) {
+            System.arraycopy(samples.get(i).features(), 0, flatFeatures, i * dims, dims);
+            flatLabels[i] = samples.get(i).label();
+        }
+        DMatrix matrix = new DMatrix(flatFeatures, n, dims);
+        matrix.setLabel(flatLabels);
+        return matrix;
+    }
+
+    private float[] extractLabels(List<TrainingSample> samples) {
+        float[] labels = new float[samples.size()];
+        for (int i = 0; i < samples.size(); i++) labels[i] = samples.get(i).label();
+        return labels;
+    }
+
+    /**
+     * F1 score at a fixed threshold.
+     * F1 = 2·TP / (2·TP + FP + FN)
+     */
+    private float computeF1(Booster booster, DMatrix testMatrix, float[] testLabels, float thresh) {
+        try {
+            float[][] preds = booster.predict(testMatrix);
+            int tp = 0, fp = 0, fn = 0;
+            for (int i = 0; i < preds.length; i++) {
+                boolean predicted = preds[i][0] >= thresh;
+                boolean actual    = testLabels[i] >= 0.5f;
+                if (predicted && actual)       tp++;
+                else if (predicted && !actual) fp++;
+                else if (!predicted && actual) fn++;
+            }
+            float denom = 2 * tp + fp + fn;
+            return denom == 0 ? 0.0f : (2.0f * tp) / denom;
+        } catch (Exception e) {
+            log.error("F1 computation failed: {}", e.getMessage());
+            return 0.0f;
+        }
+    }
+
+    /**
+     * ROC-AUC (Area Under the Curve) — threshold-independent discriminative ability.
+     * Computed via the trapezoidal rule over the sorted probability ranking.
+     * A model with higher AUC genuinely separates fraud from legitimate transactions
+     * better regardless of where its scores are calibrated.
+     */
+    private double computeAUC(Booster booster, DMatrix testMatrix, float[] testLabels) {
+        try {
+            float[][] preds = booster.predict(testMatrix);
+            int n = preds.length;
+
+            int totalPos = 0, totalNeg = 0;
+            for (float label : testLabels) {
+                if (label >= 0.5f) totalPos++; else totalNeg++;
+            }
+            if (totalPos == 0 || totalNeg == 0) {
+                log.warn("AUC skipped: test set contains only one class.");
+                return 0.5;
+            }
+
+            // Extract probabilities then sort indices descending
+            float[] probs = new float[n];
+            for (int i = 0; i < n; i++) probs[i] = preds[i][0];
+            Integer[] indices = new Integer[n];
+            for (int i = 0; i < n; i++) indices[i] = i;
+            Arrays.sort(indices, (a, b) -> Float.compare(probs[b], probs[a]));
+
+            // Trapezoidal area accumulation
+            double auc = 0.0, prevFpr = 0.0, prevTpr = 0.0;
+            int tp = 0, fp = 0;
+            for (int idx : indices) {
+                if (testLabels[idx] >= 0.5f) tp++; else fp++;
+                double tpr = (double) tp / totalPos;
+                double fpr = (double) fp / totalNeg;
+                auc += (fpr - prevFpr) * (tpr + prevTpr) / 2.0;
+                prevFpr = fpr;
+                prevTpr = tpr;
+            }
+            return auc;
+        } catch (Exception e) {
+            log.error("AUC computation failed: {}", e.getMessage());
+            return 0.5;
+        }
+    }
+
+    /**
+     * Sweeps candidate thresholds and returns the one that maximises F1 on the test set.
+     * This decouples "is the model better?" (answered by AUC/F1 at fixed threshold) from
+     * "where should we draw the line for this model?" (answered here).
+     */
+    private float findOptimalThreshold(Booster booster, DMatrix testMatrix, float[] testLabels) {
+        // Floor is 0.50 — thresholds ≤ 0.40 would collapse the [0.40, threshold)
+        // uncertainty zone to zero width, eliminating the human review queue entirely.
+        float[] candidates = {0.50f, 0.55f, 0.60f, 0.65f, 0.70f, 0.75f, 0.80f, 0.85f, 0.90f};
+        float bestF1 = -1f;
+        float bestThreshold = this.threshold; // current threshold as fallback
+
+        for (float candidate : candidates) {
+            float f1 = computeF1(booster, testMatrix, testLabels, candidate);
+            log.debug("  threshold={} → F1={}", fmt(candidate), fmt(f1));
+            if (f1 > bestF1) {
+                bestF1 = f1;
+                bestThreshold = candidate;
+            }
+        }
+        log.info("Threshold sweep: best F1={} at threshold={}", fmt(bestF1), fmt(bestThreshold));
+        return bestThreshold;
+    }
+
+    private static String fmt(double v) { return String.format("%.4f", v); }
+
+    // -----------------------------------------------------------------------
+    //  Misc
+    // -----------------------------------------------------------------------
 
     public int getModelVersion() {
         return modelVersion;
     }
 
     private record TrainingSample(float[] features, float label) {}
-
-    public record CreditScoreResult(
-            int score,
-            String riskCategory,
-            double eligibilityLimit,
-            String recommendationText
-    ) {}
 }

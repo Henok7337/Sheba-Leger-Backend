@@ -47,6 +47,11 @@ public class FraudDetectionConfig {
     // --- AI MODEL NESTED CONFIG ---
     private ModelConfig model = new ModelConfig();
 
+    // Alias kept for backward compatibility with FraudService.checkVelocity()
+    public double getAutoBlockScore() {
+        return this.autoSuspensionThreshold;
+    }
+
     @Data
     public static class ModelConfig {
         private String path;             // Path to the .json model file

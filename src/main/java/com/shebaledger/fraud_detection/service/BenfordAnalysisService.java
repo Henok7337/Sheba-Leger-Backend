@@ -72,9 +72,9 @@ public class BenfordAnalysisService {
         VSLAGroup group = groupOpt.get();
         log.debug("[BENFORD] Analyzing group: {}", group.getGroupName());
         
-        // Fetch Benford rule for this group
-        List<FraudRule> benfordRules = ruleRepository.findByRuleNameAndTenantId(
-            "BENFORD_LAW", groupId
+        // Fetch Benford rule: group-specific first, fall back to global default rule
+        List<FraudRule> benfordRules = ruleRepository.findByRuleNameForTenant(
+            "BENFORD_LAW", groupId, com.shebaledger.core.repository.FraudRuleRepository.GLOBAL_TENANT_ID
         );
         
         if (benfordRules.isEmpty()) {
@@ -100,35 +100,41 @@ public class BenfordAnalysisService {
         double thresholdVal = benfordRule.getThresholdValue() != null ? benfordRule.getThresholdValue().doubleValue() : 0.45;
         Map<String, Object> payload = fraudDataMapper.enrichWithRule(batchPayload, thresholdVal);
         
-        double riskScore = benfordFilter.calculateRisk(payload);
-        
-        // Contextually derive explanation message instead of calling mutable stateful shared getters
-        String evaluationReason = riskScore >= thresholdVal 
-            ? String.format("Benford distribution variance detected anomaly threshold deviation. Score: %.4f", riskScore)
-            : "Transaction amount distribution matches standard statistical distributions.";
+        FraudAssessment assessment = benfordFilter.calculateRisk(payload);
+        double riskScore = assessment.getRiskScore();
+        double lowThreshold = thresholdVal * 0.5;
 
-        FraudAssessment assessment = FraudAssessment.builder()
-            .riskScore(riskScore)
-            .reason(evaluationReason)
-            .filterName("BenfordLawFilter")
-            .build();
-
-        // If the dataset is anomalous, flag the GROUP (not a single transaction)
-        if (assessment.getRiskScore() >= thresholdVal) {
-            log.warn("[BENFORD] Anomaly detected in group {}: score {}", groupId, assessment.getRiskScore());
-            
+        if (riskScore >= thresholdVal) {
+            // Full anomaly — HIGH severity alert for the group
+            log.warn("[BENFORD] Anomaly detected in group {}: score={}", groupId, riskScore);
             FraudAlert alert = FraudAlert.builder()
                 .group(group)
                 .alertType(FraudAlert.AlertType.INSIDER_FRAUD)
                 .severity(FraudAlert.Severity.HIGH)
-                .riskScore(assessment.getRiskScore())
+                .riskScore(riskScore)
                 .description(assessment.getReason())
-                .justification(assessment.getFilterName() + " justification: " + assessment.getReason())
+                .justification("BenfordLawFilter: " + assessment.getReason())
                 .isActive(true)
                 .build();
-                
             fraudAlertRepository.save(alert);
-            log.info("[BENFORD] Alert saved for group {}", groupId);
+            log.info("[BENFORD] HIGH alert saved for group {}", groupId);
+
+        } else if (riskScore >= lowThreshold) {
+            // Mild deviation — LOW severity informational flag
+            log.info("[BENFORD] Mild deviation in group {}: score={}", groupId, riskScore);
+            FraudAlert alert = FraudAlert.builder()
+                .group(group)
+                .alertType(FraudAlert.AlertType.ROUND_NUMBER_ANOMALY)
+                .severity(FraudAlert.Severity.LOW)
+                .riskScore(riskScore)
+                .description(String.format(
+                    "Mild Benford deviation detected (score=%.4f, threshold=%.4f). Monitor for escalation.",
+                    riskScore, thresholdVal))
+                .justification("BenfordLawFilter informational flag.")
+                .isActive(true)
+                .build();
+            fraudAlertRepository.save(alert);
+            log.info("[BENFORD] LOW informational alert saved for group {}", groupId);
         }
     }
 }

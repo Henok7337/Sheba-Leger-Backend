@@ -68,4 +68,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     @Query("SELECT t FROM Transaction t WHERE t.syncStatus = :status AND t.transactionTimestamp < :cutoff")
     List<Transaction> findStalePendingTransactions(@Param("status") Transaction.SyncStatus syncStatus, @Param("cutoff") Instant cutoff);
+
+    @Query("SELECT COUNT(DISTINCT t.member.id) FROM Transaction t " +
+           "WHERE t.originDevice = :device AND t.transactionTimestamp > :since")
+    long countDistinctMembersByDevice(@Param("device") String device, @Param("since") Instant since);
+
+    @Query("SELECT t.member.id, COUNT(t) FROM Transaction t " +
+           "WHERE t.member.id IN :mids AND t.type = 'SAVING' GROUP BY t.member.id")
+    List<Object[]> countSavingsByMembers(@Param("mids") List<UUID> memberIds);
 }

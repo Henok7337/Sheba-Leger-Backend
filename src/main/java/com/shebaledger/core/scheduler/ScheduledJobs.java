@@ -1,6 +1,8 @@
 package com.shebaledger.core.scheduler;
 
+import com.shebaledger.core.repository.VSLAGroupRepository;
 import com.shebaledger.core.service.BackupService;
+import com.shebaledger.core.service.GraphAnalysisService;
 import com.shebaledger.core.service.SyncService;
 import com.shebaledger.fraud_detection.service.BenfordAnalysisService;
 import com.shebaledger.core.service.CommunicationService;
@@ -29,6 +31,8 @@ public class ScheduledJobs {
     private final BenfordAnalysisService benfordAnalysisService;
     private final CommunicationService communicationService;
     private final XGBoostModelService xgBoostModelService;
+    private final GraphAnalysisService graphAnalysisService;
+    private final VSLAGroupRepository groupRepository;
 
     /* ------------------------------------------------------------------ */
     /*  Automatic daily backup — 02:00 UTC                                 */
@@ -100,10 +104,13 @@ public class ScheduledJobs {
         }
     }
 
+    // Retraining is now data-driven: FraudFeedbackService triggers performPeriodicRetraining()
+    // automatically once MIN_SAMPLES_PER_CLASS verified examples accumulate in both classes.
+    // This scheduled job is kept as an optional safety fallback but is disabled by default.
     @Scheduled(cron = "0 30 3 * * *")
-    @ConditionalOnProperty(name = "fraud.model.periodic-training-enabled", havingValue = "true", matchIfMissing = true)
+    @ConditionalOnProperty(name = "fraud.model.periodic-training-enabled", havingValue = "true", matchIfMissing = false)
     public void runPeriodicModelRetraining() {
-        log.info("[SCHEDULER] Running periodic XGBoost model retraining");
+        log.info("[SCHEDULER] Running fallback periodic XGBoost model retraining");
         try {
             xgBoostModelService.performPeriodicRetraining();
         } catch (Exception ex) {
@@ -111,21 +118,38 @@ public class ScheduledJobs {
         }
     }
 
+    /* ------------------------------------------------------------------ */
+    /*  Nightly collusion & tampering analysis — 05:30 UTC                 */
+    /* ------------------------------------------------------------------ */
+    @Scheduled(cron = "0 30 5 * * *")
+    @ConditionalOnProperty(name = "fraud.collusion.nightly-enabled", havingValue = "true", matchIfMissing = true)
+    public void runNightlyCollusionAnalysis() {
+        log.info("[SCHEDULER] Running nightly collusion and tampering analysis");
+        try {
+            groupRepository.findAll().forEach(group ->
+                graphAnalysisService.performCollusionAndTamperingAnalysis(group.getId()));
+        } catch (Exception ex) {
+            log.error("[SCHEDULER] Collusion analysis failed: {}", ex.getMessage(), ex);
+        }
+    }
+
     @java.lang.SuppressWarnings("all")
     @lombok.Generated
-public ScheduledJobs(
-        final BackupService backupService, 
-        final SyncService syncService, 
-        final BenfordAnalysisService benfordAnalysisService, 
-        final CommunicationService communicationService,
-        final XGBoostModelService xgBoostModelService
-    ) {
+    public ScheduledJobs(
+            final BackupService backupService,
+            final SyncService syncService,
+            final BenfordAnalysisService benfordAnalysisService,
+            final CommunicationService communicationService,
+            final XGBoostModelService xgBoostModelService,
+            final GraphAnalysisService graphAnalysisService,
+            final VSLAGroupRepository groupRepository) {
         this.backupService = backupService;
         this.syncService = syncService;
         this.benfordAnalysisService = benfordAnalysisService;
         this.communicationService = communicationService;
         this.xgBoostModelService = xgBoostModelService;
-                                                                                                
+        this.graphAnalysisService = graphAnalysisService;
+        this.groupRepository = groupRepository;
     }
 }
 

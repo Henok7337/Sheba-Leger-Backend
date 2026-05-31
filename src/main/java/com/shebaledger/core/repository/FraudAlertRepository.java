@@ -45,6 +45,13 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
     long countByConfirmedFraudIsTrueAndIsActiveTrue();
     long countByConfirmedFraudIsNotNullAndIsActiveTrue();
 
+    // Feedback stats — count across all alerts regardless of isActive
+    @Query("SELECT COUNT(f) FROM FraudAlert f WHERE f.confirmedFraud IS NOT NULL")
+    long countAllWithFeedback();
+
+    @Query("SELECT COUNT(f) FROM FraudAlert f WHERE f.confirmedFraud = true")
+    long countAllConfirmedFraud();
+
     @EntityGraph(attributePaths = {"member", "group"})
     @Query(value = "SELECT f FROM FraudAlert f WHERE f.group.id = :gid",
            countQuery = "SELECT COUNT(f) FROM FraudAlert f WHERE f.group.id = :gid")
@@ -68,13 +75,19 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
         HAVING COUNT(*) > 3""", nativeQuery = true)
     List<CliqueProjection> findLeadershipOverrideCollusions(@Param("groupId") UUID groupId);
 
+    // Finds members with 2+ INSIDER_FRAUD alerts in the last 24 hours whose alerts
+    // do not match the leadership-collusion description pattern — these represent
+    // data-integrity violations (checksum tampering, attendance spoofing, etc.)
+    // rather than aggregate collusion patterns caught by the leadership query above.
     @Query(value = """
-        SELECT f.member_id AS userId, COUNT(*) AS hitCount 
-        FROM fraud_alerts f 
-        WHERE f.group_id = :groupId 
-          AND f.description LIKE '%Retroactive%'
-          AND f.created_at > now() - interval '1 hour'
-        GROUP BY f.member_id""", nativeQuery = true)
+        SELECT f.member_id AS userId, COUNT(*) AS hitCount
+        FROM fraud_alerts f
+        WHERE f.group_id = :groupId
+          AND f.alert_type = 'INSIDER_FRAUD'
+          AND f.description NOT LIKE 'Internal Collusion Vector%'
+          AND f.created_at > now() - interval '24 hours'
+        GROUP BY f.member_id
+        HAVING COUNT(*) >= 2""", nativeQuery = true)
     List<CliqueProjection> findRetroactiveTamperingAnomalies(@Param("groupId") UUID groupId);
 
     // --- SUMMARY VIEWS ---
@@ -111,6 +124,9 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
         FROM fraud_alerts fa LEFT JOIN members m ON m.id = fa.member_id
         WHERE fa.confirmed_fraud IS NULL AND fa.is_active = true ORDER BY fa.created_at DESC""", nativeQuery = true)
     Page<FraudAlertSummaryView> findPendingReviewAlertSummaries(Pageable pageable);
+
+    /** Used to enforce SMS alert cooldown — counts recent alerts for a member within a time window. */
+    long countByMember_IdAndCreatedAtAfter(UUID memberId, java.time.Instant since);
 
     interface FraudAlertSummaryView {
         Object getAlertId();

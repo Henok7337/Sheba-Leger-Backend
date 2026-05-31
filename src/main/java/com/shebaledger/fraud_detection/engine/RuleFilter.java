@@ -1,50 +1,38 @@
 package com.shebaledger.fraud_detection.engine;
 
-import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.entity.FraudRule;
+import com.shebaledger.core.entity.Transaction;
 import com.shebaledger.core.model.FraudAssessment;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * RuleFilter Interface
- * INTEGRATED: Defines the contract for all anomaly detection filters.
- * Operates directly on Core Entities to eliminate Map-parsing overhead.
+ * Contract for all fraud detection rule filters.
+ *
+ * <p>Each filter is responsible for one detection category (BEHAVIORAL, BENFORD,
+ * INTEGRITY, COLLUSION, LIMIT). The engine calls {@link #calculateRisk} for every
+ * active rule whose category the filter supports, passing a flat payload map that
+ * already contains the threshold value under key {@code "threshold"}.
+ *
+ * <p>Thread-safety: implementations MUST NOT store mutable per-evaluation state
+ * as instance fields. All result data is returned inside the {@link FraudAssessment}.
  */
 public interface RuleFilter {
 
-    /**
-     * Determines if this filter should handle the given rule category.
-     */
+    /** Returns true if this filter handles the given rule category. */
     boolean supports(FraudRule.RuleCategory category);
 
     /**
-     * Executes logic against the actual Transaction entity.
-     * Returns a FraudAssessment containing the risk score (0.0 - 1.0) and the reason.
-     * 
-     * Optional: Pass EvaluationContext to provide pre-fetched data and avoid N+1 queries.
+     * Evaluates the transaction payload and returns a risk assessment.
+     * Risk score is in [0.0, 1.0]. Reason must be non-null when score > 0.
+     * Implementations must be stateless and thread-safe.
      */
-    default FraudAssessment evaluate(Transaction transaction, FraudRule rule) {
-        return FraudAssessment.builder()
-                .riskScore(0.0)
-                .reason("evaluate() is not supported by this filter")
-                .filterName(getFilterName())
-                .build();
-    }
+    FraudAssessment calculateRisk(Map<String, Object> transactionData);
 
     /**
-     * Returns a numeric risk score from the supplied transaction payload.
-     */
-    double calculateRisk(Map<String, Object> transactionData);
-
-    /**
-     * Returns the last reason generated during the most recent evaluation.
-     */
-    String getReason();
-
-    /**
-     * Processes a batch of transactions when a rule expects dataset-level analysis.
+     * Processes a batch of transactions for dataset-level analysis (e.g. Benford).
+     * Returns a zero-risk assessment by default — override in batch-capable filters.
      */
     default FraudAssessment evaluateDataset(List<Transaction> transactions, FraudRule rule) {
         return FraudAssessment.builder()
@@ -54,18 +42,7 @@ public interface RuleFilter {
                 .build();
     }
 
-    /**
-     * Extended evaluate with optional context for batch/scheduled analysis.
-     * If context is provided, filters should check it before querying the database.
-     * Default implementation delegates to evaluate(transaction, rule).
-     */
-    default FraudAssessment evaluateWithContext(Transaction transaction, FraudRule rule, EvaluationContext context) {
-        return evaluate(transaction, rule);
-    }
-
-    /**
-     * Optional filter metadata used by the evaluation engine.
-     */
+    /** Human-readable name for logging and dashboard attribution. */
     default String getFilterName() {
         return this.getClass().getSimpleName();
     }

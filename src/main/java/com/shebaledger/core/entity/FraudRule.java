@@ -72,12 +72,10 @@ public class FraudRule {
     private Long version;
 
     public enum RuleCategory {
-        BEHAVIORAL, // XGBoost & AI
+        BEHAVIORAL, // XGBoost AI model — per-transaction pattern detection
         LIMIT,      // Hard cap amounts
-        VELOCITY,   // Frequency checks
-        CLIQUE,     // Device sharing
-        BENFORD,    // Statistical distribution
-        INTEGRITY,  // Attendance & Hash chains
-        AI_MODEL    // Dedicated XGBoost mapping
+        BENFORD,    // Statistical digit-distribution analysis (batch/nightly)
+        INTEGRITY,  // Attendance gate — cross-references contributions vs. presence
+        COLLUSION   // Device-sharing / multi-member account fraud
     }
 }

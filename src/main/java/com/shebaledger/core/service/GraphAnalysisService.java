@@ -5,6 +5,8 @@ import com.shebaledger.core.entity.FraudAlert;
 import com.shebaledger.core.entity.Member;
 import com.shebaledger.core.entity.VSLAGroup;
 import com.shebaledger.core.repository.FraudAlertRepository;
+import com.shebaledger.core.repository.MemberRepository;
+import com.shebaledger.core.repository.VSLAGroupRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,8 @@ import java.util.UUID;
 public class GraphAnalysisService {
 
     private final FraudAlertRepository alertRepository;
+    private final VSLAGroupRepository groupRepository;
+    private final MemberRepository memberRepository;
 
     /**
      * Executes internal network relationship tracking to identify structural risks,
@@ -54,14 +58,11 @@ public class GraphAnalysisService {
     }
 
     private void triggerLeadershipCollusionAlert(UUID groupId, UUID adminUserId, long alteredRecordsCount) {
-        log.warn("CRITICAL COLLUSION PATTERN DETECTED: Admin/Leader {} bypassed multi-signature meeting thresholds to alter {} ledger nodes in group {}", 
+        log.warn("CRITICAL COLLUSION PATTERN DETECTED: Admin/Leader {} bypassed multi-signature meeting thresholds to alter {} ledger nodes in group {}",
                 adminUserId, alteredRecordsCount, groupId);
-        
-        VSLAGroup group = new VSLAGroup();
-        group.setId(groupId);
 
-        Member administrator = new Member();
-        administrator.setId(adminUserId);
+        VSLAGroup group = groupRepository.getReferenceById(groupId);
+        Member administrator = memberRepository.getReferenceById(adminUserId);
 
         FraudAlert alert = FraudAlert.builder()
                 .group(group)
@@ -81,19 +82,17 @@ public class GraphAnalysisService {
     private void triggerDatabaseTamperingAlert(UUID groupId, UUID memberId, long modificationCount) {
         log.warn("DATABASE TAMPERING DETECTED: Retroactive modification pattern on locked historical entries by account {} in group {}", memberId, groupId);
 
-        Member member = new Member();
-        member.setId(memberId);
-        VSLAGroup group = new VSLAGroup();
-        group.setId(groupId);
+        VSLAGroup group = groupRepository.getReferenceById(groupId);
+        Member member = memberRepository.getReferenceById(memberId);
 
         FraudAlert alert = FraudAlert.builder()
                 .group(group)
                 .member(member)
-                .alertType(FraudAlert.AlertType.VELOCITY_VIOLATION)
+                .alertType(FraudAlert.AlertType.INSIDER_FRAUD)
                 .severity(FraudAlert.Severity.CRITICAL)
                 .riskScore(1.0)
                 .description(String.format(
-                    "Retroactive History Tampering: Backdated ledger modification event. %d historic rows shifted post-batch synchronization closure.", 
+                    "Retroactive History Tampering: Backdated ledger modification event. %d historic rows shifted post-batch synchronization closure.",
                     modificationCount))
                 .isActive(true)
                 .build();

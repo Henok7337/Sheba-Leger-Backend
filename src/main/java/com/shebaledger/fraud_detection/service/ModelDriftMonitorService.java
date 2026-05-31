@@ -77,12 +77,20 @@ public class ModelDriftMonitorService {
     }
 
     private void triggerEarlyModelRefinement() {
-        log.info("Drift thresholds breached. Dispatched an automated self-healing execution signal " +
-                "to perform an immediate mini-batch retraining cycle.");
+        // Only trigger emergency retrain if the feedback buffer has meaningful data.
+        // Without this guard, drift detection on a new deployment (empty buffer) would
+        // spin endlessly and log "buffer is empty — skipping" on every 500th inference.
+        if (!modelService.hasEnoughConfidentSamples()) {
+            log.info("Drift detected but buffer has fewer than {} confirmed examples per class — " +
+                     "skipping emergency retrain. Waiting for more human feedback.",
+                     com.shebaledger.core.service.XGBoostModelService.MIN_SAMPLES_PER_CLASS);
+            return;
+        }
+        log.info("Drift threshold breached and buffer is ready — triggering immediate mini-batch retrain.");
         try {
             modelService.performPeriodicRetraining();
         } catch (Exception e) {
-            log.error("Drift-induced retraining request encountered an orchestration error: {}", e.getMessage());
+            log.error("Drift-induced retraining failed: {}", e.getMessage());
         }
     }
 }

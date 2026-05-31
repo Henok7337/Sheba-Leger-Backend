@@ -1,7 +1,7 @@
 package com.shebaledger.core.chatbot.functions;
 
 import com.shebaledger.core.financial.service.FinancialIntelligenceService;
-import com.shebaledger.core.service.XGBoostModelService;
+import com.shebaledger.core.repository.MemberRepository;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,7 +13,7 @@ import java.util.function.Function;
 
 /**
  * MemberFinancialFunctions provides the "Agentic" tools for ShebaBot.
- * It bridges the LLM with the Core Server's financial database and ML scoring engine.
+ * It bridges the LLM with the Core Server's financial database and scoring data.
  *
  * SECURITY: The tool request includes the authenticated memberId explicitly.
  * The chat service injects the memberId into the prompt so the model can only
@@ -23,12 +23,12 @@ import java.util.function.Function;
 public class MemberFinancialFunctions {
 
     private final FinancialIntelligenceService financialService;
-    private final XGBoostModelService scoringService;
+    private final MemberRepository memberRepository;
 
     public MemberFinancialFunctions(FinancialIntelligenceService financialService,
-                                   XGBoostModelService scoringService) {
+                                    MemberRepository memberRepository) {
         this.financialService = financialService;
-        this.scoringService = scoringService;
+        this.memberRepository = memberRepository;
     }
 
     @Bean
@@ -63,17 +63,34 @@ public class MemberFinancialFunctions {
     }
 
     @Bean
-    @Description("Explain credit score, risk category, and loan eligibility reasoning based on the XGBoost model")
+    @Description("Explain credit score, risk category, and loan eligibility for the authenticated member")
     public Function<MemberRequest, CreditScoreResponse> getCreditScoreExplanation() {
         return request -> {
             String memberId = validateMemberId(request);
-            var scoreResult = scoringService.evaluateMember(memberId);
-            return new CreditScoreResponse(
-                    scoreResult.score(),
-                    scoreResult.riskCategory(),
-                    BigDecimal.valueOf(scoreResult.eligibilityLimit()),
-                    scoreResult.recommendationText()
-            );
+            // Use the consistency score maintained by the identity server's scoring engine
+            int score = memberRepository.findByIdentityUserId(memberId)
+                    .map(m -> m.getConsistencyScore() != null ? m.getConsistencyScore() : 50)
+                    .orElse(50);
+
+            String riskCategory = score >= 75 ? "LOW RISK"
+                    : score >= 50 ? "MEDIUM RISK"
+                    : score >= 25 ? "FAIR RISK"
+                    : "HIGH RISK";
+
+            double eligibilityLimit = score >= 75 ? 20_000.0
+                    : score >= 50 ? 8_000.0
+                    : score >= 25 ? 2_000.0
+                    : 500.0;
+
+            String recommendation = score >= 75
+                    ? "Excellent credit profile — eligible for the highest loan tier."
+                    : score >= 50
+                    ? "Good standing — consistent repayments and attendance will unlock higher loan limits."
+                    : score >= 25
+                    ? "Maintain savings contributions and address any overdue loans to move to a better risk tier."
+                    : "Increase savings and ensure loan repayments are made on time to improve your credit standing.";
+
+            return new CreditScoreResponse(score, riskCategory, BigDecimal.valueOf(eligibilityLimit), recommendation);
         };
     }
 
@@ -105,4 +122,3 @@ public class MemberFinancialFunctions {
             String recommendationText
     ) {}
 }
-

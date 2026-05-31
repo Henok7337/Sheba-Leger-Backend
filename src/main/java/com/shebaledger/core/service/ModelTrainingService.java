@@ -96,8 +96,8 @@ public class ModelTrainingService {
 
             boolean isSafeToSwap = true;
             if (modelService.isModelLoaded()) {
-                // Read and evaluate performance metrics against the existing model
-                float championLoss = calculateCurrentChampionLoss(totalFeatures, evalLabels);
+                // Evaluate the current champion on the same eval features (not zero-vectors)
+                float championLoss = calculateCurrentChampionLoss(evalFeatures, totalFeatures, evalLabels);
                 log.info("Active Champion baseline holdout metric score: {}", championLoss);
 
                 // Ensure the challenger's cross-entropy loss does not degrade past performance limits
@@ -135,14 +135,14 @@ public class ModelTrainingService {
         return (float) (totalLogLoss / length);
     }
 
-    private float calculateCurrentChampionLoss(int totalFeatures, float[] trueLabels) throws Exception {
+    private float calculateCurrentChampionLoss(float[] evalFlatFeatures, int totalFeatures, float[] trueLabels) throws Exception {
         double totalLogLoss = 0.0;
         int length = trueLabels.length;
-
         for (int i = 0; i < length; i++) {
-            // Re-use current engine's calculation pipeline for comparative alignment with a dedicated layout array
-            float[] placeholderFeatures = new float[totalFeatures];
-            float pred = Math.max(1e-15f, Math.min(1.0f - 1e-15f, modelService.predict(placeholderFeatures)));
+            // Slice the actual eval features for this sample — no placeholder zeroes
+            float[] sampleFeatures = java.util.Arrays.copyOfRange(
+                evalFlatFeatures, i * totalFeatures, (i + 1) * totalFeatures);
+            float pred = Math.max(1e-15f, Math.min(1.0f - 1e-15f, modelService.predict(sampleFeatures)));
             float actual = trueLabels[i];
             totalLogLoss += -((actual * Math.log(pred)) + ((1.0 - actual) * Math.log(1.0 - pred)));
         }

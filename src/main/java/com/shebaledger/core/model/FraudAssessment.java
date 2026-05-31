@@ -7,17 +7,23 @@ public class FraudAssessment {
     private final double riskScore;
     private final String reason;
     private final String filterName;
+    private final boolean uncertain;
     private String severity;
     private JsonNode evidenceData;
 
     public FraudAssessment(double riskScore, String reason) {
-        this(riskScore, reason, null);
+        this(riskScore, reason, null, false);
     }
 
     public FraudAssessment(double riskScore, String reason, String filterName) {
+        this(riskScore, reason, filterName, false);
+    }
+
+    public FraudAssessment(double riskScore, String reason, String filterName, boolean uncertain) {
         this.riskScore = riskScore;
         this.reason = reason;
         this.filterName = filterName;
+        this.uncertain = uncertain;
     }
 
     public static FraudAssessmentBuilder builder() {
@@ -34,6 +40,10 @@ public class FraudAssessment {
 
     public String getFilterName() {
         return this.filterName;
+    }
+
+    public boolean isUncertain() {
+        return this.uncertain;
     }
 
     public String getSeverity() {
@@ -56,6 +66,7 @@ public class FraudAssessment {
         private double riskScore;
         private String reason;
         private String filterName;
+        private boolean uncertain;
 
         public FraudAssessmentBuilder riskScore(double riskScore) {
             this.riskScore = riskScore;
@@ -72,8 +83,13 @@ public class FraudAssessment {
             return this;
         }
 
+        public FraudAssessmentBuilder uncertain(boolean uncertain) {
+            this.uncertain = uncertain;
+            return this;
+        }
+
         public FraudAssessment build() {
-            return new FraudAssessment(riskScore, reason, filterName);
+            return new FraudAssessment(riskScore, reason, filterName, uncertain);
         }
     }
 }

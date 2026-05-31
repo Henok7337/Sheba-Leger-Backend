@@ -171,7 +171,7 @@ sync:
 fraud:
   velocity-limit: 10
   round-number-threshold: 0.20
-  auto-block-score: 80
+  auto-suspension-threshold: 0.85
 
 reports:
   export:
