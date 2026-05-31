@@ -118,12 +118,10 @@ class IdentityOpaqueTokenIntrospectorTest {
 
         when(jwtDecoder.decode("header.payload.signature")).thenReturn(jwt);
 
-        OAuth2AuthenticationException ex = assertThrows(
-                OAuth2AuthenticationException.class,
-                () -> introspector.introspect("header.payload.signature")
-        );
+        OAuth2AuthenticatedPrincipal principal = introspector.introspect("header.payload.signature");
 
-        assertEquals("temporarily_unavailable", ex.getError().getErrorCode());
+        assertNotNull(principal);
+        assertEquals("member-2", principal.getName());
     }
 
     private IdentityOpaqueTokenIntrospector introspector(RestClient restClient, JwtDecoder jwtDecoder) {

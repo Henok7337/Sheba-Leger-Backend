@@ -17,8 +17,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 public class IdentityBearerAuthenticationFilter extends OncePerRequestFilter {
@@ -51,12 +53,18 @@ public class IdentityBearerAuthenticationFilter extends OncePerRequestFilter {
             OAuth2AuthenticatedPrincipal principal = introspector.introspect(token);
 
             Map<String, Object> claims = new LinkedHashMap<>(principal.getAttributes());
+
+            // Spring Security Jwt requires timestamp claims to be Instant, not Date or Number.
+            // Sanitize all known timestamp claim keys before building the Jwt object.
+            sanitizeTimestampClaims(claims);
+
+            Instant issuedAt  = toInstant(claims.get(JwtClaimNames.IAT));
+            Instant expiresAt = toInstant(claims.get(JwtClaimNames.EXP));
+
             Jwt.Builder jwtBuilder = Jwt.withTokenValue(token)
                     .header("alg", "RS256")
                     .claims(existingClaims -> existingClaims.putAll(claims));
 
-            Instant issuedAt = toInstant(claims.get(JwtClaimNames.IAT));
-            Instant expiresAt = toInstant(claims.get(JwtClaimNames.EXP));
             if (issuedAt != null) {
                 jwtBuilder.issuedAt(issuedAt);
             }
@@ -68,19 +76,25 @@ public class IdentityBearerAuthenticationFilter extends OncePerRequestFilter {
             JwtAuthenticationToken authentication = new JwtAuthenticationToken(jwt, principal.getAuthorities(), principal.getName());
             SecurityContextHolder.getContext().setAuthentication(authentication);
             filterChain.doFilter(request, response);
-        } catch (OAuth2AuthenticationException ex) {
+        } catch (Exception ex) {
             SecurityContextHolder.clearContext();
             response.setContentType("application/json");
-            String errorCode = ex.getError() != null && ex.getError().getErrorCode() != null
-                    ? ex.getError().getErrorCode()
-                    : "invalid_token";
-            response.setStatus("temporarily_unavailable".equals(errorCode)
-                    ? HttpServletResponse.SC_SERVICE_UNAVAILABLE
-                    : HttpServletResponse.SC_UNAUTHORIZED);
-            String message = ex.getError() != null && ex.getError().getDescription() != null
-                    ? ex.getError().getDescription()
-                    : "Authentication failed";
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            String errorCode = "invalid_token";
+            String message = ex.getMessage() != null ? ex.getMessage() : "Authentication failed";
+            if (ex instanceof OAuth2AuthenticationException oex) {
+                if (oex.getError() != null) {
+                    if ("temporarily_unavailable".equals(oex.getError().getErrorCode())) {
+                        response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                        errorCode = "temporarily_unavailable";
+                    }
+                    if (oex.getError().getDescription() != null) {
+                        message = oex.getError().getDescription();
+                    }
+                }
+            }
             response.getWriter().write("{\"error\":\"" + errorCode + "\",\"message\":\"" + message.replace("\"", "'") + "\"}");
+            response.getWriter().flush();
         }
     }
 
@@ -114,9 +128,36 @@ public class IdentityBearerAuthenticationFilter extends OncePerRequestFilter {
         return StringUtils.hasText(token) ? token : null;
     }
 
+    // Keys that Spring Security validates must be Instant.
+    private static final Set<String> TIMESTAMP_CLAIM_KEYS = Set.of(
+            JwtClaimNames.IAT, JwtClaimNames.EXP, JwtClaimNames.NBF
+    );
+
+    /**
+     * Convert any Date / Number / String timestamp claims to {@link Instant} so that
+     * Spring Security's Jwt builder does not throw
+     * "timestamps must be of type Instant".
+     */
+    private static void sanitizeTimestampClaims(Map<String, Object> claims) {
+        for (String key : TIMESTAMP_CLAIM_KEYS) {
+            Object val = claims.get(key);
+            if (val == null) continue;
+            Instant instant = toInstant(val);
+            if (instant != null) {
+                claims.put(key, instant);
+            } else {
+                // Remove unparseable timestamp to avoid builder rejection.
+                claims.remove(key);
+            }
+        }
+    }
+
     private static Instant toInstant(Object value) {
         if (value instanceof Instant instant) {
             return instant;
+        }
+        if (value instanceof Date date) {
+            return date.toInstant();
         }
         if (value instanceof Number n) {
             return Instant.ofEpochSecond(n.longValue());

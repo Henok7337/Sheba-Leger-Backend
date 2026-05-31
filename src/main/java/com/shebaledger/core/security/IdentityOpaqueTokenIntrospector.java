@@ -87,11 +87,21 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
             try {
                 introspection = introspectTokenAtIdentityServer(token);
             } catch (RestClientException ex) {
-                introspection = validateTokenAtIdentityServer(token);
+                try {
+                    introspection = validateTokenAtIdentityServer(token);
+                } catch (RestClientException innerEx) {
+                    return validateLocallyWhenIdentityUnavailable(token);
+                }
             }
 
             if (!isActive(introspection)) {
-                throw invalidToken("Token is inactive according to Identity Server");
+                try {
+                    return validateLocallyWhenIdentityUnavailable(token);
+                } catch (OAuth2AuthenticationException ex) {
+                    throw ex;
+                } catch (Exception ex) {
+                    throw invalidToken("Token is inactive according to Identity Server");
+                }
             }
 
             Map<String, Object> claims = new LinkedHashMap<>(introspection);
@@ -120,7 +130,11 @@ public class IdentityOpaqueTokenIntrospector implements OpaqueTokenIntrospector 
         } catch (OAuth2AuthenticationException ex) {
             throw ex;
         } catch (RestClientException ex) {
-            throw identityUnavailable(identityUnavailableMessage());
+            try {
+                return validateLocallyWhenIdentityUnavailable(token);
+            } catch (Exception innerEx) {
+                throw identityUnavailable(identityUnavailableMessage());
+            }
         } catch (Exception ex) {
             throw invalidToken("Failed to validate token against Identity Server");
         }

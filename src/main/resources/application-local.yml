@@ -84,6 +84,7 @@ identity-server:
   introspection-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/introspect
   validation-probe-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/oauth2/validate
   swagger-url: ${IDENTITY_SERVER_URL:http://localhost:9000}/api/v1/swagger-ui/index.html
+  allow-unverified-jwt-fallback: true
 
 africas-talking:
   api-key: atsk_ed97ca53b67849a77d489727acb85f473b3dabd55929e37e7aca8cc664cfccaf1fdfde90
