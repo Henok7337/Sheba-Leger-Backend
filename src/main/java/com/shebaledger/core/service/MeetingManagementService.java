@@ -453,8 +453,8 @@ public class MeetingManagementService {
     @Transactional(readOnly = true)
     public List<MeetingResponseModels.AvailableMeetingResponse> getAvailableMeetings(UUID groupId) {
         List<Meeting> meetings = groupId != null
-                ? meetingRepository.findByGroup_IdAndStatusOrderByStartedAtDesc(groupId, Meeting.MeetingStatus.OPEN)
-                : meetingRepository.findByStatusOrderByStartedAtDesc(Meeting.MeetingStatus.OPEN);
+                ? meetingRepository.findByGroup_IdOrderByStartedAtDesc(groupId)
+                : meetingRepository.findAllByOrderByStartedAtDesc();
         return meetings.stream()
                 .map(this::toAvailableMeeting)
                 .toList();

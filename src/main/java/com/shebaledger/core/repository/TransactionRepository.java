@@ -68,4 +68,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     @Query("SELECT t FROM Transaction t WHERE t.syncStatus = :status AND t.transactionTimestamp < :cutoff")
     List<Transaction> findStalePendingTransactions(@Param("status") Transaction.SyncStatus syncStatus, @Param("cutoff") Instant cutoff);
+
+    @Query("SELECT t FROM Transaction t LEFT JOIN FETCH t.member WHERE t.group.id = :groupId AND t.type = 'SHARE_OUT' ORDER BY t.transactionTimestamp DESC")
+    List<Transaction> findShareoutsByGroup(@Param("groupId") UUID groupId);
 }

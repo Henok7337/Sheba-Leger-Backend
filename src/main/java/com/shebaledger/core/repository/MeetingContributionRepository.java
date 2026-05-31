@@ -48,4 +48,10 @@ public interface MeetingContributionRepository extends JpaRepository<MeetingCont
            "(select coalesce(avg(c.shares), 0) from MeetingContribution c " +
            "where c.member.id = m.id and c.meeting.status = 'CLOSED') < :memberAvgShares")
     long countGroupMembersWithLowerAvgShares(@Param("groupId") UUID groupId, @Param("memberAvgShares") BigDecimal memberAvgShares);
+
+    @Query("select coalesce(sum(c.amount), 0) from MeetingContribution c where c.meeting.group.id = :groupId")
+    BigDecimal sumAmountByGroup(@Param("groupId") UUID groupId);
+
+    @Query("select count(distinct c.meeting.id) from MeetingContribution c where c.meeting.group.id = :groupId")
+    long countDistinctMeetingsByGroup(@Param("groupId") UUID groupId);
 }

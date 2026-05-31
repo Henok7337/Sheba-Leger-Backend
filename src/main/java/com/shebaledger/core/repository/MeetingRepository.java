@@ -17,5 +17,7 @@ public interface MeetingRepository extends JpaRepository<Meeting, UUID> {
 
     @Query("SELECT m FROM Meeting m WHERE m.scheduledAt >= :start AND m.scheduledAt <= :end")
     List<Meeting> findScheduledBetween(@Param("start") Instant start, @Param("end") Instant end);
+
+    List<Meeting> findAllByOrderByStartedAtDesc();
 }
 

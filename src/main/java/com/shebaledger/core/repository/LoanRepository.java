@@ -50,4 +50,16 @@ public interface LoanRepository extends JpaRepository<Loan, UUID> {
 
     @Query("SELECT COUNT(l) FROM Loan l WHERE l.member.id = :memberId AND l.status IN ('PAID','OVERDUE','DEFAULTED')")
     long countClosedByMember(@Param("memberId") UUID memberId);
+
+    @Query("SELECT COUNT(l) FROM Loan l WHERE l.member.group.id = :gid")
+    long countAllByGroup(@Param("gid") UUID groupId);
+
+    @Query("SELECT COALESCE(SUM(l.principal), 0) FROM Loan l WHERE l.member.group.id = :gid")
+    BigDecimal sumTotalPrincipalByGroup(@Param("gid") UUID groupId);
+
+    @Query("SELECT l FROM Loan l JOIN FETCH l.member m JOIN FETCH m.group WHERE l.status = 'DEFAULTED'")
+    List<Loan> findAllDefaulted();
+
+    @Query("SELECT COALESCE(SUM(l.principal - l.amountRepaid), 0) FROM Loan l WHERE l.status IN ('ACTIVE', 'OVERDUE')")
+    BigDecimal sumOutstandingAllGroups();
 }
