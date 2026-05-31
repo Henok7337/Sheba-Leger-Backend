@@ -40,6 +40,39 @@ public class AuditService {
         }
     }
 
+    @Transactional
+    public AuditLog logWithContext(String actorId, String actorName, String action,
+                                   String entityType, UUID entityId,
+                                   Object preValue, Object postValue,
+                                   String ipAddress, String deviceId, Instant eventTimestamp) {
+        try {
+            String pre = preValue != null ? objectMapper.writeValueAsString(preValue) : null;
+            String post = postValue != null ? objectMapper.writeValueAsString(postValue) : null;
+            String prevChecksum = auditRepo.findTopByOrderByLogIdDesc().map(AuditLog::getChecksum).orElse("GENESIS");
+            Instant ts = eventTimestamp != null ? eventTimestamp : Instant.now();
+            String checksum = computeChecksum(prevChecksum, actorId, action,
+                    entityId != null ? entityId.toString() : "null",
+                    String.valueOf(ts.toEpochMilli()));
+            AuditLog entry = AuditLog.builder()
+                    .actorId(actorId)
+                    .actorName(actorName != null ? actorName : actorId)
+                    .action(action)
+                    .entityType(entityType)
+                    .entityId(entityId)
+                    .preValue(pre)
+                    .postValue(post)
+                    .checksum(checksum)
+                    .ipAddress(ipAddress)
+                    .deviceId(deviceId)
+                    .eventTimestamp(ts)
+                    .build();
+            return auditRepo.save(entry);
+        } catch (Exception ex) {
+            log.error("Failed to write external audit log for action {}: {}", action, ex.getMessage());
+            return null;
+        }
+    }
+
     public Page<AuditLogResponse> getLogs(String actorId, String entityType, UUID entityId, Instant from, Instant to, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("logId").descending());
         Page<AuditLog> entries;

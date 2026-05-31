@@ -1,6 +1,7 @@
 package com.shebaledger.core.controller;
 
 import com.shebaledger.core.dto.request.*;
+import com.shebaledger.core.dto.request.IdentitySecurityEventRequest;
 import com.shebaledger.core.dto.response.*;
 import com.shebaledger.core.entity.UssdMenu;
 import com.shebaledger.core.service.*;
@@ -221,6 +222,21 @@ class SecurityController {
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Object[]>> getIdentityUsers(@AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(ApiResponse.ok(securityService.getIdentityUsers(jwt.getSubject())));
+    }
+
+    /* ── Identity Server event ingestion ────────────────────────────── */
+    /**
+     * Called by the Identity Server (M2M / service account) to push login and
+     * other security events into the Core Server's immutable audit log.
+     * The Identity Server must authenticate with a token that has SUPER_ADMIN
+     * or an equivalent service-account role.
+     */
+    @PostMapping("/events/report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> reportIdentityEvent(
+            @Valid @RequestBody IdentitySecurityEventRequest req) {
+        securityService.reportIdentityEvent(req);
+        return ResponseEntity.ok(ApiResponse.ok("Security event recorded", null));
     }
 
     @java.lang.SuppressWarnings("all")

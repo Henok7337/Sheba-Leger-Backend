@@ -33,4 +33,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     long countByActionAndEventTimestampAfter(String action, Instant since);
 
     Page<AuditLog> findByActionIn(java.util.Collection<String> actions, Pageable pageable);
+
+    long countByEventTimestampAfter(Instant since);
+
+    long countByActionInAndEventTimestampAfter(java.util.Collection<String> actions, Instant since);
 }

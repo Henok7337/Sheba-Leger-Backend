@@ -68,6 +68,24 @@ public class H2DbInitializer implements CommandLineRunner {
         executeSafely("ALTER TABLE loans ADD CONSTRAINT fk_loans_meeting FOREIGN KEY (meeting_id) REFERENCES meetings(id)");
         executeSafely("CREATE INDEX IF NOT EXISTS idx_loans_meeting_id ON loans(meeting_id)");
 
+        // 4. Align fraud_alerts with the current FraudAlert entity so the
+        // security dashboard can query summary data without hitting stale-schema errors.
+        addColumnSafely("fraud_alerts", "rule_id UUID");
+        addColumnSafely("fraud_alerts", "risk_score DOUBLE PRECISION");
+        addColumnSafely("fraud_alerts", "justification TEXT");
+        addColumnSafely("fraud_alerts", "evidence_data JSONB");
+        addColumnSafely("fraud_alerts", "confirmed_fraud BOOLEAN");
+        addColumnSafely("fraud_alerts", "feedback_provided_by VARCHAR(255)");
+        addColumnSafely("fraud_alerts", "feedback_provided_at TIMESTAMPTZ");
+        addColumnSafely("fraud_alerts", "feedback_note VARCHAR(1000)");
+        addColumnSafely("fraud_alerts", "is_shadow_mode BOOLEAN NOT NULL DEFAULT FALSE");
+        addColumnSafely("fraud_alerts", "resolved_by VARCHAR(255)");
+        addColumnSafely("fraud_alerts", "resolved_at TIMESTAMPTZ");
+        addColumnSafely("fraud_alerts", "resolution_note VARCHAR(500)");
+        executeSafely("CREATE INDEX IF NOT EXISTS idx_fraud_alerts_rule_id ON fraud_alerts(rule_id)");
+        executeSafely("CREATE INDEX IF NOT EXISTS idx_fraud_alerts_confirmed_fraud ON fraud_alerts(confirmed_fraud)");
+        executeSafely("CREATE INDEX IF NOT EXISTS idx_fraud_alerts_shadow_mode ON fraud_alerts(is_shadow_mode)");
+
         log.info("Successfully applied local H2 schema fallbacks.");
     }
 
