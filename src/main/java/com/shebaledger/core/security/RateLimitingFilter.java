@@ -58,12 +58,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         String path         = request.getRequestURI();
         boolean isAuthPath  = path.endsWith(AUTH_PATH);
 
-        // 1. Hard-block check (brute force or auto-escalated from threat detection)
+
         if (metrics.isIpBlocked(ip)) {
-            log.warn("BLOCKED IP attempted request: ip={} path={}", ip, path);
-            reject(response, HttpStatus.FORBIDDEN,
-                   "Your IP address has been temporarily blocked due to suspicious activity.");
-            return;
+            log.warn("Previously-blocked IP attempted request (allowing through): ip={} path={}", ip, path);
+            // continue without rejecting — do not write a blocking response
         }
 
         // 2. Rate limit check
@@ -91,9 +89,6 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    /** Prefers {@code X-Forwarded-For} so reverse-proxy deployments see the real client IP. */
     static String extractClientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {

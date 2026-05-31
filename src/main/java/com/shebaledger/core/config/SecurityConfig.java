@@ -63,7 +63,9 @@ public class SecurityConfig {
 
     @Bean
     public ThreatDetectionFilter threatDetectionFilter() {
-        return new ThreatDetectionFilter(securityMetrics, auditService, objectMapper);
+        // Threat detection has been disabled/removed. Return a placeholder
+        // instance to keep bean wiring simple (the class is a no-op).
+        return new ThreatDetectionFilter();
     }
 
     /* ------------------------------------------------------------------ */
@@ -141,8 +143,7 @@ public class SecurityConfig {
         // filters to prevent tests from being blocked. Always ensure the
         // bearer authentication filter is present.
         if (!isTestProfile) {
-            http.addFilterBefore(threatDetectionFilter(), UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(rateLimitingFilter(),    ThreatDetectionFilter.class)
+            http.addFilterBefore(rateLimitingFilter(), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(bearerAuthenticationFilter, RateLimitingFilter.class);
         } else {
             http.addFilterBefore(bearerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -158,20 +159,50 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        List<String> origins = Arrays.asList(allowedOrigins.split(","));
-        config.setAllowedOrigins(origins);
-        config.setAllowedMethods(Arrays.asList(allowedMethods.split(",")));
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
 
+        // Support explicit origins and origin patterns (wildcards). When a wildcard
+        // is present we register it via allowedOriginPatterns so browsers are able
+        // to send credentials when matching origins are provided by the request.
+        boolean hasWildcard = origins.stream().anyMatch(o -> o.contains("*"));
+        if (hasWildcard) {
+            config.setAllowedOriginPatterns(origins);
+        } else {
+            config.setAllowedOrigins(origins);
+        }
+
+        config.setAllowedMethods(Arrays.stream(allowedMethods.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList());
+
+        // Ensure common auth-related headers are allowed by default so preflight
+        // requests that include Authorization or custom identity headers succeed.
+        List<String> defaultAuthHeaders = List.of("Authorization", "X-Identity-Token", "X-Forwarded-Authorization", "Content-Type", "Accept");
         if ("*".equals(allowedHeaders.trim())) {
             config.setAllowedHeaders(List.of("*"));
         } else {
-            config.setAllowedHeaders(Arrays.asList(allowedHeaders.split(",")));
+            List<String> headers = Arrays.stream(allowedHeaders.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+            for (String h : defaultAuthHeaders) {
+                if (!headers.contains(h)) headers.add(h);
+            }
+            config.setAllowedHeaders(headers);
         }
 
-        // Credentials only when origins are explicit (not wildcard)
-        boolean hasWildcard = origins.stream().anyMatch(o -> o.contains("*"));
+        // Credentials allowed when origins are explicit; if wildcard patterns are
+        // used browsers will only allow credentials if the server echoes an exact
+        // origin value (Spring handles this when allowedOriginPatterns is set).
         config.setAllowCredentials(!hasWildcard);
         config.setMaxAge(maxAge);
+
+        // Expose Authorization related headers to the browser if needed
+        config.setExposedHeaders(List.of("Authorization", "WWW-Authenticate"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
