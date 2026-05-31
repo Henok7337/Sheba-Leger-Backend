@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shebaledger.core.security.IdentityBearerAuthenticationFilter;
 import com.shebaledger.core.security.RateLimitingFilter;
 import com.shebaledger.core.security.SecurityMetricsService;
-import com.shebaledger.core.security.ThreatDetectionFilter;
 import com.shebaledger.core.service.AuditService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -59,13 +58,6 @@ public class SecurityConfig {
     @Bean
     public RateLimitingFilter rateLimitingFilter() {
         return new RateLimitingFilter(securityMetrics, auditService, objectMapper);
-    }
-
-    @Bean
-    public ThreatDetectionFilter threatDetectionFilter() {
-        // Threat detection has been disabled/removed. Return a placeholder
-        // instance to keep bean wiring simple (the class is a no-op).
-        return new ThreatDetectionFilter();
     }
 
     /* ------------------------------------------------------------------ */
@@ -164,9 +156,6 @@ public class SecurityConfig {
                 .filter(s -> !s.isEmpty())
                 .toList();
 
-        // Support explicit origins and origin patterns (wildcards). When a wildcard
-        // is present we register it via allowedOriginPatterns so browsers are able
-        // to send credentials when matching origins are provided by the request.
         boolean hasWildcard = origins.stream().anyMatch(o -> o.contains("*"));
         if (hasWildcard) {
             config.setAllowedOriginPatterns(origins);
@@ -178,9 +167,6 @@ public class SecurityConfig {
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList());
-
-        // Ensure common auth-related headers are allowed by default so preflight
-        // requests that include Authorization or custom identity headers succeed.
         List<String> defaultAuthHeaders = List.of("Authorization", "X-Identity-Token", "X-Forwarded-Authorization", "Content-Type", "Accept");
         if ("*".equals(allowedHeaders.trim())) {
             config.setAllowedHeaders(List.of("*"));
@@ -195,13 +181,9 @@ public class SecurityConfig {
             config.setAllowedHeaders(headers);
         }
 
-        // Credentials allowed when origins are explicit; if wildcard patterns are
-        // used browsers will only allow credentials if the server echoes an exact
-        // origin value (Spring handles this when allowedOriginPatterns is set).
         config.setAllowCredentials(!hasWildcard);
         config.setMaxAge(maxAge);
 
-        // Expose Authorization related headers to the browser if needed
         config.setExposedHeaders(List.of("Authorization", "WWW-Authenticate"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

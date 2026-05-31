@@ -48,44 +48,73 @@ public class IdentityServerClient {
     private final RestClient restClient;
     private final TokenCacheService tokenCache;
 
-    /* ------------------------------------------------------------------ */
-    /*  Token acquisition                                                   */
-    /* ------------------------------------------------------------------ */
-    /**
-     * Returns a valid access token for machine-to-machine calls.
-     * The token is cached and refreshed before expiry.
-     */
     public String getClientCredentialsToken() {
         return (String) getClientCredentialsTokenResponse().get("access_token");
     }
 
-    /**
-     * Exchanges the shared client credentials for an access token via the
-     * Identity Server client_credentials grant.
-     */
     public Map<String, Object> getClientCredentialsTokenResponse() {
-        // Real-time fetch only: token must come from live Identity Server.
-
-        try {
-            return requestClientCredentialsToken(true);
-        } catch (HttpClientErrorException ex) {
-            if (ex.getStatusCode() == HttpStatus.UNAUTHORIZED || ex.getStatusCode() == HttpStatus.FORBIDDEN) {
-                // Retry with form credentials only in case the Identity Server does not accept basic auth.
-                return requestClientCredentialsToken(false);
-            }
-            log.warn("Identity Server rejected token request at {} with status {}", identityTokenUrl, ex.getStatusCode());
-            throw ex;
+        List<String> candidates = new java.util.ArrayList<>();
+        String base = identityBaseUrl != null ? identityBaseUrl.trim() : "";
+        if (!base.isBlank()) {
+            String normalized = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+            candidates.add(normalized + "/api/v1/oauth2/token");
+            candidates.add(normalized + "/oauth2/token");
+            candidates.add(normalized + "/v1/oauth2/token");
+            candidates.add(normalized + "/connect/token");
+            candidates.add(normalized + "/oauth/token");
         }
+
+        if (identityTokenUrl != null && !identityTokenUrl.isBlank()) {
+            String trimmed = identityTokenUrl.trim();
+            if (!candidates.contains(trimmed)) candidates.add(trimmed);
+        }
+
+        HttpClientErrorException lastClientError = null;
+        for (String url : candidates) {
+            try {
+                log.info("Attempting token request to {} (Basic auth)", url);
+                Map<String, Object> resp = requestClientCredentialsToken(url, true);
+                log.info("Token request successful to {}", url);
+                return resp;
+            } catch (HttpClientErrorException ex) {
+                lastClientError = ex;
+                log.warn("Token request to {} returned HTTP {}: {}", url, ex.getStatusCode(), safeResponseBody(ex));
+                if (ex.getStatusCode() == HttpStatus.UNAUTHORIZED || ex.getStatusCode() == HttpStatus.FORBIDDEN) {
+                    try {
+                        log.info("Retrying token request to {} (form-encoded credentials)", url);
+                        Map<String, Object> resp = requestClientCredentialsToken(url, false);
+                        log.info("Token request (form) successful to {}", url);
+                        return resp;
+                    } catch (HttpClientErrorException ex2) {
+                        lastClientError = ex2;
+                        log.warn("Token request (form) to {} returned HTTP {}: {}", url, ex2.getStatusCode(), safeResponseBody(ex2));
+                    }
+                }
+            } catch (Exception ex) {
+                log.debug("Token request to {} failed: {}", url, ex.getMessage());
+            }
+        }
+
+        if (lastClientError != null) {
+            log.error("Identity Server token requests all failed. Last HTTP status={}", lastClientError.getStatusCode());
+            throw lastClientError;
+        }
+
+        throw new RuntimeException("Failed to obtain client_credentials token from Identity Server (no candidate endpoints succeeded). Check identity-server.base-url and identity-server.token-url configuration.");
     }
 
     private Map<String, Object> requestClientCredentialsToken(boolean basicAuth) {
+        return requestClientCredentialsToken(identityTokenUrl, basicAuth);
+    }
+
+    private Map<String, Object> requestClientCredentialsToken(String url, boolean basicAuth) {
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("grant_type", "client_credentials");
         body.add("client_id", clientId);
         body.add("client_secret", clientSecret);
 
         RestClient.RequestBodySpec spec = restClient.post()
-                .uri(identityTokenUrl)
+                .uri(url)
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(body);
 
@@ -93,23 +122,27 @@ public class IdentityServerClient {
             spec = spec.header(HttpHeaders.AUTHORIZATION, "Basic " + Base64.getEncoder().encodeToString((clientId + ":" + clientSecret).getBytes()));
         }
 
-        ResponseEntity<Map<String, Object>> response = spec.retrieve().toEntity(mapType());
-
-        if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-            String token = (String) response.getBody().get("access_token");
-            Integer expiresIn = response.getBody().get("expires_in") instanceof Number n ? n.intValue() : null;
-            if (token != null && !token.isBlank()) {
-                tokenCache.storeM2MToken(token, expiresIn != null ? expiresIn : 300);
+        try {
+            ResponseEntity<Map<String, Object>> response = spec.retrieve().toEntity(mapType());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                String token = (String) response.getBody().get("access_token");
+                Integer expiresIn = response.getBody().get("expires_in") instanceof Number n ? n.intValue() : null;
+                if (token != null && !token.isBlank()) {
+                    tokenCache.storeM2MToken(token, expiresIn != null ? expiresIn : 300);
+                }
+                return response.getBody();
             }
-            return response.getBody();
+            log.warn("Token endpoint {} returned non-2xx status {}", url, response.getStatusCode());
+            throw new RuntimeException("Failed to obtain client_credentials token from Identity Server at " + url + " status=" + response.getStatusCode());
+        } catch (HttpClientErrorException ex) {
+            log.warn("HTTP error from token endpoint {}: {} - {}", url, ex.getStatusCode(), safeResponseBody(ex));
+            throw ex;
+        } catch (Exception ex) {
+            log.warn("Non-HTTP error when calling token endpoint {}: {}", url, ex.getMessage());
+            throw new RuntimeException(ex);
         }
-
-        throw new RuntimeException("Failed to obtain client_credentials token from Identity Server at " + identityTokenUrl);
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Generic GET helper                                                  */
-    /* ------------------------------------------------------------------ */
     public <T> ResponseEntity<T> get(String path, Class<T> responseType) {
         return restClient.get()
                 .uri(identityBaseUrl + path)
@@ -118,9 +151,6 @@ public class IdentityServerClient {
                 .toEntity(responseType);
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Generic POST helper                                                 */
-    /* ------------------------------------------------------------------ */
     public <T> ResponseEntity<T> post(String path, Object requestBody, Class<T> responseType) {
         return restClient.post()
                 .uri(identityBaseUrl + path)
@@ -131,12 +161,6 @@ public class IdentityServerClient {
                 .toEntity(responseType);
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Identity-Server specific queries                                    */
-    /* ------------------------------------------------------------------ */
-    /**
-     * Returns all users registered on the Identity Server.
-     */
     public ResponseEntity<Object[]> getAllUsers() {
         return get("/v1/admin/users", Object[].class);
     }
@@ -407,6 +431,15 @@ public class IdentityServerClient {
     @SuppressWarnings("unchecked")
     private static Class<Map<String, Object>> mapType() {
         return (Class<Map<String, Object>>) (Class<?>) Map.class;
+    }
+
+    private static String safeResponseBody(HttpClientErrorException ex) {
+        try {
+            String body = ex.getResponseBodyAsString();
+            return body != null ? body : "";
+        } catch (Exception e) {
+            return "(unable to read response body)";
+        }
     }
 
     private static Map<String, Object> cachedTokenResponse(String token) {
