@@ -58,6 +58,16 @@ public class IdentityServerClient {
     }
 
     public Map<String, Object> getClientCredentialsTokenResponse() {
+        String cached = tokenCache.getM2MToken();
+        if (cached != null && !cached.isBlank()) {
+            log.debug("Returning cached client_credentials token without calling Identity Server");
+            Map<String, Object> cachedResponse = new java.util.LinkedHashMap<>();
+            cachedResponse.put("access_token", cached);
+            cachedResponse.put("token_type", "Bearer");
+            cachedResponse.put("expires_in", 300);
+            return cachedResponse;
+        }
+
         // Only try the configured token URL and the canonical /api/v1/oauth2/token path.
         // Avoid guessing wrong endpoints (/oauth/token, /connect/token, etc.) which
         // pollute logs and cause the last-error to be a misleading 404.
@@ -471,13 +481,6 @@ public class IdentityServerClient {
         }
     }
 
-    private static Map<String, Object> cachedTokenResponse(String token) {
-        Map<String, Object> cachedResponse = new java.util.LinkedHashMap<>();
-        cachedResponse.put("access_token", token);
-        cachedResponse.put("token_type", "Bearer");
-        cachedResponse.put("expires_in", 300);
-        return cachedResponse;
-    }
 
     @java.lang.SuppressWarnings("all")
     @lombok.Generated

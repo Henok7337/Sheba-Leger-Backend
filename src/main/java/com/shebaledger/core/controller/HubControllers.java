@@ -191,7 +191,7 @@ class SecurityController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> shareToken(@AuthenticationPrincipal Jwt jwt) {
         Map<String, Object> token = securityService.shareRealtimeToken(jwt.getSubject());
         Object accessToken = token.get("access_token");
-        if (accessToken instanceof String && !((String) accessToken).isBlank()) {
+        if (accessToken instanceof String accessTokenValue && !accessTokenValue.isBlank()) {
             return ResponseEntity.ok(ApiResponse.ok("Real-time token fetched", token));
         }
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
