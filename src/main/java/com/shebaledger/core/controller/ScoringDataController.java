@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -26,7 +28,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/v1")
 @RequiredArgsConstructor
-@Tag(name = "Internal Scoring Data", description = "M2M endpoints for the Identity Server credit scoring engine")
 public class ScoringDataController {
 
     private static final String IDENTITY_SERVICE_HEADER = "X-Identity-Service";
@@ -37,7 +38,6 @@ public class ScoringDataController {
     // ── Single-member factor endpoints ─────────────────────────────────────
 
     @GetMapping("/savings/summary")
-    @Operation(summary = "Get normalized savings factor [0.0–1.0] for a member")
     public ResponseEntity<BigDecimal> getSavingsFactor(
             @RequestParam("userId") String userId,
             HttpServletRequest request) {
@@ -46,7 +46,6 @@ public class ScoringDataController {
     }
 
     @GetMapping("/loans/repayment-rate")
-    @Operation(summary = "Get normalized repayment rate [0.0–1.0] for a member")
     public ResponseEntity<BigDecimal> getRepaymentRate(
             @RequestParam("userId") String userId,
             HttpServletRequest request) {
@@ -55,7 +54,6 @@ public class ScoringDataController {
     }
 
     @GetMapping("/attendance/rate")
-    @Operation(summary = "Get normalized attendance rate [0.0–1.0] for a member")
     public ResponseEntity<Double> getAttendanceRate(
             @RequestParam("userId") String userId,
             HttpServletRequest request) {
@@ -66,7 +64,6 @@ public class ScoringDataController {
     // ── Batch endpoint ─────────────────────────────────────────────────────
 
     @PostMapping("/scoring/factors")
-    @Operation(summary = "Batch: get all three scoring factors for multiple members in one call")
     public ResponseEntity<Map<String, ScoringDataService.ScoringFactors>> getBatchFactors(
             @RequestBody BatchScoringRequest request,
             HttpServletRequest httpRequest) {
@@ -80,7 +77,6 @@ public class ScoringDataController {
     // ── Consistency score sync ─────────────────────────────────────────────
 
     @PostMapping("/members/{identityUserId}/consistency-score")
-    @Operation(summary = "Sync credit score from Identity Server to Core Server member record")
     public ResponseEntity<Void> updateConsistencyScore(
             @PathVariable String identityUserId,
             @RequestBody ConsistencyScoreUpdate body,
@@ -93,6 +89,11 @@ public class ScoringDataController {
     // ── Guard ──────────────────────────────────────────────────────────────
 
     private void requireInternalCaller(HttpServletRequest request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_SUPER_ADMIN".equals(a.getAuthority()))) {
+            return;
+        }
         String caller = request.getHeader(IDENTITY_SERVICE_HEADER);
         if (!EXPECTED_CALLER.equals(caller)) {
             log.warn("Rejected scoring-data request: missing or wrong {} header (got: {})",
