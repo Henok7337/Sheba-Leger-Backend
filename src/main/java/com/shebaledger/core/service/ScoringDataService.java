@@ -63,19 +63,21 @@ public class ScoringDataService {
      * are not penalised.
      */
     @Transactional(readOnly = true)
-    public BigDecimal getSavingsFactor(String identityUserId) {
+    public ScoringFactorResponse getSavingsFactor(String identityUserId) {
         Optional<Member> memberOpt = memberRepository.findByIdentityUserId(identityUserId);
         if (memberOpt.isEmpty()) {
             log.warn("getSavingsFactor: no member found for identityUserId={}", identityUserId);
-            return NEUTRAL;
+            return new ScoringFactorResponse(identityUserId, null, null, NEUTRAL);
         }
-        Member member = memberOpt.get();
-        UUID groupId  = member.getGroup().getId();
-        UUID memberId = member.getId();
+        Member member     = memberOpt.get();
+        UUID tenantId     = member.getGroup().getId();
+        String tenantName = member.getGroup().getGroupName();
+        UUID groupId      = tenantId;
+        UUID memberId     = member.getId();
 
         long closedMeetings = attendanceRepository.countClosedMeetingsByGroup(groupId);
         if (closedMeetings == 0) {
-            return NEUTRAL;
+            return new ScoringFactorResponse(identityUserId, tenantId, tenantName, NEUTRAL);
         }
 
         // ── Component 1: participation rate ───────────────────────────────────
@@ -86,8 +88,8 @@ public class ScoringDataService {
         // ── Component 2: percentile rank by average shares ────────────────────
         BigDecimal memberAvgShares = contributionRepository.avgSharesByMember(memberId);
         if (memberAvgShares == null || memberAvgShares.compareTo(ZERO) == 0) {
-            // Member has never contributed — 0th percentile, only participation counts
-            return clamp(participationRate.multiply(BigDecimal.valueOf(0.70)));
+            return new ScoringFactorResponse(identityUserId, tenantId, tenantName,
+                    clamp(participationRate.multiply(BigDecimal.valueOf(0.70))));
         }
 
         long totalMembers = memberRepository.countByGroup_Id(groupId);
@@ -101,10 +103,11 @@ public class ScoringDataService {
                     .divide(BigDecimal.valueOf(totalMembers), 4, RoundingMode.HALF_UP);
         }
 
-        return clamp(
+        BigDecimal factor = clamp(
             participationRate.multiply(BigDecimal.valueOf(0.70))
                 .add(percentileRank.multiply(BigDecimal.valueOf(0.30)))
         );
+        return new ScoringFactorResponse(identityUserId, tenantId, tenantName, factor);
     }
 
     /**
@@ -112,20 +115,23 @@ public class ScoringDataService {
      * Returns 0.5 if the member has no closed loan history yet.
      */
     @Transactional(readOnly = true)
-    public BigDecimal getRepaymentRate(String identityUserId) {
+    public ScoringFactorResponse getRepaymentRate(String identityUserId) {
         Optional<Member> memberOpt = memberRepository.findByIdentityUserId(identityUserId);
         if (memberOpt.isEmpty()) {
             log.warn("getRepaymentRate: no member found for identityUserId={}", identityUserId);
-            return NEUTRAL;
+            return new ScoringFactorResponse(identityUserId, null, null, NEUTRAL);
         }
-        Member member = memberOpt.get();
+        Member member     = memberOpt.get();
+        UUID tenantId     = member.getGroup().getId();
+        String tenantName = member.getGroup().getGroupName();
 
         long closed = loanRepository.countClosedByMember(member.getId());
         if (closed == 0) {
-            return NEUTRAL;
+            return new ScoringFactorResponse(identityUserId, tenantId, tenantName, NEUTRAL);
         }
         long paid = loanRepository.countPaidByMember(member.getId());
-        return clamp(BigDecimal.valueOf(paid).divide(BigDecimal.valueOf(closed), 4, RoundingMode.HALF_UP));
+        BigDecimal factor = clamp(BigDecimal.valueOf(paid).divide(BigDecimal.valueOf(closed), 4, RoundingMode.HALF_UP));
+        return new ScoringFactorResponse(identityUserId, tenantId, tenantName, factor);
     }
 
     /**
@@ -133,26 +139,31 @@ public class ScoringDataService {
      * Returns 0.5 if no meetings have taken place yet.
      */
     @Transactional(readOnly = true)
-    public Double getAttendanceRate(String identityUserId) {
+    public ScoringFactorResponse getAttendanceRate(String identityUserId) {
         Optional<Member> memberOpt = memberRepository.findByIdentityUserId(identityUserId);
         if (memberOpt.isEmpty()) {
             log.warn("getAttendanceRate: no member found for identityUserId={}", identityUserId);
-            return 0.5;
+            return new ScoringFactorResponse(identityUserId, null, null, NEUTRAL);
         }
-        Member member = memberOpt.get();
+        Member member     = memberOpt.get();
+        UUID tenantId     = member.getGroup().getId();
+        String tenantName = member.getGroup().getGroupName();
 
-        long total = attendanceRepository.countClosedMeetingsByGroup(member.getGroup().getId());
+        long total = attendanceRepository.countClosedMeetingsByGroup(tenantId);
         if (total == 0) {
-            return 0.5;
+            return new ScoringFactorResponse(identityUserId, tenantId, tenantName, NEUTRAL);
         }
         long attended = attendanceRepository.countAttendedByMember(member.getId());
-        double rate = (double) attended / total;
-        return Math.min(1.0, Math.max(0.0, rate));
+        double rate = Math.min(1.0, Math.max(0.0, (double) attended / total));
+        BigDecimal factor = BigDecimal.valueOf(rate).setScale(4, RoundingMode.HALF_UP);
+        return new ScoringFactorResponse(identityUserId, tenantId, tenantName, factor);
     }
 
     // ── Batch endpoint ─────────────────────────────────────────────────────
 
-    public record ScoringFactors(BigDecimal savingsFactor, BigDecimal repaymentRate, Double attendanceRate) {}
+    public record ScoringFactorResponse(String identityUserId, UUID tenantId, String tenantName, BigDecimal factor) {}
+
+    public record ScoringFactors(UUID tenantId, String tenantName, BigDecimal savingsFactor, BigDecimal repaymentRate, BigDecimal attendanceRate) {}
 
     /**
      * Batch version: returns all three factors for a list of identityUserIds.
@@ -163,14 +174,19 @@ public class ScoringDataService {
         Map<String, ScoringFactors> result = new HashMap<>();
         for (String uid : identityUserIds) {
             try {
+                ScoringFactorResponse savings    = getSavingsFactor(uid);
+                ScoringFactorResponse repayment  = getRepaymentRate(uid);
+                ScoringFactorResponse attendance = getAttendanceRate(uid);
                 result.put(uid, new ScoringFactors(
-                        getSavingsFactor(uid),
-                        getRepaymentRate(uid),
-                        getAttendanceRate(uid)
+                        savings.tenantId(),
+                        savings.tenantName(),
+                        savings.factor(),
+                        repayment.factor(),
+                        attendance.factor()
                 ));
             } catch (Exception e) {
                 log.warn("getBatchScoringFactors: failed for identityUserId={}: {}", uid, e.getMessage());
-                result.put(uid, new ScoringFactors(NEUTRAL, NEUTRAL, 0.5));
+                result.put(uid, new ScoringFactors(null, null, NEUTRAL, NEUTRAL, NEUTRAL));
             }
         }
         return result;
