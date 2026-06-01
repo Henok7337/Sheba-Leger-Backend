@@ -22,7 +22,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/fraud", "/v1/fraud"})
+@RequestMapping("/v1/fraud")
 @RequiredArgsConstructor
 public class FraudController {
 

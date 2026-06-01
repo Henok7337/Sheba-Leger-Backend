@@ -122,7 +122,8 @@ private final CommunicationService communicationService;
         long totalActive = alertRepo.countActiveAlertsSince(Instant.EPOCH);
         long last24hAlerts = alertRepo.countActiveAlertsSince(Instant.now().minus(24, ChronoUnit.HOURS));
         long criticalCount = alertRepo.countBySeverityAndIsActiveTrue(FraudAlert.Severity.CRITICAL);
-        List<FraudAlertResponse> recentAlerts = alertRepo.findRecentActiveAlertSummaries(PageRequest.of(0, 10)).stream()
+        List<FraudAlertResponse> recentAlerts = alertRepo.findRecentActive(PageRequest.of(0, 10))
+            .stream()
             .map(this::toResponse)
             .collect(Collectors.toList());
         return FraudDashboardResponse.builder().totalActiveAlerts(totalActive).alertsLast24Hours(last24hAlerts).criticalAlerts(criticalCount).recentAlerts(recentAlerts).generatedAt(Instant.now()).build();
@@ -133,18 +134,27 @@ private final CommunicationService communicationService;
     /* ------------------------------------------------------------------ */
     @Transactional(readOnly = true)
     public Page<FraudAlertResponse> getAlerts(UUID groupId, String severity, Boolean active, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        List<FraudAlertResponse> filtered = alertRepo.findAlertSummaries(groupId, severity, active).stream()
+        List<FraudAlert> all = alertRepo.findAllWithMemberAndGroup();
+        List<FraudAlertResponse> filtered = all.stream()
+            .filter(a -> groupId == null || (a.getGroup() != null && groupId.equals(a.getGroup().getId())))
+            .filter(a -> severity == null || a.getSeverity().name().equalsIgnoreCase(severity))
+            .filter(a -> active == null || active.equals(a.getIsActive()))
             .map(this::toResponse)
             .collect(Collectors.toList());
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), filtered.size());
-        return new PageImpl<>(start >= filtered.size() ? List.of() : filtered.subList(start, end), pageable, filtered.size());
+        int start = page * size;
+        int end = Math.min(start + size, filtered.size());
+        return new PageImpl<>(
+            start >= filtered.size() ? List.of() : filtered.subList(start, end),
+            PageRequest.of(page, size),
+            filtered.size()
+        );
     }
 
     @Transactional(readOnly = true)
     public FraudAlertResponse getAlertById(UUID alertId) {
-        return alertRepo.findDetailedByAlertId(alertId).map(this::toResponse).orElseThrow(() -> new NoSuchElementException("Alert not found: " + alertId));
+        return alertRepo.findById(alertId)
+            .map(this::toResponse)
+            .orElseThrow(() -> new NoSuchElementException("Alert not found: " + alertId));
     }
 
     /* ------------------------------------------------------------------ */

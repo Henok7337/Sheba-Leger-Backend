@@ -134,6 +134,8 @@ logging:
     com.shebaledger: DEBUG
     org.springframework.security: DEBUG
     org.springframework.ai: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
   round-number-threshold: 0.20
   auto-block-score: 80
 
