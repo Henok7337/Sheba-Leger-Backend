@@ -37,9 +37,15 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
     @Query("SELECT f FROM FraudAlert f ORDER BY f.createdAt DESC")
     List<FraudAlert> findAllWithMemberAndGroup();
 
-    @EntityGraph(attributePaths = {"member", "group"})
-    @Query("SELECT f FROM FraudAlert f WHERE f.alertId = :alertId")
-    java.util.Optional<FraudAlert> findDetailedByAlertId(@Param("alertId") UUID alertId);
+    @Query(value = """
+        SELECT fa.alert_id AS alertId, fa.member_id AS memberId, fa.group_id AS groupId,
+               CAST(fa.severity AS VARCHAR) AS severity, CAST(fa.alert_type AS VARCHAR) AS alertType,
+               fa.description AS description, m.full_name AS memberName, fa.resolved_by AS resolvedBy,
+               fa.resolution_note AS resolutionNote, fa.is_active AS isActive, fa.resolved_at AS resolvedAt,
+               fa.created_at AS createdAt
+        FROM fraud_alerts fa LEFT JOIN members m ON m.id = fa.member_id
+        WHERE fa.alert_id = CAST(:alertId AS UUID)""", nativeQuery = true)
+    java.util.Optional<FraudAlertSummaryView> findDetailedByAlertId(@Param("alertId") String alertId);
 
     long countByConfirmedFraudIsNullAndIsActiveTrue();
     long countByConfirmedFraudIsTrueAndIsActiveTrue();
@@ -64,6 +70,7 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
         WHERE f.group_id = :groupId 
           AND f.alert_type = 'INSIDER_FRAUD' 
           AND f.created_at > now() - interval '24 hours'
+            
         GROUP BY f.member_id 
         HAVING COUNT(*) > 3""", nativeQuery = true)
     List<CliqueProjection> findLeadershipOverrideCollusions(@Param("groupId") UUID groupId);
@@ -102,11 +109,11 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
                fa.resolution_note AS resolutionNote, fa.is_active AS isActive, fa.resolved_at AS resolvedAt, 
                fa.created_at AS createdAt
         FROM fraud_alerts fa LEFT JOIN members m ON m.id = fa.member_id
-        WHERE (:groupId IS NULL OR fa.group_id = :groupId)
-          AND (:severity IS NULL OR UPPER(CAST(fa.severity AS VARCHAR)) = UPPER(:severity))
-          AND (:active IS NULL OR fa.is_active = :active)
+        WHERE (COALESCE(:groupId, '') = '' OR fa.group_id = CAST(:groupId AS UUID))
+          AND (COALESCE(:severity, '') = '' OR UPPER(CAST(fa.severity AS VARCHAR)) = UPPER(:severity))
+          AND (COALESCE(:active, '') = '' OR LOWER(CAST(fa.is_active AS VARCHAR)) = LOWER(:active))
         ORDER BY fa.created_at DESC""", nativeQuery = true)
-    List<FraudAlertSummaryView> findAlertSummaries(@Param("groupId") UUID groupId, @Param("severity") String severity, @Param("active") Boolean active);
+    List<FraudAlertSummaryView> findAlertSummaries(@Param("groupId") String groupId, @Param("severity") String severity, @Param("active") String active);
 
     @Query(value = """
         SELECT fa.alert_id AS alertId, fa.member_id AS memberId, fa.group_id AS groupId,
@@ -119,6 +126,25 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
         countQuery = "SELECT COUNT(*) FROM fraud_alerts fa WHERE fa.confirmed_fraud IS NULL AND fa.is_active = true",
         nativeQuery = true)
     Page<FraudAlertSummaryView> findPendingReviewAlertSummaries(Pageable pageable);
+
+    @Query(value = """
+        SELECT fa.alert_id AS alertId, fa.member_id AS memberId, fa.group_id AS groupId,
+               CAST(fa.severity AS VARCHAR) AS severity, CAST(fa.alert_type AS VARCHAR) AS alertType,
+               fa.description AS description, m.full_name AS memberName, fa.resolved_by AS resolvedBy,
+               fa.resolution_note AS resolutionNote, fa.is_active AS isActive, fa.resolved_at AS resolvedAt,
+               fa.created_at AS createdAt
+        FROM fraud_alerts fa LEFT JOIN members m ON m.id = fa.member_id
+        WHERE (COALESCE(:groupId, '') = '' OR fa.group_id = CAST(:groupId AS UUID))
+          AND (COALESCE(:severity, '') = '' OR UPPER(CAST(fa.severity AS VARCHAR)) = UPPER(:severity))
+          AND (COALESCE(:active, '') = '' OR LOWER(CAST(fa.is_active AS VARCHAR)) = LOWER(:active))
+        ORDER BY fa.created_at DESC""",
+        countQuery = """
+        SELECT COUNT(*) FROM fraud_alerts fa
+        WHERE (COALESCE(:groupId, '') = '' OR fa.group_id = CAST(:groupId AS UUID))
+          AND (COALESCE(:severity, '') = '' OR UPPER(CAST(fa.severity AS VARCHAR)) = UPPER(:severity))
+          AND (COALESCE(:active, '') = '' OR LOWER(CAST(fa.is_active AS VARCHAR)) = LOWER(:active))""",
+        nativeQuery = true)
+    Page<FraudAlertSummaryView> findAlertSummariesPageable(@Param("groupId") String groupId, @Param("severity") String severity, @Param("active") String active, Pageable pageable);
 
     interface FraudAlertSummaryView {
         Object getAlertId();
