@@ -59,6 +59,9 @@ public class ReportService {
     @Value("${reports.export.temp-dir}")
     private String tempDir;
 
+    @Value("${identity-server.default-tenant-id:#{null}}")
+    private UUID defaultTenantId;
+
     public enum FinancialIntelligenceReportType {
         GROUP_PERFORMANCE,
         LOAN_PERFORMANCE,
@@ -314,6 +317,31 @@ public class ReportService {
     public MemberInsightsResponse getMemberInsights(UUID groupId) {
         List<Member> members = groupId != null ? memberRepo.findByGroup_Id(groupId) : memberRepo.findAll();
 
+        // Fetch all scoring records from identity server and index by userId
+        List<Map<String, Object>> rawScores = identityClient.fetchAllScoringData();
+        Map<String, Map<String, Object>> scoreByUserId = rawScores.stream()
+                .filter(s -> s.get("userId") != null)
+                .collect(Collectors.toMap(
+                        s -> s.get("userId").toString(),
+                        s -> s,
+                        (a, b) -> a
+                ));
+
+        // Optionally enrich with tenant user list to validate membership
+        UUID tenantId = defaultTenantId;
+        if (tenantId == null && groupId != null) {
+            // Try to derive tenant from the group's identity-server tenant via its UUID
+            tenantId = groupId;
+        }
+        Map<String, Map<String, Object>> tenantUserById = new HashMap<>();
+        if (tenantId != null) {
+            List<Map<String, Object>> tenantUsers = identityClient.fetchTenantUsersByPath(tenantId);
+            for (Map<String, Object> u : tenantUsers) {
+                Object uid = u.get("id");
+                if (uid != null) tenantUserById.put(uid.toString(), u);
+            }
+        }
+
         List<MemberInsightsResponse.MemberStat> stats = members.stream().map(m -> {
             BigDecimal savings = txRepo.sumSavingsByMember(m.getId());
             List<Loan> activeLoans = loanRepo.findByMember_Id(m.getId())
@@ -321,16 +349,40 @@ public class ReportService {
                     .filter(l -> l.getStatus() == Loan.LoanStatus.ACTIVE)
                     .toList();
 
-            return MemberInsightsResponse.MemberStat.builder()
+            // Look up scoring data for this member via their identity server userId
+            String identityId = m.getIdentityUserId();
+            Map<String, Object> score = identityId != null
+                    ? scoreByUserId.getOrDefault(identityId, Map.of())
+                    : Map.of();
+
+            int creditScore = score.get("currentScore") instanceof Number n
+                    ? n.intValue() : m.getConsistencyScore();
+            String riskLevel = score.get("riskLevel") instanceof String r ? r : "UNKNOWN";
+            double attendanceRate = score.get("attendanceFactor") instanceof Number n
+                    ? Math.round(n.doubleValue() * 100.0 * 10) / 10.0 : 0.0;
+            double repaymentRate = score.get("repaymentFactor") instanceof Number n
+                    ? Math.round(n.doubleValue() * 100.0 * 10) / 10.0 : 0.0;
+            double savingsFactor = score.get("savingsFactor") instanceof Number n
+                    ? n.doubleValue() : 0.0;
+
+            MemberInsightsResponse.MemberStat stat = MemberInsightsResponse.MemberStat.builder()
                     .memberId(m.getId())
                     .fullName(m.getFullName())
                     .phoneNumber(m.getPhoneNumber())
-                    .consistencyScore(m.getConsistencyScore())
+                    .consistencyScore(creditScore)
                     .totalSavings(savings != null ? savings : BigDecimal.ZERO)
                     .totalShares(m.getTotalShares())
                     .activeLoans(activeLoans.size())
                     .status(m.getStatus().name())
                     .build();
+
+            stat.setCreditScore(creditScore);
+            stat.setRiskLevel(riskLevel);
+            stat.setAttendanceRate(attendanceRate);
+            stat.setRepaymentRate(repaymentRate);
+            stat.setSavingsFactor(savingsFactor);
+
+            return stat;
         }).sorted(Comparator.comparingInt(MemberInsightsResponse.MemberStat::getConsistencyScore).reversed()).toList();
 
         double avgScore = stats.stream().mapToInt(MemberInsightsResponse.MemberStat::getConsistencyScore).average().orElse(0);

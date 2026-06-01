@@ -21,6 +21,11 @@ public class MemberInsightsResponse {
         private int activeLoans;
         private BigDecimal totalSavings;
         private BigDecimal totalShares;
+        private int creditScore;
+        private String riskLevel;
+        private double attendanceRate;
+        private double repaymentRate;
+        private double savingsFactor;
 
 
         @java.lang.SuppressWarnings("all")
@@ -232,6 +237,21 @@ public class MemberInsightsResponse {
         public void setTotalShares(final BigDecimal totalShares) {
             this.totalShares = totalShares;
         }
+
+        public int getCreditScore() { return this.creditScore; }
+        public void setCreditScore(final int creditScore) { this.creditScore = creditScore; }
+
+        public String getRiskLevel() { return this.riskLevel; }
+        public void setRiskLevel(final String riskLevel) { this.riskLevel = riskLevel; }
+
+        public double getAttendanceRate() { return this.attendanceRate; }
+        public void setAttendanceRate(final double attendanceRate) { this.attendanceRate = attendanceRate; }
+
+        public double getRepaymentRate() { return this.repaymentRate; }
+        public void setRepaymentRate(final double repaymentRate) { this.repaymentRate = repaymentRate; }
+
+        public double getSavingsFactor() { return this.savingsFactor; }
+        public void setSavingsFactor(final double savingsFactor) { this.savingsFactor = savingsFactor; }
 
         @java.lang.Override
         @java.lang.SuppressWarnings("all")

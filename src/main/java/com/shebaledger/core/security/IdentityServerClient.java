@@ -413,6 +413,77 @@ public class IdentityServerClient {
         }
     }
 
+    /**
+     * Fetches all scoring records from the Identity Server's /api/v1/scoring/all endpoint.
+     * Each record contains userId, currentScore, riskLevel, repaymentFactor, attendanceFactor,
+     * and savingsFactor.  Handles both a plain JSON array response and a wrapped
+     * {@code {"data":[...]}} response.  Returns an empty list on any error.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> fetchAllScoringData() {
+        try {
+            // The scoring endpoint returns a plain JSON array, so we read it as Object[].
+            ResponseEntity<Object[]> response = restClient.get()
+                    .uri(identityBaseUrl + "/api/v1/scoring/all")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + getClientCredentialsToken())
+                    .retrieve()
+                    .toEntity(Object[].class);
+            Object[] body = response.getBody();
+            if (body == null) return List.of();
+            List<Map<String, Object>> result = new java.util.ArrayList<>();
+            for (Object item : body) {
+                if (item instanceof Map<?, ?> m) {
+                    result.add((Map<String, Object>) m);
+                }
+            }
+            return result;
+        } catch (Exception ex) {
+            // Fall back: try wrapped {"data":[...]} response shape
+            try {
+                ResponseEntity<Map<String, Object>> response = get("/api/v1/scoring/all", mapType());
+                Map<String, Object> body = response.getBody();
+                if (body == null) return List.of();
+                Object data = body.get("data");
+                if (data instanceof List<?> list) {
+                    return list.stream()
+                            .filter(item -> item instanceof Map)
+                            .map(item -> (Map<String, Object>) item)
+                            .toList();
+                }
+                return List.of();
+            } catch (Exception inner) {
+                log.warn("Failed to fetch scoring data from identity server: {}", inner.getMessage());
+                return List.of();
+            }
+        }
+    }
+
+    /**
+     * Fetches all users belonging to the given tenant via the path-based endpoint
+     * GET /api/v1/tenants/{tenantId}/users.
+     * Returns an empty list on any error so callers can fall back gracefully.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> fetchTenantUsersByPath(UUID tenantId) {
+        if (tenantId == null) return List.of();
+        try {
+            ResponseEntity<Map<String, Object>> response = get("/api/v1/tenants/" + tenantId + "/users", mapType());
+            Map<String, Object> body = response.getBody();
+            if (body == null) return List.of();
+            Object data = body.get("data");
+            if (data instanceof List<?> list) {
+                return list.stream()
+                        .filter(item -> item instanceof Map)
+                        .map(item -> (Map<String, Object>) item)
+                        .toList();
+            }
+            return List.of();
+        } catch (Exception ex) {
+            log.warn("Failed to fetch users for tenant {} from identity server: {}", tenantId, ex.getMessage());
+            return List.of();
+        }
+    }
+
     public Map<String, Integer> fetchMemberCreditScoresBatch(List<String> identityUserIds) {
         if (identityUserIds == null || identityUserIds.isEmpty()) {
             return new HashMap<>();

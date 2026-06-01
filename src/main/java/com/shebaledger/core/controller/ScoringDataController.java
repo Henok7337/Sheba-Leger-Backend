@@ -13,7 +13,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +37,7 @@ public class ScoringDataController {
     // ── Single-member factor endpoints ─────────────────────────────────────
 
     @GetMapping("/savings/summary")
-    public ResponseEntity<BigDecimal> getSavingsFactor(
+    public ResponseEntity<ScoringDataService.ScoringFactorResponse> getSavingsFactor(
             @RequestParam("userId") String userId,
             HttpServletRequest request) {
         requireInternalCaller(request);
@@ -46,7 +45,7 @@ public class ScoringDataController {
     }
 
     @GetMapping("/loans/repayment-rate")
-    public ResponseEntity<BigDecimal> getRepaymentRate(
+    public ResponseEntity<ScoringDataService.ScoringFactorResponse> getRepaymentRate(
             @RequestParam("userId") String userId,
             HttpServletRequest request) {
         requireInternalCaller(request);
@@ -54,7 +53,7 @@ public class ScoringDataController {
     }
 
     @GetMapping("/attendance/rate")
-    public ResponseEntity<Double> getAttendanceRate(
+    public ResponseEntity<ScoringDataService.ScoringFactorResponse> getAttendanceRate(
             @RequestParam("userId") String userId,
             HttpServletRequest request) {
         requireInternalCaller(request);
