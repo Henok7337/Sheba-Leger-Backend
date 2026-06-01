@@ -1,19 +1,22 @@
--- Migration Version: V15__seed_default_fraud_rules.sql
--- Description: Seeds baseline default fraud rules to eliminate empty array evaluations on fresh setups.
+-- V15__seed_default_fraud_rules.sql
+-- Creates the fraud_rules table with the schema matching the FraudRule entity.
+-- No seed data is injected. Rules are managed via the /v1/fraud/rules API.
 
--- Create a standardized default global system tenant UUID for master rule fallback structures
--- (Replace '00000000-0000-0000-0000-000000000000' with your actual root system tenant ID if applicable)
+CREATE TABLE IF NOT EXISTS fraud_rules (
+    id               UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id        UUID          NOT NULL,
+    rule_name        VARCHAR(100)  NOT NULL,
+    category         VARCHAR(50)   NOT NULL,
+    description      TEXT,
+    threshold_value  NUMERIC(19,2) NOT NULL,
+    risk_level       VARCHAR(20)   NOT NULL,
+    is_active        BOOLEAN       NOT NULL DEFAULT TRUE,
+    logic_parameters JSONB,
+    created_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    version          BIGINT        NOT NULL DEFAULT 0
+);
 
-INSERT INTO fraud_rules (id, tenant_id, rule_type, threshold_value, risk_level, is_active, description, created_at, updated_at)
-VALUES 
-    -- 1. Velocity Checking Rule
-    ('a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d', '00000000-0000-0000-0000-000000000000', 'VELOCITY', 10.0, 'HIGH', true, 'Flags accounts executing anomalous frequencies of transaction additions within a short window prior to device sync.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-
-    -- 2. Benford's Law Financial Distortion Rule
-    ('b2c3d4e5-f6a7-8b9c-0d1e-2f3a4b5c6d7e', '00000000-0000-0000-0000-000000000000', 'BENFORD', 0.35, 'CRITICAL', true, 'Detects deviations from Benford’s Law logarithmic distribution indicating manual ledger tampering and synthetic balance adjustments.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-
-    -- 3. Behavioral Off-Hours Entry Rule
-    ('c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f', '00000000-0000-0000-0000-000000000000', 'BEHAVIORAL', 0.0, 'MEDIUM', true, 'Identifies out-of-schedule administrative entries pushed during anomalous midnight windows pointing to uncollateralized internal modifications.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-
-    -- 4. Overriding & Contribution Tampering Rule
-    ('d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f9a', '00000000-0000-0000-0000-000000000000', 'COLLUSION', 5.0, 'CRITICAL', true, 'Flags instances where a Secretary or internal Group Leader modifies meeting contributions retroactively post-sync.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS idx_fraud_rules_tenant_id  ON fraud_rules(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_fraud_rules_category   ON fraud_rules(category);
+CREATE INDEX IF NOT EXISTS idx_fraud_rules_is_active  ON fraud_rules(is_active);

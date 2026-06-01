@@ -79,14 +79,20 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
 
     // --- SUMMARY VIEWS ---
 
+    @EntityGraph(attributePaths = {"member", "group"})
+    @Query("SELECT f FROM FraudAlert f WHERE f.isActive = true ORDER BY f.createdAt DESC")
+    Page<FraudAlert> findRecentActive(Pageable pageable);
+
     @Query(value = """
-        SELECT fa.alert_id AS alertId, fa.member_id AS memberId, fa.group_id AS groupId, 
-               CAST(fa.severity AS VARCHAR) AS severity, CAST(fa.alert_type AS VARCHAR) AS alertType, 
-               fa.description AS description, m.full_name AS memberName, fa.resolved_by AS resolvedBy, 
-               fa.resolution_note AS resolutionNote, fa.is_active AS isActive, fa.resolved_at AS resolvedAt, 
+        SELECT fa.alert_id AS alertId, fa.member_id AS memberId, fa.group_id AS groupId,
+               CAST(fa.severity AS VARCHAR) AS severity, CAST(fa.alert_type AS VARCHAR) AS alertType,
+               fa.description AS description, m.full_name AS memberName, fa.resolved_by AS resolvedBy,
+               fa.resolution_note AS resolutionNote, fa.is_active AS isActive, fa.resolved_at AS resolvedAt,
                fa.created_at AS createdAt
         FROM fraud_alerts fa LEFT JOIN members m ON m.id = fa.member_id
-        WHERE fa.is_active = true ORDER BY fa.created_at DESC""", nativeQuery = true)
+        WHERE fa.is_active = true ORDER BY fa.created_at DESC""",
+        countQuery = "SELECT COUNT(*) FROM fraud_alerts fa WHERE fa.is_active = true",
+        nativeQuery = true)
     Page<FraudAlertSummaryView> findRecentActiveAlertSummaries(Pageable pageable);
 
     @Query(value = """
@@ -103,13 +109,15 @@ public interface FraudAlertRepository extends JpaRepository<FraudAlert, UUID> {
     List<FraudAlertSummaryView> findAlertSummaries(@Param("groupId") UUID groupId, @Param("severity") String severity, @Param("active") Boolean active);
 
     @Query(value = """
-        SELECT fa.alert_id AS alertId, fa.member_id AS memberId, fa.group_id AS groupId, 
-               CAST(fa.severity AS VARCHAR) AS severity, CAST(fa.alert_type AS VARCHAR) AS alertType, 
-               fa.description AS description, m.full_name AS memberName, fa.resolved_by AS resolvedBy, 
-               fa.resolution_note AS resolutionNote, fa.is_active AS isActive, fa.resolved_at AS resolvedAt, 
+        SELECT fa.alert_id AS alertId, fa.member_id AS memberId, fa.group_id AS groupId,
+               CAST(fa.severity AS VARCHAR) AS severity, CAST(fa.alert_type AS VARCHAR) AS alertType,
+               fa.description AS description, m.full_name AS memberName, fa.resolved_by AS resolvedBy,
+               fa.resolution_note AS resolutionNote, fa.is_active AS isActive, fa.resolved_at AS resolvedAt,
                fa.created_at AS createdAt
         FROM fraud_alerts fa LEFT JOIN members m ON m.id = fa.member_id
-        WHERE fa.confirmed_fraud IS NULL AND fa.is_active = true ORDER BY fa.created_at DESC""", nativeQuery = true)
+        WHERE fa.confirmed_fraud IS NULL AND fa.is_active = true ORDER BY fa.created_at DESC""",
+        countQuery = "SELECT COUNT(*) FROM fraud_alerts fa WHERE fa.confirmed_fraud IS NULL AND fa.is_active = true",
+        nativeQuery = true)
     Page<FraudAlertSummaryView> findPendingReviewAlertSummaries(Pageable pageable);
 
     interface FraudAlertSummaryView {

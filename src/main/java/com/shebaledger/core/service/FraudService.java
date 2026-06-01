@@ -122,7 +122,8 @@ private final CommunicationService communicationService;
         long totalActive = alertRepo.countActiveAlertsSince(Instant.EPOCH);
         long last24hAlerts = alertRepo.countActiveAlertsSince(Instant.now().minus(24, ChronoUnit.HOURS));
         long criticalCount = alertRepo.countBySeverityAndIsActiveTrue(FraudAlert.Severity.CRITICAL);
-        List<FraudAlertResponse> recentAlerts = alertRepo.findRecentActiveAlertSummaries(PageRequest.of(0, 10)).stream()
+        List<FraudAlertResponse> recentAlerts = alertRepo.findRecentActive(PageRequest.of(0, 10))
+            .stream()
             .map(this::toResponse)
             .collect(Collectors.toList());
         return FraudDashboardResponse.builder().totalActiveAlerts(totalActive).alertsLast24Hours(last24hAlerts).criticalAlerts(criticalCount).recentAlerts(recentAlerts).generatedAt(Instant.now()).build();
