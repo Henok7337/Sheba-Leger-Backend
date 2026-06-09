@@ -25,6 +25,11 @@ spring:
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
+      # Hibernate creates tables in the lowercase "public" schema (default_schema: public),
+      # but H2's built-in session schema is the uppercase "PUBLIC". Without this, unqualified
+      # native queries (e.g. fraud uncertainty-queue) fail with: Table "fraud_alerts" not found.
+      # Pin every pooled connection's current schema to the one Hibernate writes to.
+      connection-init-sql: SET SCHEMA public
   servlet:
     multipart:
       max-file-size: 5MB
