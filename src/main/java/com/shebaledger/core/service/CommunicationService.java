@@ -323,9 +323,16 @@ public class CommunicationService {
         if (smsService == null) {
             throw new IOException("Africa's Talking SMS service is not initialized");
         }
-        String[] recipientArray = recipients.toArray(String[]::new);
+        String[] recipientArray = recipients.stream()
+                .map(CommunicationService::normalizeEthiopianPhoneNumber)
+                .toArray(String[]::new);
         List<com.africastalking.sms.Recipient> response;
-        if (senderId != null && !senderId.isBlank()) {
+        // Africa's Talking sandbox does not deliver to the SMS simulator when a custom
+        // sender ID / short code is supplied: the API accepts the message and returns
+        // "Success", but it is never shown in the simulator. Only attach the sender ID
+        // for the live/production username; in sandbox send with the default sender.
+        boolean sandbox = atUsername != null && atUsername.trim().equalsIgnoreCase("sandbox");
+        if (!sandbox && senderId != null && !senderId.isBlank()) {
             response = smsService.send(message, senderId, recipientArray, true);
         } else {
             response = smsService.send(message, recipientArray, true);
@@ -354,6 +361,42 @@ public class CommunicationService {
             log.warn("Africa's Talking SMS API returned non-standard statuses, treating as accepted: {}", response);
         }
         return response;
+    }
+
+    /**
+     * Normalises a phone number to E.164 international form for Africa's Talking, which only
+     * accepts numbers in the {@code +<country><number>} format. Ethiopian mobile numbers are
+     * accepted in any common form and converted to {@code +251...}, covering BOTH the
+     * Ethio Telecom ({@code 9}) and Safaricom Ethiopia ({@code 7}) prefixes — e.g.
+     * {@code 0911234567}, {@code 0711234567}, {@code 251911234567}, {@code +251 9 11 23 45 67}
+     * all normalise to {@code +2519XXXXXXXX} / {@code +2517XXXXXXXX}. Numbers already in
+     * international form are preserved; anything unrecognised is passed through unchanged so the
+     * provider can validate it.
+     */
+    static String normalizeEthiopianPhoneNumber(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String digits = raw.trim().replaceAll("[\\s()\\-.]", "");
+        if (digits.isEmpty()) {
+            return raw;
+        }
+        if (digits.startsWith("+")) {
+            return digits;
+        }
+        if (digits.startsWith("00")) {
+            return "+" + digits.substring(2);
+        }
+        if (digits.startsWith("251")) {
+            return "+" + digits;
+        }
+        if (digits.startsWith("0") && digits.length() == 10) {
+            return "+251" + digits.substring(1);
+        }
+        if (digits.length() == 9 && (digits.startsWith("9") || digits.startsWith("7"))) {
+            return "+251" + digits;
+        }
+        return digits;
     }
 
     private String normalizeProviderStatus(String status) {
