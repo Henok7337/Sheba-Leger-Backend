@@ -12,7 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.NoSuchElementException;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -23,17 +24,17 @@ public class NotificationPreferenceService {
 
     @Transactional
     public NotificationPreferencesResponse getPreferences(String identityUserId) {
-        Member member = findMember(identityUserId);
-        NotificationPreference preference = preferenceRepository.findByMemberId(member.getId())
-                .orElseGet(() -> preferenceRepository.save(defaultPreferences(member)));
+        UUID preferenceKey = resolvePreferenceKey(identityUserId);
+        NotificationPreference preference = preferenceRepository.findByMemberId(preferenceKey)
+                .orElseGet(() -> preferenceRepository.save(defaultPreferences(preferenceKey)));
         return toResponse(preference);
     }
 
     @Transactional
     public NotificationPreferencesResponse updatePreferences(String identityUserId, UpdateNotificationPreferencesRequest req) {
-        Member member = findMember(identityUserId);
-        NotificationPreference preference = preferenceRepository.findByMemberId(member.getId())
-                .orElseGet(() -> defaultPreferences(member));
+        UUID preferenceKey = resolvePreferenceKey(identityUserId);
+        NotificationPreference preference = preferenceRepository.findByMemberId(preferenceKey)
+                .orElseGet(() -> defaultPreferences(preferenceKey));
         preference.setEmailNotifications(Boolean.TRUE.equals(req.emailNotifications()));
         preference.setSmsNotifications(Boolean.TRUE.equals(req.smsNotifications()));
         preference.setFraudAlerts(Boolean.TRUE.equals(req.fraudAlerts()));
@@ -43,9 +44,9 @@ public class NotificationPreferenceService {
 
     @Transactional
     public NotificationPreferencesResponse updateSmsMasterPreference(String identityUserId, Boolean enabled) {
-        Member member = findMember(identityUserId);
-        NotificationPreference preference = preferenceRepository.findByMemberId(member.getId())
-                .orElseGet(() -> defaultPreferences(member));
+        UUID preferenceKey = resolvePreferenceKey(identityUserId);
+        NotificationPreference preference = preferenceRepository.findByMemberId(preferenceKey)
+                .orElseGet(() -> defaultPreferences(preferenceKey));
         preference.setSmsNotifications(Boolean.TRUE.equals(enabled));
         return toResponse(preferenceRepository.save(preference));
     }
@@ -84,17 +85,29 @@ public class NotificationPreferenceService {
         );
     }
 
-    private Member findMember(String identityUserId) {
+    /**
+     * Preferences are keyed by the member id when the authenticated user has a
+     * Member record. Admin users (e.g. SUPER_ADMIN) have no Member row, so a
+     * stable UUID derived from their identity user id is used instead.
+     */
+    private UUID resolvePreferenceKey(String identityUserId) {
         if (identityUserId == null || identityUserId.isBlank()) {
             throw new IllegalArgumentException("Authenticated identity user id is required");
         }
         return memberRepository.findByIdentityUserId(identityUserId)
-                .orElseThrow(() -> new NoSuchElementException("Member not found for identity user: " + identityUserId));
+                .map(Member::getId)
+                .orElseGet(() -> {
+                    try {
+                        return UUID.fromString(identityUserId);
+                    } catch (IllegalArgumentException ex) {
+                        return UUID.nameUUIDFromBytes(identityUserId.getBytes(StandardCharsets.UTF_8));
+                    }
+                });
     }
 
-    private NotificationPreference defaultPreferences(Member member) {
+    private NotificationPreference defaultPreferences(UUID preferenceKey) {
         return NotificationPreference.builder()
-                .memberId(member.getId())
+                .memberId(preferenceKey)
                 .emailNotifications(false)
                 .smsNotifications(false)
                 .fraudAlerts(false)

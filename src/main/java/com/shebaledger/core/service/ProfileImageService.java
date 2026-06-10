@@ -14,6 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,32 +40,32 @@ public class ProfileImageService {
 
     @Transactional
     public ProfileImageResponse uploadProfileImage(String identityUserId, MultipartFile file) {
-        Member member = findMember(identityUserId);
+        UUID ownerId = resolveOwnerId(identityUserId);
         validateFile(file);
 
         Path storageDir = resolveStorageDirectory();
-        String fileName = buildFileName(member.getId(), file.getContentType(), file.getOriginalFilename());
+        String fileName = buildFileName(ownerId, file.getContentType(), file.getOriginalFilename());
         Path finalPath = storageDir.resolve(fileName).normalize();
         Path tempPath = null;
 
         try {
-            tempPath = Files.createTempFile(storageDir, member.getId().toString() + "-", ".uploading");
+            tempPath = Files.createTempFile(storageDir, ownerId.toString() + "-", ".uploading");
             try (InputStream inputStream = file.getInputStream()) {
                 Files.copy(inputStream, tempPath, StandardCopyOption.REPLACE_EXISTING);
             }
             Files.move(tempPath, finalPath, StandardCopyOption.REPLACE_EXISTING);
-            cleanupPreviousFiles(storageDir, member.getId(), fileName);
+            cleanupPreviousFiles(storageDir, ownerId, fileName);
 
-            MemberProfileImage metadata = memberProfileImageRepository.findByMemberId(member.getId())
+            MemberProfileImage metadata = memberProfileImageRepository.findByMemberId(ownerId)
                     .orElseGet(MemberProfileImage::new);
-            metadata.setMemberId(member.getId());
+            metadata.setMemberId(ownerId);
             metadata.setFileName(fileName);
             metadata.setContentType(file.getContentType());
             metadata.setOriginalFilename(safeOriginalFilename(file.getOriginalFilename(), fileName));
             MemberProfileImage saved = memberProfileImageRepository.save(metadata);
 
             return new ProfileImageResponse(
-                    member.getId(),
+                    ownerId,
                     saved.getFileName(),
                     saved.getContentType(),
                     saved.getOriginalFilename(),
@@ -79,24 +80,24 @@ public class ProfileImageService {
 
     @Transactional
     public void deleteProfileImage(String identityUserId) {
-        Member member = findMember(identityUserId);
-        MemberProfileImage profileImage = memberProfileImageRepository.findByMemberId(member.getId())
-                .orElseThrow(() -> new NoSuchElementException("Profile image not found for member: " + member.getId()));
+        UUID ownerId = resolveOwnerId(identityUserId);
+        MemberProfileImage profileImage = memberProfileImageRepository.findByMemberId(ownerId)
+                .orElseThrow(() -> new NoSuchElementException("Profile image not found for member: " + ownerId));
 
         Path storageDir = resolveStorageDirectory();
-        cleanupPreviousFiles(storageDir, member.getId(), profileImage.getFileName());
+        cleanupPreviousFiles(storageDir, ownerId, profileImage.getFileName());
         deleteQuietly(storageDir.resolve(profileImage.getFileName()));
         memberProfileImageRepository.delete(profileImage);
     }
 
     @Transactional(readOnly = true)
     public ProfileImageResponse getProfileImage(String identityUserId) {
-        Member member = findMember(identityUserId);
-        MemberProfileImage profileImage = memberProfileImageRepository.findByMemberId(member.getId())
-                .orElseThrow(() -> new NoSuchElementException("Profile image not found for member: " + member.getId()));
+        UUID ownerId = resolveOwnerId(identityUserId);
+        MemberProfileImage profileImage = memberProfileImageRepository.findByMemberId(ownerId)
+                .orElseThrow(() -> new NoSuchElementException("Profile image not found for member: " + ownerId));
 
         return new ProfileImageResponse(
-                member.getId(),
+                ownerId,
                 profileImage.getFileName(),
                 profileImage.getContentType(),
                 profileImage.getOriginalFilename(),
@@ -104,12 +105,24 @@ public class ProfileImageService {
         );
     }
 
-    private Member findMember(String identityUserId) {
+    /**
+     * Profile images are keyed by the member id when the authenticated user has
+     * a Member record. Admin users (e.g. SUPER_ADMIN) have no Member row, so a
+     * stable UUID derived from their identity user id is used instead.
+     */
+    private UUID resolveOwnerId(String identityUserId) {
         if (identityUserId == null || identityUserId.isBlank()) {
             throw new IllegalArgumentException("Authenticated identity user id is required");
         }
         return memberRepository.findByIdentityUserId(identityUserId)
-                .orElseThrow(() -> new NoSuchElementException("Member not found for identity user: " + identityUserId));
+                .map(Member::getId)
+                .orElseGet(() -> {
+                    try {
+                        return UUID.fromString(identityUserId);
+                    } catch (IllegalArgumentException ex) {
+                        return UUID.nameUUIDFromBytes(identityUserId.getBytes(StandardCharsets.UTF_8));
+                    }
+                });
     }
 
     private void validateFile(MultipartFile file) {
