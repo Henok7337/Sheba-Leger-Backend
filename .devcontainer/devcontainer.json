@@ -25,7 +25,23 @@
         "vmware.vscode-spring-boot",
         "ms-azuretools.vscode-docker"
       ]
+    },
+    // Added Codespaces multi-repo access control permissions here
+    "codespaces": {
+      "repositories": {
+        "Henok7337/Sheba-Ledger-Microfinance-App": {
+          "permissions": {
+            "repository": "write"
+          }
+        },
+        "Henok7337/Sheba-Ledger-Flutter-Mobile-App": {
+          "permissions": {
+            "repository": "write"
+          }
+        }
+      }
     }
   },
-  "postCreateCommand": "curl -fsSL https://ollama.com/install.sh | sh && (ollama serve > ollama.log 2>&1 &) && sleep 5 && ollama pull llama3.1"
+  // Combined your Ollama setup with the git cloning logic for the other repos
+  "postCreateCommand": "curl -fsSL https://ollama.com/install.sh | sh && (ollama serve > ollama.log 2>&1 &) && sleep 5 && ollama pull llama3.1 && git clone https://github.com/Henok7337/Sheba-Ledger-Microfinance-App.git && git clone https://github.com/Henok7337/Sheba-Ledger-Flutter-Mobile-App.git"
 }
