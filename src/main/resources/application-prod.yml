@@ -2,12 +2,15 @@ spring:
   datasource:
     # PostgreSQL is REQUIRED - explicitly enforce it in production
     driver-class-name: org.postgresql.Driver
+    # Fail closed: the DB password must be supplied via the environment in prod.
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASS}}
   threads:
     virtual:
       enabled: true
   jpa:
     hibernate:
-      ddl-auto: update
+      # Flyway is the source of truth for the schema in production; validate only.
+      ddl-auto: validate
   redis:
     ssl:
       enabled: true
@@ -15,11 +18,30 @@ spring:
     redis:
       ssl:
         enabled: true
-  springdoc:
-    api-docs:
-      enabled: false
-    swagger-ui:
-      enabled: false
+  # Fail closed: ShebaBot (Gemini) and the M2M OAuth client secret must be set in prod.
+  ai:
+    openai:
+      api-key: ${GEMINI_API_KEY}
+  security:
+    oauth2:
+      client:
+        registration:
+          core-client:
+            client-secret: ${CORE_CLIENT_SECRET}
+
+# springdoc is a top-level property (NOT under spring:). Disable the API docs/UI in prod.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# Fail closed: external integration credentials must be supplied via the environment.
+chapa:
+  secret-key: ${CHAPA_SECRET_KEY}
+
+africas-talking:
+  api-key: ${AT_API_KEY}
 
 # ── CORS Configuration (Production) ─────────────────────────────────────
 # Production CORS should be restricted to only your frontend domains

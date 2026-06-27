@@ -7,6 +7,8 @@ import com.shebaledger.core.service.CommunicationService;
 import com.shebaledger.core.service.XGBoostModelService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,10 +22,9 @@ import org.springframework.stereotype.Component;
  * </pre>
  */
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class ScheduledJobs {
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ScheduledJobs.class);
     private final BackupService backupService;
     private final SyncService syncService;
     private final BenfordAnalysisService benfordAnalysisService;
@@ -111,21 +112,5 @@ public class ScheduledJobs {
         }
     }
 
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-public ScheduledJobs(
-        final BackupService backupService, 
-        final SyncService syncService, 
-        final BenfordAnalysisService benfordAnalysisService, 
-        final CommunicationService communicationService,
-        final XGBoostModelService xgBoostModelService
-    ) {
-        this.backupService = backupService;
-        this.syncService = syncService;
-        this.benfordAnalysisService = benfordAnalysisService;
-        this.communicationService = communicationService;
-        this.xgBoostModelService = xgBoostModelService;
-                                                                                                
-    }
 }
 

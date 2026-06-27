@@ -4,6 +4,7 @@ import com.shebaledger.core.dto.response.*;
 import com.shebaledger.core.service.ReportService;
 import com.shebaledger.core.service.RegionalDistributionService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -18,6 +19,7 @@ import java.util.*;
 @RequestMapping("/v1/reports")
 
 @SecurityRequirement(name = "oauth2")
+@RequiredArgsConstructor
 public class ReportController {
     private final ReportService reportService;
     private final RegionalDistributionService regionalDistributionService;
@@ -153,10 +155,4 @@ public class ReportController {
                 .body(new FileSystemResource(file));
     }
 
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    public ReportController(final ReportService reportService, final RegionalDistributionService regionalDistributionService) {
-        this.reportService = reportService;
-        this.regionalDistributionService = regionalDistributionService;
-    }
 }

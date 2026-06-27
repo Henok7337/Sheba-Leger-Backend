@@ -6,6 +6,7 @@ import com.shebaledger.core.dto.response.LoanPerformanceResponse;
 import com.shebaledger.core.dto.response.MemberInsightsResponse;
 import com.shebaledger.core.service.ReportService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,6 +22,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/v1/financial-intelligence")
 @SecurityRequirement(name = "oauth2")
+@RequiredArgsConstructor
 public class FinancialIntelligenceController {
     private final ReportService reportService;
 
@@ -44,10 +46,5 @@ public class FinancialIntelligenceController {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getMemberInsights(groupId)));
     }
 
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    public FinancialIntelligenceController(final ReportService reportService) {
-        this.reportService = reportService;
-    }
 }
 

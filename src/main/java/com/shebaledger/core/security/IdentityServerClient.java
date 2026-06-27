@@ -1,6 +1,8 @@
 package com.shebaledger.core.security;
 
 import org.springframework.beans.factory.annotation.Value;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -29,10 +31,9 @@ import java.util.UUID;
  * (see {@link TokenCacheService}).</p>
  */
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class IdentityServerClient {
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(IdentityServerClient.class);
     @Value("${identity-server.base-url}")
     private String identityBaseUrl;
     @Value("${identity-server.token-url}")
@@ -553,10 +554,4 @@ public class IdentityServerClient {
     }
 
 
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    public IdentityServerClient(final RestClient restClient, final TokenCacheService tokenCache) {
-        this.restClient = restClient;
-        this.tokenCache = tokenCache;
-    }
 }

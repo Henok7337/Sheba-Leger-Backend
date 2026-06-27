@@ -1,5 +1,6 @@
 package com.shebaledger.core.security;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import java.time.Instant;
@@ -7,6 +8,7 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Service
+@RequiredArgsConstructor
 public class TokenCacheService {
     private static final String M2M_TOKEN_KEY = "core:m2m:token";
     private static final int BUFFER_SECONDS = 30;
@@ -99,9 +101,4 @@ public class TokenCacheService {
         }
     }
 
-    @java.lang.SuppressWarnings("all")
-    @lombok.Generated
-    public TokenCacheService(final StringRedisTemplate redis) {
-        this.redis = redis;
-    }
 }
