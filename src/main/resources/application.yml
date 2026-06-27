@@ -26,14 +26,23 @@ spring:
       max-request-size: 5MB
 
   ai:
-    ollama:
-      base-url: ${SPRING_AI_OLLAMA_BASE_URL:http://localhost:11434}
+    # ShebaBot uses Google Gemini via its OpenAI-compatible endpoint (free Google
+    # AI Studio key). One key powers both chat and embeddings. Set GEMINI_API_KEY
+    # to a real key for live answers. Enabled here (production defaults); the local
+    # and test profiles override these flags to false so they boot without AI.
+    enabled: true
+    openai:
+      api-key: ${GEMINI_API_KEY:changeme}
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
       chat:
-        model: llama3.1:latest
         options:
+          model: ${GEMINI_CHAT_MODEL:gemini-2.0-flash}
           temperature: 0.3
-          num-ctx: 32768
+      embedding:
+        options:
+          model: ${GEMINI_EMBEDDING_MODEL:text-embedding-004}
     vectorstore:
+      enabled: true
       pgvector:
         initialize-schema: true
         index-type: HNSW

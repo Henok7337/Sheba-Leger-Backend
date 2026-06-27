@@ -4,7 +4,9 @@ import com.shebaledger.core.chatbot.service.PersistentChatMemory;
 import io.netty.channel.ChannelOption;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.client.advisor.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,10 +38,16 @@ public class ChatbotConfig {
                 .clientConnector(new ReactorClientHttpConnector(httpClient));
     }
 
-    // DELTA: Registered advisors and functions at the ChatClient bean level for centralized management
+    // DELTA: Registered advisors and functions at the ChatClient bean level for centralized management.
+    // - MessageChatMemoryAdvisor: per-conversation memory (persisted via PersistentChatMemory).
+    // - QuestionAnswerAdvisor: RAG retrieval from the pgvector knowledge base (no-op store when AI
+    //   vectorstore is disabled, so this is always safe to register).
+    // - defaultFunctions: the agentic financial tools defined in MemberFinancialFunctions, referenced
+    //   by bean name so the model can fetch real-time balances/loans/credit scores.
     @Bean
     public ChatClient shebaChatClient(ChatClient.Builder builder,
-                                      ChatMemory chatMemory) {
+                                      ChatMemory chatMemory,
+                                      VectorStore vectorStore) {
         return builder
                 .defaultSystem("You are ShebaBot, a financial assistant for Sheba Ledger VSLA groups. " +
                                "Always use your functions to fetch real-time financial data before answering member questions. " +
@@ -48,8 +56,10 @@ public class ChatbotConfig {
                         MessageChatMemoryAdvisor.builder(chatMemory)
                                 .withConversationId("default-conversation")
                                 .withOrder(0)
-                                .build()
+                                .build(),
+                        new QuestionAnswerAdvisor(vectorStore)
                 )
+                .defaultFunctions("getMemberBalance", "getLoanStatus", "getCreditScoreExplanation")
                 .build();
     }
 }

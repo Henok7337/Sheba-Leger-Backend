@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
 import java.util.Collection;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -33,10 +32,11 @@ public class ShebaChatService {
      */
     public String chat(String conversationId, Jwt jwt, String message) {
         log.debug("Processing chat request for conversation: {}", conversationId);
-        String memberId = jwt.getSubject();
+        Member member = resolveMember(jwt);
+        String memberId = member != null ? member.getId().toString() : null;
         try {
             return shebaChatClient.prompt()
-                    .system(buildSystemPrompt(jwt))
+                    .system(buildSystemPrompt(jwt, member))
                     .user(message)
                     // Tie this conversation to the member's unique session ID and memberId for function schema
                     .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId)
@@ -56,9 +56,10 @@ public class ShebaChatService {
      */
     public Flux<String> streamChat(String conversationId, Jwt jwt, String message) {
         log.debug("Processing streaming chat request for conversation: {}", conversationId);
-        String memberId = jwt.getSubject();
+        Member member = resolveMember(jwt);
+        String memberId = member != null ? member.getId().toString() : null;
         return shebaChatClient.prompt()
-                .system(buildSystemPrompt(jwt))
+                .system(buildSystemPrompt(jwt, member))
                 .user(message)
                 // Tie this conversation to the member's unique session ID and memberId for function schema
                 .advisors(a -> a.param(CHAT_MEMORY_CONVERSATION_ID_KEY, conversationId)
@@ -73,28 +74,48 @@ public class ShebaChatService {
         return streamChat(conversationId, jwt, message);
     }
 
-    String buildSystemPrompt(Jwt jwt) {
-        String name = jwt.getClaimAsString("name");
-        if (name == null || name.isBlank()) {
-            name = jwt.getClaimAsString("preferred_username");
+    /**
+     * Resolves the Core {@link Member} for the authenticated caller. Identity tokens carry the
+     * Identity user id in the {@code userId} claim ({@code sub} is the phone number), and the Core
+     * links members to that id via {@link MemberRepository#findByIdentityUserId(String)} — the same
+     * contract the meeting flow uses. Returns {@code null} when no Core member is linked yet.
+     */
+    Member resolveMember(Jwt jwt) {
+        String identityUserId = firstNonBlank(
+                jwt.getClaimAsString("userId"),
+                jwt.getClaimAsString("user_id"),
+                jwt.getSubject());
+        if (identityUserId == null || identityUserId.isBlank()) {
+            return null;
         }
-        if (name == null || name.isBlank()) {
-            name = jwt.getSubject();
-        }
+        return memberRepository.findByIdentityUserId(identityUserId).orElse(null);
+    }
+
+    String buildSystemPrompt(Jwt jwt, Member member) {
+        String name = firstNonBlank(
+                jwt.getClaimAsString("name"),
+                jwt.getClaimAsString("preferred_username"),
+                jwt.getSubject());
 
         String role = extractRole(jwt);
-
-        // Get member details
-        String memberIdStr = jwt.getSubject();
-        UUID memberId = UUID.fromString(memberIdStr);
-        Member member = memberRepository.findById(memberId).orElse(null);
-        String language = member != null ? member.getPreferredLanguage().name().toLowerCase() : "amharic";
+        String language = member != null && member.getPreferredLanguage() != null
+                ? member.getPreferredLanguage().name().toLowerCase()
+                : "amharic";
 
         return "You are ShebaBot, a financial assistant for Sheba Ledger VSLA groups. " +
                 "The current authenticated user is " + name + " with role " + role + ". " +
                 "When calling member financial functions, always use the authenticated user's memberId and do not fetch data for any other member. " +
                 "Always use your functions to fetch real-time financial data before answering. " +
                 "Respond with empathy and in the member's preferred language: " + language + ".";
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private String extractRole(Jwt jwt) {

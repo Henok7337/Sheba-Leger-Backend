@@ -28,27 +28,9 @@ services:
       timeout: 5s
       retries: 10
 
-  # ── AI Engine (Self-Bootstrapping Ollama) ──────────────────────────────
-  ai-engine:
-    image: ollama/ollama:latest
-    container_name: sheba-ai-engine
-    restart: unless-stopped
-    volumes:
-      - ai_models:/root/.ollama
-    entrypoint: >
-      /bin/sh -c "
-        ollama serve &
-        echo 'Waiting for Ollama API...' &&
-        while ! curl -s http://localhost:11434/api/tags > /dev/null; do sleep 2; done &&
-        echo 'Ollama API is up!' &&
-        ollama pull llama3.1:8b &&
-        ollama pull nomic-embed-text &&
-        wait
-      "
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
-      interval: 20s
-      retries: 10
+  # ── AI Engine ───────────────────────────────────────────────────────────
+  # ShebaBot now uses Google Gemini (OpenAI-compatible API) instead of a local
+  # Ollama container. Provide GEMINI_API_KEY via .env — no AI service to run here.
 
   # ── Redis ──────────────────────────────────────────────────────────────
   redis:
@@ -100,7 +82,8 @@ services:
       DB_USER: ${POSTGRES_USER:-sheba}
       DB_PASS: ${POSTGRES_PASSWORD}
       REDIS_HOST: redis
-      SPRING_AI_OLLAMA_BASE_URL: http://ai-engine:11434
+      # ShebaBot (Gemini via OpenAI-compatible API). Set GEMINI_API_KEY in .env.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-changeme}
       IDENTITY_SERVER_URL: http://identity-server:9000
     volumes:
       - backup_data:/var/backups/sheba-ledger
@@ -110,13 +93,10 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
-      ai-engine:
-        condition: service_healthy
       redis:
         condition: service_healthy
 
 volumes:
   pg_data:
-  ai_models:
   backup_data:
   profile_image_data:

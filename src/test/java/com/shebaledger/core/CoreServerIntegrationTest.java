@@ -3,6 +3,7 @@ package com.shebaledger.core;
 import com.africastalking.SmsService;
 import com.shebaledger.core.dto.request.*;
 import com.shebaledger.core.entity.*;
+import com.shebaledger.core.integration.payment.PaymentGateway;
 import com.shebaledger.core.repository.*;
 import com.shebaledger.core.service.*;
 import com.shebaledger.core.security.IdentityOpaqueTokenIntrospector;
@@ -42,6 +43,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -70,7 +72,10 @@ class CoreServerIntegrationTest {
     @Autowired SmsSendRecordRepository smsSendRecordRepository;
     @Autowired SmsTemplateRepository smsTemplateRepository;
     @Autowired LoanRepository loanRepository;
+    @Autowired TransactionRepository transactionRepository;
     @Autowired FraudAlertRepository fraudAlertRepository;
+    // Chapa gateway is mocked so payment tests never make real HTTP calls.
+    @MockitoBean PaymentGateway paymentGateway;
     @Autowired CommunicationService communicationService;
     @MockitoBean SmsService smsService;
     @MockitoBean IdentityOpaqueTokenIntrospector introspector;
@@ -1182,6 +1187,46 @@ class CoreServerIntegrationTest {
     }
 
     @Test
+    void processLoan_asSecretary_returns200() throws Exception {
+        // The secretary processes loans during the meeting (meeting-mode design).
+        VSLAGroup group = createTestGroup();
+        UUID identityId = UUID.randomUUID();
+        createTestMember(identityId.toString(), group);
+        Meeting meeting = createOpenMeeting(group, "Meeting for loan processing");
+
+        String body = """
+            { "id": "%s", "principal": 500.00 }
+            """.formatted(identityId);
+
+        mockMvc.perform(post("/v1/meetings/" + meeting.getId() + "/loans/process")
+                        .with(jwtWithRoles("SECRETARY"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.loanId").exists());
+    }
+
+    @Test
+    void processLoan_asMember_isForbidden() throws Exception {
+        // Guards against over-opening the endpoint: a plain MEMBER must not process loans.
+        VSLAGroup group = createTestGroup();
+        UUID identityId = UUID.randomUUID();
+        createTestMember(identityId.toString(), group);
+        Meeting meeting = createOpenMeeting(group, "Meeting loan forbidden");
+
+        String body = """
+            { "id": "%s", "principal": 500.00 }
+            """.formatted(identityId);
+
+        mockMvc.perform(post("/v1/meetings/" + meeting.getId() + "/loans/process")
+                        .with(jwtWithRoles("MEMBER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void meetingReminderJob_triggersSms() {
         VSLAGroup group = createTestGroup();
         Member member = createTestMember("user-" + UUID.randomUUID(), group);
@@ -1406,5 +1451,62 @@ class CoreServerIntegrationTest {
                 .description(description)
                 .active(true)
                 .build());
+    }
+
+    // ── Chapa payments ───────────────────────────────────────────────────────
+
+    @Test
+    void initializeDeposit_createsPendingDepositAndReturnsCheckoutUrl() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-pay-init-01", group);
+        when(paymentGateway.initializeDeposit(any(), any(), anyString(), any(), any(), any()))
+                .thenReturn("https://checkout.chapa.co/abc123");
+
+        mockMvc.perform(post("/v1/payments/initialize")
+                        .with(jwtWithRoles("MEMBER").jwt(j -> j.subject(member.getIdentityUserId())
+                                .claim("roles", List.of("MEMBER"))))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"amount\": 150.00 }"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.checkoutUrl").value("https://checkout.chapa.co/abc123"))
+                .andExpect(jsonPath("$.data.txRef").exists());
+
+        boolean pendingDeposit = transactionRepository.findAll().stream()
+                .anyMatch(t -> t.getMember() != null
+                        && member.getId().equals(t.getMember().getId())
+                        && t.getType() == Transaction.TransactionType.DEPOSIT
+                        && t.getSyncStatus() == Transaction.SyncStatus.PENDING);
+        org.junit.jupiter.api.Assertions.assertTrue(pendingDeposit, "A PENDING DEPOSIT transaction should be created");
+    }
+
+    @Test
+    void disburseLoan_asTreasurer_returns200() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-pay-disb-01", group);
+        Loan loan = createTestLoan(member);
+        when(paymentGateway.transferFunds(any(), any(), anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(true);
+
+        mockMvc.perform(post("/v1/payments/loans/" + loan.getId() + "/disburse")
+                        .with(jwtWithRoles("TREASURER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"accountName\": \"Abebe Kebede\", \"accountNumber\": \"1000123456\", \"bankCode\": \"CBE\" }"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.queued").value(true));
+    }
+
+    @Test
+    void disburseLoan_asMember_isForbidden() throws Exception {
+        VSLAGroup group = createTestGroup();
+        Member member = createTestMember("member-pay-disb-02", group);
+        Loan loan = createTestLoan(member);
+
+        mockMvc.perform(post("/v1/payments/loans/" + loan.getId() + "/disburse")
+                        .with(jwtWithRoles("MEMBER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"accountName\": \"Abebe Kebede\", \"accountNumber\": \"1000123456\", \"bankCode\": \"CBE\" }"))
+                .andExpect(status().isForbidden());
     }
 }

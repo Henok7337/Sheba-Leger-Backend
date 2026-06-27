@@ -125,8 +125,12 @@ public class MeetingManagementController {
         return ResponseEntity.ok(ApiResponse.ok(meetingService.getMeetingLoanAnalytics(meetingId)));
     }
 
+    // SECRETARY is included because the secretary runs the in-meeting workflow
+    // (attendance -> contributions -> loans) per the meeting-mode design; final
+    // treasurer/committee co-authorization for disbursement is handled separately
+    // via the Identity Server lock-box approval flow.
     @PostMapping("/{meetingId}/loans/process")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','NGO_ADMIN','TREASURER','SECRETARY')")
     public ResponseEntity<ApiResponse<MeetingResponseModels.MeetingLoanProcessingResponse>> processLoan(
             @PathVariable UUID meetingId,
             @Valid @RequestBody MeetingLoanProcessingRequest req

@@ -215,6 +215,17 @@
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-pgvector-store</artifactId>
     </dependency>
+    <!--
+      Chat + embedding model provider for ShebaBot. We use the OpenAI-compatible
+      starter pointed at Google Gemini's free Google AI Studio endpoint
+      (generativelanguage.googleapis.com/v1beta/openai) so a single API key drives
+      both chat (gemini-2.0-flash) and embeddings (text-embedding-004, 768-dim,
+      matching the pgvector config). Version managed by spring-ai-bom.
+    -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-openai-spring-boot-starter</artifactId>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>

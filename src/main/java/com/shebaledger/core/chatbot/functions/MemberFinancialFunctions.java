@@ -1,6 +1,8 @@
 package com.shebaledger.core.chatbot.functions;
 
+import com.shebaledger.core.entity.Member;
 import com.shebaledger.core.financial.service.FinancialIntelligenceService;
+import com.shebaledger.core.repository.MemberRepository;
 import com.shebaledger.core.service.XGBoostModelService;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.context.annotation.Bean;
@@ -9,6 +11,7 @@ import org.springframework.context.annotation.Description;
 import org.springframework.util.Assert;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 import java.util.function.Function;
 
 /**
@@ -24,11 +27,14 @@ public class MemberFinancialFunctions {
 
     private final FinancialIntelligenceService financialService;
     private final XGBoostModelService scoringService;
+    private final MemberRepository memberRepository;
 
     public MemberFinancialFunctions(FinancialIntelligenceService financialService,
-                                   XGBoostModelService scoringService) {
+                                   XGBoostModelService scoringService,
+                                   MemberRepository memberRepository) {
         this.financialService = financialService;
         this.scoringService = scoringService;
+        this.memberRepository = memberRepository;
     }
 
     @Bean
@@ -67,7 +73,11 @@ public class MemberFinancialFunctions {
     public Function<MemberRequest, CreditScoreResponse> getCreditScoreExplanation() {
         return request -> {
             String memberId = validateMemberId(request);
-            var scoreResult = scoringService.evaluateMember(memberId);
+            // The chat session passes the Core Member UUID as the canonical id, but the XGBoost
+            // scoring engine keys on the Identity user id, so translate here.
+            Member member = memberRepository.findById(UUID.fromString(memberId))
+                    .orElseThrow(() -> new IllegalArgumentException("Member not found: " + memberId));
+            var scoreResult = scoringService.evaluateMember(member.getIdentityUserId());
             return new CreditScoreResponse(
                     scoreResult.score(),
                     scoreResult.riskCategory(),
